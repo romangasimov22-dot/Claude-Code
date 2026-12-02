@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=Bebas+Neue&family=Rajdhani:wght@500;700&family=Michroma&family=Montserrat:wght@300;600;800&display=block" rel="stylesheet"><style>html,body{margin:0;width:1080px;height:1080px}svg{display:block}</style></head><body><svg width="1080" height="1080"><defs>
+<radialGradient id="bg" cx="50%" cy="48%" r="70%"><stop offset="0" stop-color="#22252c"/><stop offset="1" stop-color="#050506"/></radialGradient>
+<linearGradient id="ln" gradientUnits="userSpaceOnUse" x1="-480" y1="0" x2="480" y2="0"><stop offset="0" stop-color="#ff1e35"/><stop offset=".55" stop-color="#ff5a68"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<mask id="m"><rect x="-540" y="0" width="1080" height="260" fill="url(#fade)"/></mask>
+<filter id="g" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<g id="car" fill="none" stroke="url(#ln)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M-460,-30 C-470,-55 -470,-80 -455,-100 C-430,-118 -380,-122 -330,-128 C-250,-190 -150,-222 -40,-224 C80,-226 170,-195 250,-145 C330,-130 420,-120 460,-100 C478,-85 480,-55 470,-30 L341,-30 A74,74 0 0 0 199,-30 L-199,-30 A74,74 0 0 0 -341,-30 Z"/><path d="M-300,-132 C-210,-190 -110,-206 -10,-206 C90,-206 160,-182 212,-146 Z" stroke-width="4" stroke-opacity=".7"/><g stroke-width="6"><circle cx="-270" cy="-50" r="60"/><circle cx="270" cy="-50" r="60"/></g></g></defs>
+<rect width="1080" height="1080" fill="url(#bg)"/>
+<g transform="translate(540 520) scale(.8)">
+<use href="#car" filter="url(#g)"/>
+<g mask="url(#m)"><use href="#car" transform="scale(1,-1)"/></g>
+<rect x="-560" y="0" width="1120" height="3" fill="url(#ln)" opacity=".5"/></g>
+<text x="548" y="700" text-anchor="middle" font-family="Syncopate" font-weight="700" font-size="84" letter-spacing="12" fill="#fff">TESLA</text>
+<text x="556" y="774" text-anchor="middle" font-family="Syncopate" font-weight="400" font-size="40" letter-spacing="26" fill="#ff2d3d">PARTS</text>
+<text x="549" y="850" text-anchor="middle" font-family="Montserrat" font-weight="600" font-size="38" letter-spacing="18" fill="#c4c9d0">LUTSK</text>
+</svg></body></html>
