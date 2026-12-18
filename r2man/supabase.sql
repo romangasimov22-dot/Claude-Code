@@ -47,6 +47,12 @@ create policy "staff manages orders" on orders for all to authenticated using (i
 create policy "staff manages kv" on kv for all to authenticated using (is_staff()) with check (is_staff());
 create policy "staff sees self" on staff for select to authenticated using (lower(email) = lower(auth.jwt() ->> 'email'));
 
+-- нові проєкти Supabase не відкривають таблиці самі: даємо доступ явно (що саме можна — вирішують правила вище)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on products, orders, kv to authenticated;
+grant select on staff to authenticated;
+grant insert on orders to anon;
+grant select on kv to anon;
 -- колонка private (постачальники) прихована від відвідувачів сайту
 revoke select on products from anon;
 grant select (id, pos, data, updated_at) on products to anon;
