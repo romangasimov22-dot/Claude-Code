@@ -320,15 +320,27 @@ function readForm(){
 F.addEventListener("submit", e => {
   e.preventDefault();
   const d = readForm();
-  const err = !d.name.trim() ? "Введи назву товару" : !d.brand ? "Вибери бренд" : !d.cat ? "Вибери категорію" : CAT_TREE[d.cat] && !d.sub ? "Вибери підкатегорію"
-    : !(+d.price > 0) ? "Вкажи ціну" : d.stock === "" ? "Вкажи залишок" : !d.color ? "Вибери колір"
-    : !d.sizes.length ? "Вибери хоча б один розмір" : d.old && +d.old <= +d.price ? "Стара ціна має бути більшою за нову" : "";
-  if(err){ $("#ferr").textContent = err; bump($("#ferr")); return; }
+  const bad = [[!d.name.trim(), "Введи назву товару", "name"], [!d.brand, "Вибери бренд", "brand"], [!d.cat, "Вибери категорію", "cat"],
+    [CAT_TREE[d.cat] && !d.sub, "Вибери підкатегорію", "sub"], [!(+d.price > 0), "Вкажи ціну", "price"], [d.stock === "", "Вкажи залишок", "stock"],
+    [!d.color, "Вибери колір", "color"], [!d.sizes.length, "Вибери хоча б один розмір", "sizes"],
+    [d.old && +d.old <= +d.price, "Стара ціна має бути більшою за нову", "old"]].find(c => c[0]);
+  if(bad) return fail(F, $("#ferr"), bad[1], bad[2]);
   if(d.sizes.includes("ONE SIZE") && d.sizes.length > 1) d.sizes = ["ONE SIZE"];
   if(editing === null){ items.unshift(clean({...d, id:nextId()})); }
   else { const i = items.findIndex(p => p.id===editing); items[i] = clean({...d, id:editing}); }
   if(saveItems()){ $("#edit").close(); renderRows(); toast(editing === null ? "Товар додано" : "Зміни збережено"); }
 });
+// показує, що саме не заповнено: повідомлення, прокрутка до поля і червона рамка
+function fail(form, errEl, msg, name){
+  errEl.textContent = msg; bump(errEl);
+  const f = name && (form.elements[name]?.[0] || form.elements[name] || form.querySelector(`[name="${name}"]`));
+  const box = f?.closest(".fl") || f || errEl;
+  form.querySelectorAll(".bad").forEach(x => x.classList.remove("bad"));
+  box.dataset.err = msg; box.classList.add("bad"); box.scrollIntoView({behavior:"smooth", block:"center"});
+  if(f?.focus && f.type !== "radio" && f.type !== "checkbox") f.focus({preventScroll:true});
+}
+document.addEventListener("input", e => e.target.closest?.(".bad")?.classList.remove("bad"));
+document.addEventListener("change", e => e.target.closest?.(".bad")?.classList.remove("bad"));
 function bump(el){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
 F.addEventListener("input", formInfo);
 F.addEventListener("change", e => {
@@ -619,9 +631,9 @@ OF.addEventListener("submit", e => {
   const d = Object.fromEntries(new FormData(OF)), list = oiList(), ph = d.phone.replace(/[\s()-]/g, "");
   const need = {}; list.forEach(i => need[i.id] = (need[i.id]||0) + i.qty);
   const short = items.find(p => need[p.id] > p.stock);
-  const err = d.name.trim().length < 2 ? "Вкажи ім'я" : !/^\+?3?8?0\d{9}$/.test(ph) ? "Телефон у форматі +380XXXXXXXXX"
-    : !list.length ? "Додай хоча б один товар" : short ? `${short.name}: на складі лише ${short.stock} шт` : "";
-  if(err){ $("#oerr").textContent = err; bump($("#oerr")); return; }
+  const bad = [[d.name.trim().length < 2, "Вкажи ім'я", "name"], [!/^\+?3?8?0\d{9}$/.test(ph), "Телефон у форматі +380XXXXXXXXX", "phone"],
+    [!list.length, "Додай хоча б один товар", ""], [short, short && `${short.name}: на складі лише ${short.stock} шт`, ""]].find(c => c[0]);
+  if(bad) return fail(OF, $("#oerr"), bad[1], bad[2]);
   const {source, ...customer} = d;
   orders.push({id:"R" + Date.now().toString().slice(-6), date:new Date().toISOString(), source, status:"Підтверджено",
     customer:{...customer, phone:"+380" + ph.slice(-9)}, items:list, total:list.reduce((s,i) => s + i.price*i.qty, 0)});
