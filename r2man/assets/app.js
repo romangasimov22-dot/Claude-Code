@@ -46,7 +46,7 @@ function save(){ localStorage.setItem("r2man_cart", JSON.stringify(cart.map(slim
 // товари, які в адмінці видалили або приховали, прибираємо з кошика, обраного й переглянутих; ціну й назву беремо актуальні
 {
   const byId = new Map(PRODUCTS.map(p => [p.id, p])), n = cart.length + favs.size;
-  cart = cart.filter(i => byId.get(i.id)?.sizes.includes(i.size)).map(i => ({...byId.get(i.id), size:i.size, qty:i.qty}));
+  cart = cart.filter(i => byId.get(i.id)?.sizes.includes(i.size)).map(i => ({...byId.get(i.id), size:i.size, qty:Math.max(1, Math.min(99, parseInt(i.qty) || 1))}));
   for(const id of favs) if(!byId.has(id)) favs.delete(id);
   for(let k = seen.length - 1; k >= 0; k--) if(!byId.has(seen[k])) seen.splice(k, 1);
   save(); localStorage.setItem("r2man_favs", JSON.stringify([...favs])); localStorage.setItem("r2man_seen", JSON.stringify(seen));

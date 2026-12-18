@@ -7,10 +7,13 @@
 
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://mkhuffncxnqvrytjapuv.supabase.co" crossorigin><!-- shortcut: адреса бази продубльована з config.js; при переїзді бази заміни й тут -->
+<link rel="preload" href="assets/vendor/supabase.js" as="script">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/base.css">
 <link rel="stylesheet" href="assets/t-street.css">
-<script>/* тема ставиться до показу сторінки, щоб не блимало */try{var t=localStorage.getItem("r2man_theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<script src="assets/theme.js"></script>
 </head>
 <body class="t-street">
 
@@ -178,17 +181,6 @@
 </section>
 <script src="assets/products.js"></script>
 <script src="assets/config.js"></script>
-<script>/* є спільна база — спершу беремо товари з неї (чекаємо до 4 с), інакше показуємо products.js */
-(function(){
-  var load = function(src){ return new Promise(function(ok, no){ var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.body.append(s); }); };
-  var app = function(){ load("assets/app.js"); };
-  if(!(window.R2_SUPABASE && R2_SUPABASE.url && R2_SUPABASE.key)) return app();
-  load("assets/vendor/supabase.js").then(function(){ return load("assets/cloud.js"); }).then(function(){
-    return Promise.race([CLOUD.loadShop(), new Promise(function(_, no){ setTimeout(function(){ no(new Error("timeout")); }, 4000); })]);
-  }).then(function(d){
-    if(d.products.length) window.R2_PRODUCTS = d.products;
-    if(d.settings) window.R2_SETTINGS = Object.assign({}, window.R2_SETTINGS, d.settings);
-  }).catch(function(e){ console.warn("База недоступна — показую assets/products.js", e); }).then(app);
-})();</script>
+<script src="assets/boot.js"></script>
 </body>
 </html>

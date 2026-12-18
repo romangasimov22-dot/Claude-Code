@@ -791,3 +791,18 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
 /* клієнти: дії з акаунтом */
 .c-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
 .tag.blk{background:#d33;color:#fff;border-color:#d33}
+
+/* форма товару: швидка навігація по розділах */
+.fnav{min-height:max-content;position:sticky;top:0;z-index:3;display:flex;gap:6px;overflow-x:auto;padding:10px 22px;background:var(--bg);border-bottom:2px solid var(--ink);scrollbar-width:none}
+.fnav::-webkit-scrollbar{display:none}
+.fnav button{flex:none;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 13px var(--font-body);cursor:pointer;white-space:nowrap}
+.fnav button.ok{background:var(--ink);color:var(--bg)}
+.fnav button:hover{box-shadow:2px 2px 0 var(--accent)}
+.fsec{scroll-margin-top:52px}
+.cols3{align-items:start}
+.ph-up{font-weight:700}
+.look-off{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media(max-width:600px){.fnav{padding:8px 14px}}
+#edit .dbody{display:block}
+.look{align-items:start}
+.pwarn{display:block;color:#c0262d;font-weight:700;font-size:12px;margin-top:4px}

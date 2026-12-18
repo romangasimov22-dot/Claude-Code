@@ -12,6 +12,10 @@ const GENDERS = ["Чоловіче","Жіноче","Унісекс"];
 const margin = p => p.cost ? p.price - p.cost : null;
 console.assert(margin({price:1000, cost:600}) === 400 && margin({price:1000}) === null, "margin()");
 const sku = id => "R2-" + String(id).padStart(4,"0");
+// замовлення пише будь-хто з сайту — перед показом у CRM приводимо поля до чисел і безпечних значень (захист від XSS)
+const safeCls = v => String(v ?? "").replace(/[^\w-]/g, "");
+const cleanOrder = o => ({...o, id: String(o?.id ?? ""), total: +o?.total || 0, customer: o?.customer && typeof o.customer === "object" ? o.customer : {},
+  items: (Array.isArray(o?.items) ? o.items : []).map(i => ({...i, id: +i?.id || 0, price: +i?.price || 0, qty: Math.max(1, parseInt(i?.qty) || 1), tone: safeCls(i?.tone), icon: safeCls(i?.icon)}))});
 
 function toast(msg, undo){
   const t=$("#toast"); t.textContent=msg;
@@ -48,7 +52,7 @@ async function pull(first){
     if(first && !d.products.length && items.length && confirm(`Спільна база порожня. Перенести в неї товари з цього браузера (${items.length}), замовлення (${orders.length}), налаштування й постачальників?`)){
       cloudOn = true; ["r2man_products","r2man_orders","r2man_settings","r2man_suppliers"].forEach(push); return;
     }
-    items = d.products.map(clean); orders = d.orders;
+    items = d.products.map(clean); orders = d.orders.map(cleanOrder);
     if(d.settings) settings = cleanSettings(d.settings);
     if(d.suppliers) suppliers = cleanSup(d.suppliers);
     try { for(const [k,v] of [["r2man_products",items],["r2man_orders",orders],["r2man_settings",settings],["r2man_suppliers",suppliers]]) localStorage.setItem(k, JSON.stringify(v)); } catch {} // лише кеш
@@ -132,7 +136,7 @@ function clean(p){
   return out;
 }
 let items = (JSON.parse(localStorage.getItem("r2man_products") || "null") || window.R2_PRODUCTS).map(clean);
-let orders = JSON.parse(localStorage.getItem("r2man_orders") || "[]");
+let orders = JSON.parse(localStorage.getItem("r2man_orders") || "[]").map(cleanOrder);
 const saveItems = () => store("r2man_products", items);
 const saveOrders = () => store("r2man_orders", orders);
 const nextId = () => Math.max(0, ...items.map(p => p.id)) + 1;
@@ -311,7 +315,21 @@ function formInfo(){
     m == null ? "" : `Маржа <b class="${m > 0 ? "" : "danger"}">${money(m)}</b> · ${Math.round(m/pr*100)}% від ціни`].filter(Boolean).join(" &nbsp;·&nbsp; ");
   $("#szCount").textContent = `вибрано ${F.querySelectorAll('[name=sizes]:checked').length}`;
 }
+// навігація по розділах форми з позначкою «заповнено»
+const FDONE = {main: () => F.elements.name.value.trim().length > 1 && F.elements.cat.value && (F.elements.brand.value || F.elements.brandOther.value.trim()),
+  photo: () => fphotos.length > 0, price: () => +F.elements.price.value > 0, size: () => F.querySelectorAll("[name=sizes]:checked").length > 0,
+  color: () => !!(F.querySelector("[name=color]:checked") || F.elements.colorOther.value.trim()), desc: () => !!F.elements.desc.value.trim()};
+function fnav(){
+  $("#fnav").innerHTML = [...F.querySelectorAll(".fsec[data-nav]")].map(s => { const k = s.id.slice(3), ok = FDONE[k]?.();
+    return `<button type="button" data-fgo="${s.id}" class="${ok ? "ok" : ""}">${ok ? "✓ " : ""}${s.dataset.nav}</button>`; }).join("");
+}
+F.addEventListener("input", fnav); F.addEventListener("change", fnav);
+$("#fnav").addEventListener("click", e => { const b = e.target.closest("[data-fgo]"); if(b) $("#" + b.dataset.fgo).scrollIntoView({behavior:"smooth", block:"start"}); });
+$("#lookShow").onclick = () => { $("#look").hidden = false; $("#lookOff").hidden = true; };
+$("#edit").addEventListener("keydown", e => { if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s"){ e.preventDefault(); F.requestSubmit(); } });
 function renderPhotos(){
+  $("#phCount").textContent = fphotos.length ? `${fphotos.length} шт · перше — головне` : "";
+  $("#look").hidden = fphotos.length > 0; $("#lookOff").hidden = !fphotos.length; fnav();
   $("#photos").innerHTML = fphotos.map((u,k) => `<div class="ph"><img src="${esc(u)}" alt=""><div>${k?`<button type="button" data-phl="${k}" title="Зробити головним">★</button>`:'<em>Головне</em>'}<button type="button" data-phx="${k}" title="Прибрати">✕</button></div></div>`).join("") || "<p class='hint'>Фото немає — на сайті буде іконка.</p>";
 }
 function openForm(p){
@@ -429,6 +447,8 @@ $("#photoUrlAdd").onclick = () => {
 // ---------- замовлення ----------
 let ost = "";
 const src = o => o.source || "Сайт";
+// ціна із сайту приходить від покупця — підсвічуємо, якщо вона нижча, ніж зараз у каталозі
+const priceOff = (o, it) => { const p = src(o) === "Сайт" && items.find(x => x.id === it.id); return p && it.price < p.price ? p.price : 0; };
 const phoneKey = ph => String(ph||"").replace(/\D/g, "").slice(-9);
 const orderText = o => { const c = o.customer||{}; return `Замовлення ${o.id}\n${c.name}, ${c.phone}\n${c.city}, НП ${c.branch}\n${c.pay}\n` + (o.items||[]).map(i => `- ${i.id ? sku(i.id)+" " : ""}${i.brand} ${i.name}, ${i.size} × ${i.qty} — ${money(i.price*i.qty)}`).join("\n") + `\nРазом: ${money(o.total)}` + (c.comment ? `\nКоментар: ${c.comment}` : "") + (o.note ? `\nНотатка: ${o.note}` : ""); };
 // ---------- замовлення: таблиця + картка вибраного ----------
@@ -472,8 +492,8 @@ function renderPanel(){
   P.innerHTML = `<article class="ord printing-target">
     <div class="op-head"><button class="op-x" data-oclose aria-label="Закрити">×</button><h2>№ ${esc(o.id)}</h2>${srcPill(src(o))}</div>
     <div class="op-box op-client"><span class="ava big">${esc((c.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(c.name)}</b><small>${mine.length} замовл. · ${money(spent)}${mine.length > 1 ? " · постійний" : ""}</small></div><a class="abtn ghost sm" href="tel:${esc(c.phone)}">Подзвонити</a></div>
-    <div class="op-box"><ul class="op-items">${(o.items||[]).map(it => `<li>${!it.id ? "" : items.some(p => p.id==it.id) ? `<button class="osku" data-goprod="${it.id}" title="Показати у «Товарах»">${sku(it.id)}</button>` : `<span class="osku gone" title="Товар видалено">${sku(it.id)}</span>`}<span class="oname">${esc(it.brand)} ${esc(it.name)}<small>розмір ${esc(it.size)} × ${it.qty}</small></span><b>${money(it.price*it.qty)}</b></li>`).join("")}</ul>
-      <div class="op-total"><span>Разом</span><b>${money(o.total)}</b></div></div>
+    <div class="op-box"><ul class="op-items">${(o.items||[]).map(it => `<li>${!it.id ? "" : items.some(p => p.id==it.id) ? `<button class="osku" data-goprod="${it.id}" title="Показати у «Товарах»">${sku(it.id)}</button>` : `<span class="osku gone" title="Товар видалено">${sku(it.id)}</span>`}<span class="oname">${esc(it.brand)} ${esc(it.name)}<small>розмір ${esc(it.size)} × ${it.qty}</small>${priceOff(o, it) ? `<small class="pwarn">⚠ у каталозі ${money(priceOff(o, it))} — перевір ціну</small>` : ""}</span><b>${money(it.price*it.qty)}</b></li>`).join("")}</ul>
+      <div class="op-total"><span>Разом</span><b>${money(o.total)}</b></div>${src(o) === "Сайт" && o.total !== (o.items||[]).reduce((a, it) => a + it.price*it.qty, 0) ? `<p class="pwarn">⚠ Сума не збігається з товарами — замовлення могли підробити</p>` : ""}</div>
     <div class="op-box"><b>Доставка</b><p class="muted">${esc(c.phone)} · ${esc(c.city||"—")}${c.branch ? `, НП ${esc(c.branch)}` : ""} · ${esc(c.pay||"")}</p>${c.comment ? `<p class="muted">«${esc(c.comment)}»</p>` : ""}
       <form class="ttn" data-ttn="${k}"><input name="ttn" inputmode="numeric" placeholder="Номер ТТН" value="${esc(o.ttn||"")}"><button class="abtn sm" type="submit">Зберегти</button></form>
       ${o.ttn ? `<a class="track" href="https://novaposhta.ua/tracking/?cargo_number=${encodeURIComponent(o.ttn)}" target="_blank" rel="noopener">Відстежити посилку ↗</a>` : ""}</div>
@@ -515,7 +535,7 @@ $("#import").addEventListener("change", async e => {
     if(!Array.isArray(list)) throw 0;
     if(!confirm(`Замінити товари (${items.length}) на товари з файлу (${list.length})?`)) return;
     items = list.map(clean);
-    if(Array.isArray(d.orders) && confirm("У файлі є замовлення. Замінити й їх?")){ orders = d.orders; saveOrders(); }
+    if(Array.isArray(d.orders) && confirm("У файлі є замовлення. Замінити й їх?")){ orders = d.orders.map(cleanOrder); saveOrders(); }
     if(d.settings && typeof d.settings==="object"){ settings = cleanSettings(d.settings); store("r2man_settings", settings); }
     if(Array.isArray(d.suppliers)){ suppliers = cleanSup(d.suppliers); store("r2man_suppliers", suppliers); }
     saveItems(); renderRows(); renderOrders(); toast("Імпортовано");
@@ -599,7 +619,7 @@ $("#aq").addEventListener("input", renderRows);
 $("#oq").addEventListener("input", renderOrders);
 $("#cq").addEventListener("input", renderClients);
 // якщо в іншій вкладці оформили замовлення — оновлюємо
-addEventListener("storage", e => { if(e.key==="r2man_orders"){ orders = JSON.parse(e.newValue||"[]"); renderOrders(); } });
+addEventListener("storage", e => { if(e.key==="r2man_orders"){ orders = JSON.parse(e.newValue||"[]").map(cleanOrder); renderOrders(); } });
 
 // ---------- клієнти (збираються із замовлень за номером телефону) ----------
 let accounts = []; // акаунти покупців із сайту (лише зі спільною базою)
