@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src * data:">
+<title>Nova</title>
+<style>
+  :root { --bg:#111114; --panel:#1a1a1f; --hover:#25252c; --active:#2c2c35; --text:#e8e8ee; --muted:#8b8b98; --accent:#7c6cff; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font:13px system-ui,-apple-system,"Segoe UI",sans-serif; height:100vh; display:flex; flex-direction:column; overflow:hidden; user-select:none; }
+  button { background:none; border:0; color:var(--muted); cursor:pointer; border-radius:8px; }
+  button:hover { background:var(--hover); color:var(--text); }
+
+  #tabs { display:flex; gap:4px; padding:8px 8px 0; align-items:center; overflow-x:auto; scrollbar-width:none; }
+  .tab { display:flex; align-items:center; gap:8px; min-width:60px; max-width:220px; flex:1 1 220px; height:32px; padding:0 8px 0 12px; border-radius:10px 10px 0 0; color:var(--muted); cursor:pointer; }
+  .tab:hover { background:var(--panel); }
+  .tab.active { background:var(--panel); color:var(--text); }
+  .tab img { width:16px; height:16px; flex:none; }
+  .tab span { flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .tab button { width:20px; height:20px; font-size:14px; line-height:1; flex:none; }
+  #newtab { width:30px; height:30px; font-size:18px; flex:none; }
+
+  #bar { display:flex; gap:4px; align-items:center; padding:6px 8px; background:var(--panel); }
+  #bar > button { width:32px; height:32px; font-size:16px; }
+  #url { flex:1; height:34px; padding:0 16px; border-radius:17px; border:1px solid transparent; background:var(--bg); color:var(--text); font-size:14px; outline:none; }
+  #url:focus { border-color:var(--accent); }
+  #star.on { color:#ffc94d; }
+
+  #marks { display:flex; gap:2px; padding:0 8px 6px; background:var(--panel); overflow-x:auto; scrollbar-width:none; border-bottom:1px solid #000; }
+  #marks button { display:flex; align-items:center; gap:6px; padding:4px 10px; white-space:nowrap; font-size:12px; }
+  #marks img { width:14px; height:14px; }
+
+  #find { display:none; position:absolute; right:16px; top:96px; z-index:5; gap:4px; padding:6px; background:var(--panel); border-radius:10px; box-shadow:0 6px 24px #0008; }
+  #find.show { display:flex; }
+  #find input { width:200px; height:28px; padding:0 10px; border-radius:8px; border:0; background:var(--bg); color:var(--text); outline:none; }
+  #find button { width:28px; }
+
+  #views { flex:1; position:relative; }
+  webview { position:absolute; inset:0; width:100%; height:100%; visibility:hidden; background:#fff; }
+  webview.active { visibility:visible; }
+  #progress { position:absolute; top:0; left:0; height:2px; background:var(--accent); width:0; z-index:4; transition:width .3s; }
+
+  body.fs #tabs, body.fs #bar, body.fs #marks { display:none; }
+</style>
+</head>
+<body>
+  <div id="tabs"><button id="newtab" title="Нова вкладка (Ctrl+T)">+</button></div>
+  <div id="bar">
+    <button id="back" title="Назад (Alt+←)">←</button>
+    <button id="fwd" title="Вперед (Alt+→)">→</button>
+    <button id="reload" title="Оновити (Ctrl+R)">↻</button>
+    <input id="url" placeholder="Пошук Google або адреса" spellcheck="false">
+    <button id="star" title="Закладка (Ctrl+D)">☆</button>
+  </div>
+  <div id="marks"></div>
+  <div id="find"><input id="findq" placeholder="Знайти на сторінці"><button id="findp">↑</button><button id="findn">↓</button><button id="findx">✕</button></div>
+  <div id="views"><div id="progress"></div></div>
+<script>
+const HOME = 'https://www.google.com';
+const $ = (id) => document.getElementById(id);
+const store = { get: (k, d) => JSON.parse(localStorage.getItem(k) || 'null') ?? d, set: (k, v) => localStorage.setItem(k, JSON.stringify(v)) };
+const favicon = (u) => { try { return `https://www.google.com/s2/favicons?sz=32&domain=${new URL(u).hostname}`; } catch { return ''; } };
+
+let tabs = [], cur = null, closed = [];
+let marks = store.get('marks', [
+  { title: 'YouTube', url: 'https://www.youtube.com' },
+  { title: 'Gmail', url: 'https://mail.google.com' },
+  { title: 'Drive', url: 'https://drive.google.com' },
+  { title: 'Перекладач', url: 'https://translate.google.com' },
+  { title: 'TikTok', url: 'https://www.tiktok.com' },
+  { title: 'GitHub', url: 'https://github.com' }
+]);
+
+// Text -> URL if it looks like an address, otherwise Google search.
+function toUrl(q) {
+  q = q.trim();
+  if (/^(https?|file):\/\//i.test(q)) return q;
+  if (/^localhost(:\d+)?(\/|$)/.test(q)) return 'http://' + q;
+  if (!/\s/.test(q) && /^[^\s]+\.[a-z]{2,}(:\d+)?(\/.*)?$/i.test(q)) return 'https://' + q;
+  return 'https://www.google.com/search?q=' + encodeURIComponent(q);
+}
+
+function save() { store.set('session', { urls: tabs.map(t => t.url), active: tabs.indexOf(cur) }); }
+
+function newTab(url = HOME, activate = true) {
+  const wv = document.createElement('webview');
+  wv.setAttribute('partition', 'persist:web');
+  wv.setAttribute('allowpopups', '');
+  wv.setAttribute('src', url);
+  const el = document.createElement('div');
+  el.className = 'tab';
+  el.innerHTML = '<img><span>Нова вкладка</span><button title="Закрити">×</button>';
+  const t = { wv, el, url };
+  el.onclick = () => select(t);
+  el.onauxclick = (e) => e.button === 1 && close(t);
+  el.querySelector('button').onclick = (e) => { e.stopPropagation(); close(t); };
+  $('tabs').insertBefore(el, $('newtab'));
+  $('views').appendChild(wv);
+
+  const title = el.querySelector('span'), img = el.querySelector('img');
+  const nav = (e) => { t.url = e.url; img.src = favicon(e.url); if (t === cur) syncBar(); save(); };
+  wv.addEventListener('did-navigate', nav);
+  wv.addEventListener('did-navigate-in-page', (e) => e.isMainFrame && nav(e));
+  wv.addEventListener('page-title-updated', (e) => { title.textContent = e.title; el.title = e.title; });
+  wv.addEventListener('page-favicon-updated', (e) => e.favicons[0] && (img.src = e.favicons[0]));
+  wv.addEventListener('did-start-loading', () => t === cur && progress(true));
+  wv.addEventListener('did-stop-loading', () => t === cur && progress(false));
+  wv.addEventListener('enter-html-full-screen', () => document.body.classList.add('fs'));
+  wv.addEventListener('leave-html-full-screen', () => document.body.classList.remove('fs'));
+  wv.addEventListener('found-in-page', (e) => e.result.finalUpdate && ($('findq').title = `${e.result.activeMatchOrdinal}/${e.result.matches}`));
+
+  tabs.push(t);
+  img.src = favicon(url);
+  if (activate || !cur) select(t);
+  save();
+  return t;
+}
+
+function select(t) {
+  if (cur) { cur.el.classList.remove('active'); cur.wv.classList.remove('active'); }
+  cur = t;
+  t.el.classList.add('active'); t.wv.classList.add('active');
+  t.el.scrollIntoView({ block: 'nearest' });
+  syncBar(); save();
+}
+
+function close(t) {
+  const i = tabs.indexOf(t);
+  closed.push(t.url);
+  tabs.splice(i, 1); t.el.remove(); t.wv.remove();
+  if (!tabs.length) return newTab();
+  if (t === cur) { cur = null; select(tabs[Math.min(i, tabs.length - 1)]); }
+  save();
+}
+
+function syncBar() {
+  const u = cur.url;
+  if (document.activeElement !== $('url')) $('url').value = u === HOME || u === HOME + '/' ? '' : u;
+  $('star').classList.toggle('on', marks.some(m => m.url === u));
+  $('star').textContent = $('star').classList.contains('on') ? '★' : '☆';
+}
+
+let pt;
+function progress(on) {
+  const p = $('progress'); clearTimeout(pt);
+  if (on) { p.style.transition = 'none'; p.style.width = '0'; p.offsetWidth; p.style.transition = 'width 2s'; p.style.width = '80%'; }
+  else { p.style.transition = 'width .2s'; p.style.width = '100%'; pt = setTimeout(() => (p.style.width = '0'), 250); }
+}
+
+function renderMarks() {
+  $('marks').innerHTML = '';
+  for (const m of marks) {
+    const b = document.createElement('button');
+    b.innerHTML = `<img src="${favicon(m.url)}"><span></span>`;
+    b.querySelector('span').textContent = m.title;
+    b.title = m.url + '\nПКМ — видалити';
+    b.onclick = (e) => e.ctrlKey || e.metaKey ? newTab(m.url) : cur.wv.loadURL(m.url);
+    b.onauxclick = (e) => e.button === 1 && newTab(m.url, false);
+    b.oncontextmenu = () => { if (confirm(`Видалити «${m.title}»?`)) { marks = marks.filter(x => x !== m); store.set('marks', marks); renderMarks(); syncBar(); } };
+    $('marks').appendChild(b);
+  }
+}
+
+function toggleMark() {
+  const u = cur.url;
+  if (marks.some(m => m.url === u)) marks = marks.filter(m => m.url !== u);
+  else marks.push({ title: (cur.wv.getTitle() || u).slice(0, 30), url: u });
+  store.set('marks', marks); renderMarks(); syncBar();
+}
+
+function find(dir) {
+  const q = $('findq').value;
+  if (q) cur.wv.findInPage(q, { forward: dir !== 'prev', findNext: dir !== undefined });
+}
+function closeFind() { $('find').classList.remove('show'); cur.wv.stopFindInPage('clearSelection'); }
+
+const cmds = {
+  'new-tab': () => { newTab(); $('url').focus(); },
+  'open-url': (u) => newTab(u),
+  'close-tab': () => close(cur),
+  'reopen-tab': () => closed.length && newTab(closed.pop()),
+  'next-tab': () => select(tabs[(tabs.indexOf(cur) + 1) % tabs.length]),
+  'prev-tab': () => select(tabs[(tabs.indexOf(cur) - 1 + tabs.length) % tabs.length]),
+  'focus-url': () => { $('url').focus(); $('url').select(); },
+  'find': () => { $('find').classList.add('show'); $('findq').focus(); $('findq').select(); },
+  'reload': () => cur.wv.reload(),
+  'back': () => cur.wv.canGoBack() && cur.wv.goBack(),
+  'forward': () => cur.wv.canGoForward() && cur.wv.goForward(),
+  'bookmark': toggleMark,
+  'zoom-in': () => cur.wv.setZoomLevel(cur.wv.getZoomLevel() + 0.5),
+  'zoom-out': () => cur.wv.setZoomLevel(cur.wv.getZoomLevel() - 0.5),
+  'zoom-reset': () => cur.wv.setZoomLevel(0),
+  'devtools': () => cur.wv.openDevTools()
+};
+window.nova.onCmd((c, arg) => cmds[c] && cmds[c](arg));
+
+$('newtab').onclick = cmds['new-tab'];
+$('back').onclick = cmds.back;
+$('fwd').onclick = cmds.forward;
+$('reload').onclick = cmds.reload;
+$('star').onclick = toggleMark;
+$('url').onkeydown = (e) => {
+  if (e.key === 'Enter' && $('url').value.trim()) { cur.wv.loadURL(toUrl($('url').value)); cur.wv.focus(); }
+  if (e.key === 'Escape') { syncBar(); cur.wv.focus(); }
+};
+$('url').onfocus = () => setTimeout(() => $('url').select());
+$('url').onblur = syncBar;
+$('findq').oninput = () => find();
+$('findq').onkeydown = (e) => { if (e.key === 'Enter') find(e.shiftKey ? 'prev' : 'next'); if (e.key === 'Escape') closeFind(); };
+$('findn').onclick = () => find('next');
+$('findp').onclick = () => find('prev');
+$('findx').onclick = closeFind;
+
+renderMarks();
+const s = store.get('session', null);
+if (s && s.urls.length) { s.urls.forEach(u => newTab(u, false)); select(tabs[s.active] || tabs[0]); }
+else newTab();
+</script>
+</body>
+</html>
