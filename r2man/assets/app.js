@@ -79,6 +79,7 @@ function syncControls(){
   $("#pFill").style.right = (PMAX-hi)/(PMAX-PMIN)*100 + "%";
   for(const el of [$("#favCount"), $("#favCount2")]){ el.textContent = favs.size; el.hidden = !favs.size; }
   $("#openFavs").classList.toggle("on", f.fav);
+  $("#openFilters").dataset.n = (f.cats.size + f.brands.size + f.sizes.size + f.flags.size + (f.min>PMIN || f.max<PMAX ? 1 : 0)) || "";
 }
 
 const altView = p => photos(p)[1] ? `<img class="alt" src="${photos(p)[1]}" alt="" draggable="false">` : `<span class="pic alt zoom ${p.tone}">${svg(p.icon)}</span>`;
@@ -94,7 +95,7 @@ const cardHTML = (p, i, q="") => `
       <div class="info">
         <span class="brand">${hl(p.brand,q)}</span>
         <h3><a href="#product-${p.id}">${hl(p.name,q)}</a></h3>
-        <div class="cost">${money(p.price)}${p.old?`<s>${money(p.old)}</s><em>−${sale(p)}%</em>`:''}</div>
+        <div class="cost">${money(p.price)}${p.old?`<s>${money(p.old)}</s>`:''}</div>
         <div class="meta"><span>${esc(p.color)}</span>${p.sizes[0]==="ONE SIZE" ? "<span>One size</span>" : `<span class="szs">${p.sizes.slice(0,5).map(s=>`<i class="${f.sizes.has(s)?'hit':''}">${s}</i>`).join("")}${p.sizes.length>5?`<i>+${p.sizes.length-5}</i>`:''}</span>`}</div>
         ${p.stock<5?`<span class="note">Залишилось ${p.stock} шт</span>`:''}
       </div>
@@ -218,7 +219,7 @@ function openProduct(id){
     ${p.sizes.some(s => SHOE_CHART.some(r => r[0]===s)) ? `<details><summary>Таблиця розмірів взуття</summary><table><tr><th>Розмір EU</th><th>Довжина стопи, см</th></tr>${SHOE_CHART.map(r=>`<tr${p.sizes.includes(r[0])?'':' class="na"'}>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></details>` : ""}
     ${!p.sizes.some(s => SIZE_CHART.some(r => r[0]===s)) ? "" : `<details><summary>Таблиця розмірів</summary><table><tr><th>Розмір</th><th>Груди, см</th><th>Талія, см</th><th>Зріст, см</th></tr>${SIZE_CHART.map(r=>`<tr${p.sizes.includes(r[0])?'':' class="na"'}>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></details>`}
     <details><summary>Доставка та оплата</summary><p>Новою Поштою по всій Україні, 1–2 дні. Оплата при отриманні або карткою. Обмін і повернення протягом 14 днів.</p></details>
-    ${related.length ? `<h3 class="rel-title">Схожі товари</h3><div class="related">${related.map(r => `<a class="mini" href="#product-${r.id}"><div class="pic ${r.tone}">${art(r)}</div><span class="brand">${esc(r.brand)}</span><b>${esc(r.name)}</b><span>${money(r.price)}</span></a>`).join("")}</div>` : ""}`;
+    ${related.length ? `<h3 class="rel-title">Схожі товари</h3><div class="related">${related.map(r => `<a class="mini" href="#product-${r.id}"><div class="pic ${r.tone}">${art(r)}</div><span class="brand">${esc(r.brand)}</span><b>${esc(r.name)}</b><span>${money(r.price)}</span></a>`).join("")}</div>` : ""}    <div class="pm-bar"><div><b>${money(p.price)}</b><small>${esc(p.name)}</small></div><button class="btn" data-add="${p.id}">У кошик</button></div>`;
   setSlide(0);
   $(".pm-box").scrollTop = 0;
   seen.splice(0, seen.length, id, ...seen.filter(x => x!==id).slice(0,7));
@@ -318,7 +319,7 @@ document.addEventListener("click", e => {
   else if(d.add){
     const p = PRODUCTS.find(x=>x.id==d.add);
     const size = picked[p.id] || (p.sizes.length===1 ? p.sizes[0] : null);
-    if(!size){ bump(t.closest(".pm-info").querySelector(".sizes"), "shake"); return toast("Спершу обери розмір"); }
+    if(!size){ const sz = t.closest(".pm-info").querySelector(".sizes"); sz.scrollIntoView({block:"center", behavior:"smooth"}); bump(sz, "shake"); return toast("Спершу обери розмір"); }
     addToCart(p, size);
   }
   else if(d.madd){ const p = PRODUCTS.find(x=>x.id==d.madd); p.sizes.length===1 ? addToCart(p, p.sizes[0]) : location.hash = "product-"+p.id; }
@@ -394,6 +395,17 @@ document.addEventListener("keydown", e => {
   else if(pm && e.key==="ArrowLeft") setSlide(slide-1);
   else if(e.key==="/" && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){ e.preventDefault(); $("#q").focus(); }
 });
-addEventListener("scroll", () => { $("#top").classList.toggle("scrolled", scrollY > 10); $("#toTop").classList.toggle("show", scrollY > 900); }, {passive:true});
+// у картці товару: коли головна кнопка «Додати в кошик» сховалась угорі — показуємо липку панель
+$(".pm-box").addEventListener("scroll", e => {
+  const act = $("#pmInfo .pm-actions"), bar = $("#pmInfo .pm-bar");
+  if(act && bar) bar.classList.toggle("show", act.getBoundingClientRect().bottom < e.currentTarget.getBoundingClientRect().top);
+}, {passive:true});
+let lastY = 0;
+addEventListener("scroll", () => {
+  const y = scrollY, h = $("#top");
+  h.classList.toggle("scrolled", y > 10); $("#toTop").classList.toggle("show", y > 900);
+  // на телефоні шапка ховається, коли гортаєш вниз, і повертається, коли вгору
+  if(Math.abs(y - lastY) > 6){ h.classList.toggle("hide", y > lastY && y > 240 && document.activeElement !== $("#q")); lastY = y; }
+}, {passive:true});
 
 renderCatalog(); renderCart(); renderSeen(); route();
