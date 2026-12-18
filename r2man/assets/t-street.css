@@ -373,3 +373,57 @@ body,header,.card,.info,.drawer,.pm-box,.side,.icon-btn{transition:background-co
   .t-street #openAcc{display:none}
   .t-street #themeBtn{margin-left:auto;width:42px;height:42px}
 }
+
+
+/* ---------- анімації та дрібні деталі ---------- */
+::selection{background:var(--accent);color:#0b0b0b}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+html{scrollbar-color:var(--ink) var(--bg)}
+
+/* поява сторінки */
+@keyframes drop{from{transform:translateY(-100%)}}
+@keyframes wipe{from{clip-path:inset(0 0 0 100%)}}
+@keyframes stampin{from{opacity:0;transform:rotate(-34deg) scale(2.4)}}
+@keyframes grow{from{width:0}}
+@keyframes nudge{50%{transform:translateX(6px)}}
+@keyframes spin{from{transform:rotate(-120deg) scale(.4);opacity:0}}
+@keyframes rise-in{from{opacity:0;transform:translateY(70px) scale(.94)}}
+.t-street header{animation:drop .6s var(--ease) backwards}
+.s-art{animation:wipe 1.1s .15s cubic-bezier(.7,0,.2,1) backwards}
+.s-stamp{animation:stampin .7s 1s cubic-bezier(.3,1.5,.5,1) backwards}
+.s-kicker i{animation:grow .8s .5s var(--ease) backwards}
+.s-row .s-cell{animation:fade .8s .45s var(--ease) backwards}
+.s-row .s-cell:nth-child(2){animation-delay:.55s}.s-row .s-cell:nth-child(3){animation-delay:.65s}
+.s-cta span{display:inline-block;animation:nudge 1.8s 2s ease-in-out infinite}
+.t-street .brands button{animation:fade .6s var(--ease) backwards}
+.t-street .brands button:nth-child(2){animation-delay:0.05s}.t-street .brands button:nth-child(3){animation-delay:0.10s}.t-street .brands button:nth-child(4){animation-delay:0.15s}.t-street .brands button:nth-child(5){animation-delay:0.20s}.t-street .brands button:nth-child(6){animation-delay:0.25s}.t-street .brands button:nth-child(7){animation-delay:0.30s}.t-street .brands button:nth-child(8){animation-delay:0.35s}.t-street .brands button:nth-child(9){animation-delay:0.40s}.t-street .brands button:nth-child(10){animation-delay:0.45s}
+
+/* заголовки секцій підкреслюються, коли з'являються */
+.sec-head h2{padding-bottom:.1em;background:linear-gradient(var(--accent),var(--accent)) 0 100%/0 .12em no-repeat;transition:background-size 1s .35s var(--ease)}
+.reveal.in .sec-head h2{background-size:100% .12em}
+
+/* плитки категорій, переваги та FAQ виїжджають по черзі */
+.reveal.in .tile,.reveal.in .s-points > div,.reveal.in .faq-list details{animation:fade .7s var(--ease) backwards}
+.reveal.in .tile:nth-child(2){animation-delay:0.06s}.reveal.in .tile:nth-child(3){animation-delay:0.12s}.reveal.in .tile:nth-child(4){animation-delay:0.18s}.reveal.in .tile:nth-child(5){animation-delay:0.24s}.reveal.in .tile:nth-child(6){animation-delay:0.30s}.reveal.in .tile:nth-child(7){animation-delay:0.36s}.reveal.in .tile:nth-child(8){animation-delay:0.42s}.reveal.in .tile:nth-child(9){animation-delay:0.48s}.reveal.in .tile:nth-child(10){animation-delay:0.54s}.reveal.in .tile:nth-child(11){animation-delay:0.60s}.reveal.in .tile:nth-child(12){animation-delay:0.66s}.reveal.in .tile:nth-child(13){animation-delay:0.72s}
+.reveal.in .s-points > div:nth-child(2){animation-delay:0.12s}.reveal.in .s-points > div:nth-child(3){animation-delay:0.24s}
+.reveal.in .faq-list details:nth-child(2){animation-delay:0.08s}.reveal.in .faq-list details:nth-child(3){animation-delay:0.16s}.reveal.in .faq-list details:nth-child(4){animation-delay:0.24s}.reveal.in .faq-list details:nth-child(5){animation-delay:0.32s}.reveal.in .faq-list details:nth-child(6){animation-delay:0.40s}
+
+/* картки товарів з'являються, коли доходиш до них під час прокрутки */
+@supports (animation-timeline: view()){
+  .t-street .card{animation:rise-in linear backwards;animation-timeline:view();animation-range:entry 0% entry 70%;animation-delay:0s!important}
+  /* смуга прогресу прокрутки */
+  body::before{content:"";position:fixed;left:0;top:0;right:0;height:3px;z-index:70;background:var(--accent);transform-origin:left;transform:scaleX(0);animation:progress linear both;animation-timeline:scroll(root)}
+  @keyframes progress{to{transform:scaleX(1)}}
+}
+
+/* картка товару: вміст з'являється послідовно */
+.pmopen .pm-info > *:not(.pm-bar){animation:fade .5s var(--ease) backwards}
+.pmopen .pm-info > *:nth-child(2){animation-delay:0.04s}.pmopen .pm-info > *:nth-child(3){animation-delay:0.08s}.pmopen .pm-info > *:nth-child(4){animation-delay:0.12s}.pmopen .pm-info > *:nth-child(5){animation-delay:0.16s}.pmopen .pm-info > *:nth-child(6){animation-delay:0.20s}.pmopen .pm-info > *:nth-child(7){animation-delay:0.24s}.pmopen .pm-info > *:nth-child(8){animation-delay:0.28s}.pmopen .pm-info > *:nth-child(9){animation-delay:0.32s}
+
+/* перемикач теми */
+.i-sun,.i-moon{animation:spin .5s var(--ease)}
+
+/* натискання */
+.t-street .btn:active,.t-street .cart-btn:active,.t-street .icon-btn:active,.t-street .brands button:active,.qa button:active{transform:translate(2px,2px);box-shadow:none}
+@media(hover:hover){.t-street .card:hover .pic.main svg.cloth{animation:sway 1.4s ease-in-out infinite}}
+@keyframes sway{0%,100%{transform:scale(1.05) rotate(0)}50%{transform:scale(1.07) rotate(-3deg)}}
