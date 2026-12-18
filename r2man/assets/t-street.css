@@ -60,7 +60,7 @@
 .t-street .cost{font:700 20px var(--font-display)}
 .t-street .btn{border:2px solid var(--ink);text-transform:uppercase;letter-spacing:.08em;font-weight:800}
 .t-street .check input{border:2px solid var(--ink)}
-.t-street .sizepick button,.t-street .pricebox input,.t-street .tools select,.t-street .density button,.t-street .fbtn,.t-street form input,.t-street form select,.t-street form textarea,.t-street .promo input,.t-street .sizes button{border:2px solid var(--ink)!important}
+.t-street .sizepick button,.t-street .pricebox input,.t-street .fbtn,.t-street form input,.t-street form select,.t-street form textarea,.t-street .promo input,.t-street .sizes button{border:2px solid var(--ink)!important}
 .t-street .fgroup h4{font:700 13px var(--font-body);letter-spacing:.18em;text-transform:uppercase}
 .t-street .drawer{border-left:2px solid var(--ink)}
 .t-street .pm-box{border:2px solid var(--ink);box-shadow:10px 10px 0 var(--accent)}
@@ -223,6 +223,7 @@
   .mainnav{display:none}
 }
 @media(max-width:800px){
+  html{scroll-padding-bottom:76px}
   .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:26;background:var(--paper);border-top:2px solid var(--ink);padding-bottom:env(safe-area-inset-bottom)}
   .tabbar a,.tabbar button{position:relative;display:grid;justify-items:center;gap:3px;padding:8px 0 7px;font:600 11px/1 var(--font-body);color:var(--ink)}
   .tabbar svg{width:22px;height:22px}
@@ -247,3 +248,38 @@
   .media:hover .main > svg.cloth,.media:hover .main > img{transform:none}
 }
 @media(max-width:800px){.toast{width:max-content;max-width:calc(100% - 24px);white-space:normal;line-height:1.3}}
+
+/* ===== елементи керування ===== */
+.t-street select{appearance:none;-webkit-appearance:none;border-radius:0;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23111' stroke-width='2.2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center;padding:10px 36px 10px 14px;border:2px solid var(--ink);font:600 14px var(--font-body);color:var(--ink);cursor:pointer;transition:box-shadow .2s}
+.t-street select:hover,.t-street select:focus{outline:none;box-shadow:3px 3px 0 var(--accent)}
+.sortbox{display:flex;align-items:center;border:2px solid var(--ink);background:var(--paper);transition:box-shadow .2s}
+.sortbox:hover,.sortbox:focus-within{box-shadow:3px 3px 0 var(--accent)}
+.sortbox span{padding-left:14px;font-size:13px;color:var(--muted);white-space:nowrap}
+.t-street .sortbox select{border:0;box-shadow:none;padding-left:6px;background-color:transparent}
+.t-street .density{gap:0;padding-left:0;border:0}
+.t-street .density button{width:42px;height:42px;border:2px solid var(--ink);color:var(--muted);background:var(--paper)}
+.t-street .density button + button{margin-left:-2px}
+.t-street .density button.on{background:var(--ink);color:#fff;box-shadow:none}
+.t-street .density button:hover:not(.on){background:var(--accent);color:var(--ink)}
+.t-street .fbtn{border:2px solid var(--ink);padding:10px 16px;font-weight:700;background:var(--paper);gap:8px}
+.t-street .fbtn::before{content:"";width:14px;height:12px;background:linear-gradient(var(--ink) 0 0) 0 0/100% 2px,linear-gradient(var(--ink) 0 0) 0 5px/70% 2px,linear-gradient(var(--ink) 0 0) 0 10px/40% 2px;background-repeat:no-repeat}
+@media(max-width:600px){.tools{min-width:0;flex:1 1 100%}.sortbox{flex:1;min-width:0}.sortbox span{display:none}.t-street .sortbox select{width:100%;min-width:0}}
+.t-street .range::before{height:4px;top:8px;background:#d9d4cc}
+.t-street .range .fill{height:4px;top:8px;background:var(--accent);box-shadow:0 0 0 1px var(--ink)}
+.t-street .range input::-webkit-slider-thumb{width:20px;height:20px;border-radius:0;background:var(--ink);border:3px solid var(--accent);box-shadow:none}
+.t-street .range input::-moz-range-thumb{width:14px;height:14px;border-radius:0;background:var(--ink);border:3px solid var(--accent);box-shadow:none}
+.t-street .reset{width:100%;margin-top:18px;padding:11px;border:2px dashed var(--ink);text-decoration:none;color:var(--ink);font-weight:700}
+.t-street .reset:hover{background:var(--accent);border-style:solid}
+.t-street .fgroup h4{color:var(--ink)}
+/* оплата карточками */
+.paypick{display:grid;gap:8px}
+.paypick .lbl{font-size:14px}
+.t-street form label.payopt{display:block;position:relative;cursor:pointer}
+.t-street form .payopt input{position:absolute;opacity:0;width:1px;height:1px;padding:0}
+.payopt span{display:grid;gap:2px;padding:12px 14px 12px 44px;border:2px solid var(--ink);background:var(--paper);position:relative;transition:box-shadow .2s,background .2s}
+.payopt span::before{content:"";position:absolute;left:14px;top:50%;width:16px;height:16px;transform:translateY(-50%);border:2px solid var(--ink);background:var(--paper)}
+.payopt input:checked + span{background:#fbeef3;box-shadow:4px 4px 0 var(--accent)}
+.payopt input:checked + span::before{background:var(--ink);box-shadow:inset 0 0 0 3px var(--paper)}
+.payopt input:focus-visible + span{outline:3px solid var(--accent);outline-offset:2px}
+.payopt b{font-size:15px}
+.payopt small{color:var(--muted);font-size:12px}

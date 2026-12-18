@@ -1,6 +1,16 @@
 // Товари: assets/products.js (або змінені в адмінці — зберігаються в цьому браузері).
 // shortcut: правки з адмінки видно лише в браузері, де їх зробили; щоб побачили всі — «Експорт» і заміна assets/products.js.
 const ALL_PRODUCTS = JSON.parse(localStorage.getItem("r2man_products") || "null") || window.R2_PRODUCTS;
+// налаштування з адмінки (локальні) або з products.js; посилання вже перевірені адмінкою, але тут ще раз — це межа довіри
+{
+  const S = {...window.R2_SETTINGS, ...JSON.parse(localStorage.getItem("r2man_settings") || "null")};
+  const ann = document.getElementById("announce");
+  if(ann && S.announce){ ann.textContent = ""; S.announce.split(" / ").forEach((t,i) => { if(i) ann.append(" ", Object.assign(document.createElement("i"), {textContent:"/"}), " "); ann.append(t); }); }
+  document.querySelectorAll("[data-s]").forEach(el => { const k = el.dataset.s, v = S[k]; if(!v) return;
+    if(k==="phone"){ el.textContent = v; el.href = "tel:" + v.replace(/[^+\d]/g, ""); }
+    else if(k==="hours") el.textContent = v;
+    else if(/^https?:\/\//.test(v)) el.href = v; });
+}
 const PRODUCTS = ALL_PRODUCTS.filter(p => !p.hidden);
 const SHOE_CHART = [["35","22.5"],["36","23"],["37","23.5"],["38","24.5"],["39","25"],["40","25.5"],["41","26"],["42","27"],["43","27.5"],["44","28"],["45","29"],["46","29.5"],["47","30"]];
 const SIZE_CHART = [["XXS","80–86","66–70","158–164"],["XS","86–90","70–74","164–170"],["S","90–96","74–80","170–176"],["M","96–102","80–86","176–182"],["L","102–108","86–92","182–188"],["XL","108–114","92–98","188–194"],["XXL","114–120","98–104","190–196"],["XXXL","120–128","104–112","192–198"]];
@@ -268,7 +278,9 @@ function renderCheckout(){
         <label>Місто<input name="city" required placeholder="Київ"></label>
         <label>Відділення НП<input name="branch" required placeholder="№ 12"></label>
       </div>
-      <label>Оплата<select name="pay"><option>Накладений платіж</option><option>Карткою онлайн</option></select></label>
+      <div class="paypick" role="radiogroup" aria-label="Оплата"><span class="lbl">Оплата</span>
+        <label class="payopt"><input type="radio" name="pay" value="Накладений платіж" checked><span><b>При отриманні</b><small>Накладений платіж на пошті, можна приміряти</small></span></label>
+        <label class="payopt"><input type="radio" name="pay" value="Карткою онлайн"><span><b>Карткою онлайн</b><small>Надішлемо посилання на оплату після дзвінка</small></span></label></div>
       <label>Коментар<textarea name="comment" rows="2" placeholder="Необов'язково"></textarea></label>
     </form>`;
   $("#drawerFoot").innerHTML = `<div class="total"><span>До сплати</span><span>${money(sub())}</span></div><button class="btn" form="orderForm" type="submit">Підтвердити замовлення</button>`;
