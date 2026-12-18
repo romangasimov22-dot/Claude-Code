@@ -513,3 +513,6 @@ html{scrollbar-color:var(--ink) var(--bg)}
 .t-street #fSizes button{border-radius:10px}
 .pm-info .buynow{width:100%;margin-top:-6px}
 .t-street .madd{border-radius:14px}
+/* горизонтальні ряди з прокруткою обрізали картки, що піднімаються при наведенні: даємо місце під підйом і тінь */
+.tiles{padding:8px 12px 14px 8px;margin:-8px -12px -14px -8px}
+.seen-row{padding-top:6px;margin-top:-6px}
