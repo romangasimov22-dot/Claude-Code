@@ -1,0 +1,94 @@
+/* Варіант 1 — Street: різкі кути, товсті лінії, величезний шрифт */
+:root{--font-body:Onest,system-ui,sans-serif;--font-display:Oswald,Impact,sans-serif;--bg:#f3f1ec;--paper:#fff;--card:#fff;--ink:#0b0b0b;--muted:#5c5a57;--line:#0b0b0b;--soft:#ffd6e7;--r:0px}
+.t-street *{border-radius:0!important}
+.t-street h1,.t-street h2,.t-street h3,.t-street .toolbar h2{text-transform:uppercase;letter-spacing:-.01em;font-weight:700}
+.announce{background:var(--ink);color:var(--accent);text-align:center;font:600 12px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;padding:11px 16px}
+.announce i{font-style:normal;color:#fff;margin:0 12px}
+.t-street header{background:var(--bg);backdrop-filter:none;border-bottom:2px solid var(--ink)}
+.t-street header.scrolled{box-shadow:none}
+.t-street .search input{border:2px solid var(--ink);background:var(--paper)}
+.t-street .search input:focus{box-shadow:4px 4px 0 var(--accent)}
+.t-street .icon-btn{border:2px solid var(--ink)}
+.t-street .cart-btn{border:2px solid var(--ink);text-transform:uppercase;letter-spacing:.06em;font-size:13px}
+.t-street .cart-btn:hover,.t-street .icon-btn:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--accent)}
+/* логотип */
+.logo{display:flex;align-items:center;gap:10px}
+.logo .mark{width:30px;height:38px;overflow:visible;transition:transform .4s var(--ease)}
+.logo:hover .mark{transform:rotate(8deg)}
+.mk-body{fill:var(--ink)}.mk-code{stroke:var(--accent)}.mk-line{stroke:#fff}.mk-string{stroke:var(--ink)}
+.t-street .wm{display:flex;flex-direction:column;gap:3px;line-height:.85}
+.t-street .wm b{font:700 28px/0.85 var(--font-display);letter-spacing:-.01em}
+.t-street .wm small{font:700 9px/1 var(--font-body);letter-spacing:.62em;background:var(--accent);padding:3px 0 3px 5px}
+/* hero */
+.s-hero{padding:26px 0 0}
+.s-grid{display:grid;grid-template-columns:1.35fr 1fr;border:2px solid var(--ink);background:var(--paper)}
+.s-title{padding:28px 30px 26px;border-right:2px solid var(--ink);overflow:hidden}
+.s-kicker{display:inline-flex;align-items:center;gap:10px;font:700 12px/1 var(--font-body);letter-spacing:.2em;text-transform:uppercase}
+.s-kicker i{width:30px;height:2px;background:var(--ink)}
+.s-title h1{font-size:clamp(84px,13vw,210px);line-height:.82;margin-top:18px}
+.s-title h1 span,.s-title h1 em{display:block;animation:rise 1s var(--ease) both}
+.s-title h1 em{font-style:normal;color:var(--accent);-webkit-text-stroke:0;text-shadow:5px 5px 0 var(--ink);animation-delay:.12s}
+.s-art{position:relative;background:var(--accent);min-height:340px;overflow:hidden}
+.s-art::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 22px,rgba(0,0,0,.06) 22px 24px)}
+.s-tag{position:absolute;inset:4% 6%;background:url(../img/logo.jpg) center/contain no-repeat;mix-blend-mode:multiply;animation:swing 4s ease-in-out infinite;transform-origin:52% 18%}
+.s-stamp{position:absolute;right:16px;bottom:16px;background:var(--ink);color:#fff;font:700 34px/1 var(--font-display);padding:12px 14px;transform:rotate(-6deg);display:grid;text-align:center}
+.s-stamp small{font:700 10px/1.6 var(--font-body);letter-spacing:.25em;color:var(--accent)}
+.s-row{grid-column:1/-1;display:grid;grid-template-columns:2fr 1fr 1fr;border-top:2px solid var(--ink)}
+.s-cell{padding:20px 24px;border-right:2px solid var(--ink);font-size:15px;line-height:1.5}
+.s-cell:last-child{border-right:0}
+.s-mini{display:grid;align-content:center}
+.s-mini b{font:700 30px/1 var(--font-display);text-transform:uppercase}
+.s-mini span{font-size:13px;color:var(--muted)}
+.s-cta{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:#fff;font:700 22px/1 var(--font-display);text-transform:uppercase;transition:background .3s,color .3s}
+.s-cta span{font-size:30px;transition:transform .3s}
+.s-cta:hover{background:var(--accent);color:var(--ink)}
+.s-cta:hover span{transform:translateX(6px)}
+/* бренди */
+.t-street .brands{padding:22px 0 6px}
+.t-street .brands span{font:700 12px var(--font-body);letter-spacing:.2em;text-transform:uppercase;color:var(--ink)}
+.t-street .brands button{border:2px solid var(--ink);font:700 15px var(--font-display);text-transform:uppercase;letter-spacing:.02em;background:var(--paper)}
+.t-street .brands button:hover{transform:translate(-3px,-3px);box-shadow:3px 3px 0 var(--ink);background:var(--accent);color:var(--ink)}
+/* каталог */
+.t-street .toolbar h2{font-size:clamp(40px,5vw,64px)}
+.t-street .tabs button{text-transform:uppercase;letter-spacing:.08em;font-size:13px;font-weight:700}
+.t-street .tabs button::after{height:4px;background:var(--accent)}
+.t-street .media{border:2px solid var(--ink);transition:transform .3s var(--ease),box-shadow .3s}
+.t-street .card:hover .media{transform:translate(-4px,-4px);box-shadow:6px 6px 0 var(--ink)}
+.t-street .pic.pink{background:var(--accent)}
+.t-street .labels span{border:2px solid var(--ink);font-family:var(--font-body)}
+.t-street .info h3{font:600 17px/1.15 var(--font-display);text-transform:uppercase;letter-spacing:.01em}
+.t-street .cost{font:700 20px var(--font-display)}
+.t-street .btn{border:2px solid var(--ink);text-transform:uppercase;letter-spacing:.08em;font-weight:800}
+.t-street .check input{border:2px solid var(--ink)}
+.t-street .sizepick button,.t-street .pricebox input,.t-street .tools select,.t-street .density button,.t-street .fbtn,.t-street form input,.t-street form select,.t-street form textarea,.t-street .promo input,.t-street .sizes button{border:2px solid var(--ink)!important}
+.t-street .fgroup h4{font:700 13px var(--font-body);letter-spacing:.18em;text-transform:uppercase}
+.t-street .drawer{border-left:2px solid var(--ink)}
+.t-street .pm-box{border:2px solid var(--ink);box-shadow:10px 10px 0 var(--accent)}
+.t-street .toast{border:2px solid var(--accent)}
+/* about / footer */
+.s-about{padding:90px 0 60px}
+.s-about h2{font-size:clamp(40px,6vw,86px);line-height:.92}
+.s-about h2 em{font-style:normal;color:var(--accent);text-shadow:3px 3px 0 var(--ink)}
+.s-points{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--ink);margin-top:40px;background:var(--paper)}
+.s-points div{padding:24px;border-right:2px solid var(--ink)}
+.s-points div:last-child{border:0}
+.s-points b{font:700 48px/1 var(--font-display);color:var(--accent);-webkit-text-stroke:1.5px var(--ink)}
+.s-points p{margin-top:10px;font-weight:600}
+.s-foot{background:var(--ink);color:#aaa;padding:50px 0 26px;margin-top:40px}
+.s-big{font:700 clamp(90px,26vw,380px)/.78 var(--font-display);color:var(--accent);letter-spacing:-.02em;margin-bottom:26px}
+.s-foot .row2{border-top:2px solid #333}
+.s-foot a:hover{color:var(--accent)}
+@media(max-width:860px){
+  .s-grid{grid-template-columns:1fr}
+  .s-title{border-right:0;border-bottom:2px solid var(--ink);padding:22px 18px 6px}
+  .s-art{min-height:260px}
+  .s-title h1{line-height:.92}
+  .s-title h1 em{text-shadow:3px 3px 0 var(--ink)}
+  .s-row{grid-template-columns:1fr 1fr}
+  .s-row .s-cell:first-child{grid-column:1/-1;border-right:0;border-bottom:2px solid var(--ink)}
+  .s-cta{font-size:18px}
+  .s-points{grid-template-columns:1fr}
+  .s-points div{border-right:0;border-bottom:2px solid var(--ink)}
+  .announce i{margin:0 6px}
+  .announce{font-size:10px;letter-spacing:.08em}
+}
