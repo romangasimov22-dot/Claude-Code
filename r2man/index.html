@@ -166,6 +166,18 @@
 
 <script src="assets/icons.js"></script>
 <script src="assets/products.js"></script>
-<script src="assets/app.js"></script>
+<script src="assets/config.js"></script>
+<script>/* є спільна база — спершу беремо товари з неї (чекаємо до 4 с), інакше показуємо products.js */
+(function(){
+  var load = function(src){ return new Promise(function(ok, no){ var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.body.append(s); }); };
+  var app = function(){ load("assets/app.js"); };
+  if(!(window.R2_SUPABASE && R2_SUPABASE.url && R2_SUPABASE.key)) return app();
+  load("assets/vendor/supabase.js").then(function(){ return load("assets/cloud.js"); }).then(function(){
+    return Promise.race([CLOUD.loadShop(), new Promise(function(_, no){ setTimeout(function(){ no(new Error("timeout")); }, 4000); })]);
+  }).then(function(d){
+    if(d.products.length) window.R2_PRODUCTS = d.products;
+    if(d.settings) window.R2_SETTINGS = Object.assign({}, window.R2_SETTINGS, d.settings);
+  }).catch(function(e){ console.warn("База недоступна — показую assets/products.js", e); }).then(app);
+})();</script>
 </body>
 </html>

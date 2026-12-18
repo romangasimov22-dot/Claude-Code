@@ -1,5 +1,5 @@
-// Адмінка R2MAN: товари й замовлення зберігаються в localStorage цього браузера.
-// shortcut: пароль перевіряється в браузері — це замок від випадкових людей, а не захист; для справжньої адмінки потрібен сервер.
+// Адмінка R2MAN: дані в localStorage цього браузера, а якщо заповнено config.js — у спільній базі Supabase.
+// shortcut: без бази пароль перевіряється лише в браузері — це замок від випадкових людей, а не захист.
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const money = n => (+n||0).toLocaleString("uk-UA") + " ₴";
@@ -15,8 +15,51 @@ function toast(msg, undo){
   t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"), undo ? 6000 : 2400);
 }
 function store(key, val){
+  push(key);
   try { localStorage.setItem(key, JSON.stringify(val)); return true; }
-  catch { toast("Не вистачає місця в браузері — зменш кількість або розмір фото"); return false; }
+  catch { if(cloudOn) return true; toast("Не вистачає місця в браузері — зменш кількість або розмір фото"); return false; }
+}
+
+// ---------- спільна база (Supabase, див. cloud.js і supabase.sql) ----------
+let cloudOn = false, inflight = 0; const pushT = {};
+function setSt(text, bad){ const el = $("#cloudSt"); if(el){ el.textContent = text; el.classList.toggle("bad", !!bad); } }
+function push(key){
+  if(!cloudOn) return;
+  const job = {r2man_products: () => CLOUD.saveProducts(items), r2man_orders: () => CLOUD.saveOrders(orders),
+    r2man_settings: () => CLOUD.setKV("settings", settings), r2man_suppliers: () => CLOUD.setKV("suppliers", suppliers)}[key];
+  if(!job) return;
+  clearTimeout(pushT[key]); setSt("Зберігаю…");
+  pushT[key] = setTimeout(async () => { // 0.4 с — щоб кілька кліків «+/−» пішли одним запитом
+    delete pushT[key]; inflight++;
+    try { await job(); if(!--inflight && !Object.keys(pushT).length) setSt("Збережено в базі"); }
+    catch(e){ inflight--; setSt("Помилка збереження", true); toast("Не збережено в базі: " + (e.message || e)); }
+  }, 400);
+}
+const busy = () => inflight > 0 || Object.keys(pushT).length > 0;
+addEventListener("beforeunload", e => { if(cloudOn && busy()) e.preventDefault(); });
+async function pull(first){
+  setSt("Завантажую…");
+  try {
+    const d = await CLOUD.loadAdmin();
+    if(first && !d.products.length && items.length && confirm(`Спільна база порожня. Перенести в неї товари з цього браузера (${items.length}), замовлення (${orders.length}), налаштування й постачальників?`)){
+      cloudOn = true; ["r2man_products","r2man_orders","r2man_settings","r2man_suppliers"].forEach(push); return;
+    }
+    items = d.products.map(clean); orders = d.orders;
+    if(d.settings) settings = cleanSettings(d.settings);
+    if(d.suppliers) suppliers = cleanSup(d.suppliers);
+    try { for(const [k,v] of [["r2man_products",items],["r2man_orders",orders],["r2man_settings",settings],["r2man_suppliers",suppliers]]) localStorage.setItem(k, JSON.stringify(v)); } catch {} // лише кеш
+    cloudOn = true; const y = scrollY; show($(".anav .on")?.dataset.view || "overview"); scrollTo(0, y); setSt("Синхронізовано");
+  } catch(e){ setSt("Немає зв'язку з базою", true); toast("База недоступна: " + (e.message || e)); }
+}
+async function enterCloud(){
+  try {
+    if(!await CLOUD.isStaff()){ await CLOUD.logout(); $("#lockErr").textContent = "Цей email не має доступу до CRM — додай його в таблицю staff (supabase.sql)"; return; }
+  } catch(e){ $("#lockErr").textContent = "Немає зв'язку з базою: " + (e.message || e); return; }
+  $("#lock")?.remove(); await pull(true);
+  // підтягуємо зміни інших людей і нові замовлення з сайту
+  let last = Date.now();
+  const refresh = () => { if(document.hidden || busy() || $("dialog[open]") || Date.now() - last < 15000) return; last = Date.now(); pull(); };
+  addEventListener("focus", refresh); setInterval(refresh, 60000);
 }
 
 // ---------- вхід ----------
@@ -24,8 +67,21 @@ async function hash(s){ const b = await crypto.subtle.digest("SHA-256", new Text
 const saved = localStorage.getItem("r2man_admin_pass");
 if(!saved) $("#lockHint").textContent = "Перший вхід: придумай пароль (мінімум 4 символи)";
 else $("#lockHint").textContent = "Введи пароль адміністратора";
+if(CLOUD){
+  $("#emailWrap").hidden = false; $("#email").required = true; $("#pass").minLength = 6;
+  $("#lockHint").textContent = "Спільна CRM: увійди своїм email і паролем (акаунт створює власник у Supabase → Authentication)";
+  $("#export").hidden = true; // з базою сайт бере товари напряму — файл products.js не потрібен
+  $(".publish").insertAdjacentHTML("beforeend", `<span class="cloud-st" id="cloudSt" title="Усі зміни одразу зберігаються в спільну базу й видні на сайті">Спільна база</span>`);
+  CLOUD.session().then(s => s && enterCloud());
+}
 $("#lockForm").addEventListener("submit", async e => {
   e.preventDefault();
+  if(CLOUD){
+    $("#lockErr").textContent = "";
+    try { await CLOUD.login($("#email").value.trim(), $("#pass").value); }
+    catch(err){ $("#lockErr").textContent = /invalid/i.test(err.message) ? "Невірний email або пароль" : "Помилка входу: " + err.message; return; }
+    return enterCloud();
+  }
   const v = $("#pass").value;
   if(v.length < 4){ $("#lockErr").textContent = "Мінімум 4 символи"; return; }
   const h = await hash(v);
@@ -33,8 +89,8 @@ $("#lockForm").addEventListener("submit", async e => {
   if(!saved) localStorage.setItem("r2man_admin_pass", h);
   sessionStorage.setItem("r2man_admin","1"); $("#lock").remove();
 });
-if(sessionStorage.getItem("r2man_admin") === "1") $("#lock").remove();
-$("#logout").onclick = () => { sessionStorage.removeItem("r2man_admin"); location.reload(); };
+if(!CLOUD && sessionStorage.getItem("r2man_admin") === "1") $("#lock").remove();
+$("#logout").onclick = async () => { sessionStorage.removeItem("r2man_admin"); if(CLOUD) await CLOUD.logout(); location.reload(); };
 
 // ---------- дані ----------
 // приводимо товар до безпечного вигляду (дані можуть прийти з імпортованого файлу)
@@ -598,6 +654,12 @@ $("#sform").addEventListener("submit", e => {
 });
 $("#pwform").addEventListener("submit", async e => {
   e.preventDefault(); const f = e.target;
+  if(CLOUD){
+    if(f.next.value.length < 6) return toast("Новий пароль — мінімум 6 символів");
+    try { await CLOUD.login((await CLOUD.session()).user.email, f.cur.value); } catch { return toast("Поточний пароль невірний"); }
+    try { await CLOUD.setPassword(f.next.value); f.reset(); toast("Пароль змінено"); } catch(err){ toast("Не вдалося: " + err.message); }
+    return;
+  }
   if(await hash(f.cur.value) !== localStorage.getItem("r2man_admin_pass")) return toast("Поточний пароль невірний");
   if(f.next.value.length < 4) return toast("Новий пароль — мінімум 4 символи");
   localStorage.setItem("r2man_admin_pass", await hash(f.next.value)); f.reset(); toast("Пароль змінено");

@@ -1,0 +1,60 @@
+// Спільна база (Supabase). Якщо config.js порожній — CLOUD = null і все працює локально, як раніше.
+const CLOUD = (() => {
+  const c = window.R2_SUPABASE || {};
+  if(!c.url || !c.key || !window.supabase) return null;
+  // сайт завжди ходить у базу як анонімний відвідувач; вхід зберігається лише в CRM
+  const sb = window.supabase.createClient(c.url, c.key, {auth: {persistSession: !!window.R2_ADMIN, storageKey: "r2man_auth"}});
+  const ok = ({data, error}) => { if(error) throw error; return data; };
+  // товар у базі: data — те, що бачить сайт; private — лише для CRM (постачальник)
+  const toRow = (p, pos) => { const {supplier, ...data} = p; return {id: p.id, pos, data, private: supplier ? {supplier} : {}}; };
+  const fromRow = r => ({...r.data, id: r.id, ...(r.private?.supplier ? {supplier: r.private.supplier} : {})});
+  let snapP = new Map(), snapO = new Map(); // що зараз лежить у базі — щоб відправляти лише змінене
+  const rememberP = list => { snapP = new Map(list.map((p,i) => [p.id, JSON.stringify(toRow(p,i))])); };
+  const rememberO = list => { snapO = new Map(list.map(o => [o.id, JSON.stringify(o)])); };
+  return {
+    sb,
+    // сайт: публічні товари й налаштування
+    async loadShop(){
+      const [ps, kv] = await Promise.all([
+        sb.from("products").select("id,pos,data").order("pos").then(ok),
+        sb.from("kv").select("value").eq("key", "settings").maybeSingle().then(ok),
+      ]);
+      return {products: ps.map(fromRow), settings: kv?.value || null};
+    },
+    async addOrder(o){ ok(await sb.from("orders").insert({id: o.id, data: o})); },
+    // CRM
+    async session(){ return (await sb.auth.getSession()).data.session; },
+    async login(email, password){ ok(await sb.auth.signInWithPassword({email, password})); },
+    async logout(){ await sb.auth.signOut(); },
+    async setPassword(password){ ok(await sb.auth.updateUser({password})); },
+    async isStaff(){ return (ok(await sb.from("staff").select("email").limit(1))).length > 0; },
+    async loadAdmin(){
+      const [ps, os, kv] = await Promise.all([
+        sb.from("products").select("id,pos,data,private").order("pos").then(ok),
+        sb.from("orders").select("data").order("created_at").then(ok),
+        sb.from("kv").select("key,value").then(ok),
+      ]);
+      const products = ps.map(fromRow), orders = os.map(r => r.data).sort((a,b) => String(a.date).localeCompare(String(b.date))), k = Object.fromEntries(kv.map(r => [r.key, r.value]));
+      rememberP(products); rememberO(orders);
+      return {products, orders, settings: k.settings || null, suppliers: k.suppliers || null};
+    },
+    async saveProducts(list){
+      const rows = list.map(toRow), ids = new Set(list.map(p => p.id));
+      const changed = rows.filter(r => snapP.get(r.id) !== JSON.stringify(r));
+      const gone = [...snapP.keys()].filter(id => !ids.has(id));
+      if(changed.length) ok(await sb.from("products").upsert(changed));
+      if(gone.length) ok(await sb.from("products").delete().in("id", gone));
+      rememberP(list); return changed.length + gone.length;
+    },
+    async saveOrders(list){
+      const ids = new Set(list.map(o => o.id));
+      const changed = list.filter(o => snapO.get(o.id) !== JSON.stringify(o)).map(o => ({id: o.id, data: o}));
+      const gone = [...snapO.keys()].filter(id => !ids.has(id));
+      if(changed.length) ok(await sb.from("orders").upsert(changed));
+      if(gone.length) ok(await sb.from("orders").delete().in("id", gone));
+      rememberO(list); return changed.length + gone.length;
+    },
+    async setKV(key, value){ ok(await sb.from("kv").upsert({key, value})); },
+  };
+})();
+window.R2_CLOUD = !!CLOUD;

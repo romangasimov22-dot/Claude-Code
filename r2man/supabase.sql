@@ -1,0 +1,57 @@
+-- R2MAN: таблиці й правила доступу для Supabase.
+-- Supabase → SQL Editor → New query → встав увесь файл → Run. Запускати можна повторно.
+-- Наприкінці файлу впиши email-и людей, яким дозволено працювати в CRM.
+
+create table if not exists products (
+  id         int primary key,
+  pos        int not null default 0,            -- порядок на сайті
+  data       jsonb not null,                    -- те, що бачить сайт
+  private    jsonb not null default '{}'::jsonb, -- лише для CRM (постачальник)
+  updated_at timestamptz not null default now()
+);
+create table if not exists orders (
+  id         text primary key,
+  data       jsonb not null,
+  created_at timestamptz not null default now()
+);
+create table if not exists kv (key text primary key, value jsonb);      -- settings, suppliers
+create table if not exists staff (email text primary key);              -- хто має доступ до CRM
+
+-- замовлення з сайту: обмеження, щоб не можна було засипати базу сміттям
+alter table orders drop constraint if exists orders_size;
+alter table orders add constraint orders_size check (length(id) between 3 and 40 and pg_column_size(data) < 20000);
+
+create or replace function is_staff() returns boolean language sql stable security definer set search_path = public as
+$$ select exists (select 1 from staff where lower(email) = lower(auth.jwt() ->> 'email')) $$;
+
+alter table products enable row level security;
+alter table orders   enable row level security;
+alter table kv       enable row level security;
+alter table staff    enable row level security;
+
+drop policy if exists "shop reads products" on products;
+drop policy if exists "staff edits products" on products;
+drop policy if exists "shop creates orders" on orders;
+drop policy if exists "staff manages orders" on orders;
+drop policy if exists "shop reads settings" on kv;
+drop policy if exists "staff manages kv" on kv;
+drop policy if exists "staff sees self" on staff;
+
+-- сайт (будь-хто): читає товари й налаштування, створює замовлення, але не бачить чужих замовлень
+create policy "shop reads products" on products for select to anon using (true);
+create policy "shop reads settings" on kv for select to anon using (key = 'settings');
+create policy "shop creates orders" on orders for insert to anon, authenticated with check (true);
+-- CRM: усе — лише людям зі списку staff
+create policy "staff edits products" on products for all to authenticated using (is_staff()) with check (is_staff());
+create policy "staff manages orders" on orders for all to authenticated using (is_staff()) with check (is_staff());
+create policy "staff manages kv" on kv for all to authenticated using (is_staff()) with check (is_staff());
+create policy "staff sees self" on staff for select to authenticated using (lower(email) = lower(auth.jwt() ->> 'email'));
+
+-- колонка private (постачальники) прихована від відвідувачів сайту
+revoke select on products from anon;
+grant select (id, pos, data, updated_at) on products to anon;
+
+-- ↓↓↓ впиши свій email і email-и помічників (ті самі, що в Authentication → Users)
+insert into staff (email) values
+  ('твій@email.com')
+on conflict do nothing;

@@ -21,6 +21,7 @@
     <a class="logo" href="index.html"><span class="wm"><b>R2MAN</b><small>STORE</small></span></a>
     <h1>Адмінка</h1>
     <p id="lockHint">Придумай пароль для входу (мінімум 4 символи)</p>
+    <label id="emailWrap" hidden>Email<input id="email" type="email" autocomplete="username"></label>
     <label>Пароль<input id="pass" type="password" required minlength="4" autocomplete="current-password"></label>
     <button class="btn" type="submit">Увійти</button>
     <small id="lockErr" class="err"></small>
@@ -298,6 +299,10 @@
 
 <script src="assets/icons.js"></script>
 <script src="assets/products.js"></script>
+<script>window.R2_ADMIN = true</script>
+<script src="assets/config.js"></script>
+<script src="assets/vendor/supabase.js"></script>
+<script src="assets/cloud.js"></script>
 <script src="assets/admin.js"></script>
 </body>
 </html>

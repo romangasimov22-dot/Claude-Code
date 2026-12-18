@@ -1,9 +1,9 @@
-// Товари: assets/products.js (або змінені в адмінці — зберігаються в цьому браузері).
-// shortcut: правки з адмінки видно лише в браузері, де їх зробили; щоб побачили всі — «Експорт» і заміна assets/products.js.
-const ALL_PRODUCTS = (JSON.parse(localStorage.getItem("r2man_products") || "null") || window.R2_PRODUCTS).map(p => ({...p, ...normCat(p)}));
+// Товари: зі спільної бази (index.html підставляє їх у R2_PRODUCTS), інакше — assets/products.js
+// або правки з адмінки в цьому ж браузері (лише без бази).
+const ALL_PRODUCTS = ((!window.R2_CLOUD && JSON.parse(localStorage.getItem("r2man_products") || "null")) || window.R2_PRODUCTS).map(p => ({...p, ...normCat(p)}));
 // налаштування з адмінки (локальні) або з products.js; посилання вже перевірені адмінкою, але тут ще раз — це межа довіри
 {
-  const S = {...window.R2_SETTINGS, ...JSON.parse(localStorage.getItem("r2man_settings") || "null")};
+  const S = {...window.R2_SETTINGS, ...(!window.R2_CLOUD && JSON.parse(localStorage.getItem("r2man_settings") || "null"))};
   const ann = document.getElementById("announce");
   if(ann && S.announce){ ann.textContent = ""; S.announce.split(" / ").forEach((t,i) => { if(i) ann.append(" ", Object.assign(document.createElement("i"), {textContent:"/"}), " "); ann.append(Object.assign(document.createElement("span"), {textContent:t})); }); }
   document.querySelectorAll("[data-s]").forEach(el => { const k = el.dataset.s, v = S[k]; if(!v) return;
@@ -49,7 +49,7 @@ function save(){ localStorage.setItem("r2man_cart", JSON.stringify(cart)); }
   for(const id of favs) if(!byId.has(id)) favs.delete(id);
   for(let k = seen.length - 1; k >= 0; k--) if(!byId.has(seen[k])) seen.splice(k, 1);
   save(); localStorage.setItem("r2man_favs", JSON.stringify([...favs])); localStorage.setItem("r2man_seen", JSON.stringify(seen));
-  if(cart.length + favs.size < n) addEventListener("load", () => toast("Деякі товари більше недоступні — ми прибрали їх з кошика й обраного"));
+  if(cart.length + favs.size < n){ const t = () => toast("Деякі товари більше недоступні — ми прибрали їх з кошика й обраного"); document.readyState === "complete" ? t() : addEventListener("load", t); }
 }
 // товари змінили в адмінці в іншій вкладці — перезавантажуємо, щоб кошик і каталог були актуальні
 addEventListener("storage", e => { if(e.key==="r2man_products") location.reload(); });
@@ -332,14 +332,19 @@ function renderCheckout(){
   else $("#orderForm .back").insertAdjacentHTML("afterend", `<p class="acc-hint">Є акаунт? <button type="button" data-acc="login">Увійди</button> — дані заповняться самі.</p>`);
 }
 
-function submitOrder(form){
+async function submitOrder(form){
   form.phone.value = form.phone.value.replace(/[\s()-]/g,"");
   form.phone.setCustomValidity(/^\+?3?8?0\d{9}$/.test(form.phone.value) ? "" : "Введи номер у форматі +380XXXXXXXXX");
   if(!form.checkValidity()){ form.reportValidity(); return; }
   const order = { id: "R" + Date.now().toString().slice(-6), date:new Date().toISOString(),
     customer:Object.fromEntries(new FormData(form)), items:cart, total:sub(), user: me()?.key };
+  if(window.R2_CLOUD){ // спершу надсилаємо в базу; якщо не вийшло — кошик лишається, клієнт пробує ще раз
+    const btn = document.querySelector("[form=orderForm][type=submit]") || {}; btn.disabled = true;
+    try { await CLOUD.addOrder(order).catch(e => { if(e.code !== "23505") throw e; order.id = "R" + String(Math.random()).slice(2, 8); return CLOUD.addOrder(order); }); }
+    catch { btn.disabled = false; toast("Не вдалося надіслати замовлення — перевір інтернет і спробуй ще раз"); return; }
+  }
   if(me()) updateMe({city: order.customer.city, branch: order.customer.branch, ...(me().phone ? {} : {phone: normPhone(order.customer.phone)})}); // наступного разу не вводити адресу знову
-  // shortcut: замовлення зберігається лише в браузері клієнта; для реальних продажів підключи бекенд / Telegram-бота / Google Form.
+  // копія в браузері — для «Моїх замовлень»; без бази це єдина копія (shortcut: тоді CRM їх не бачить)
   const orders = JSON.parse(localStorage.getItem("r2man_orders") || "[]");
   orders.push(order); localStorage.setItem("r2man_orders", JSON.stringify(orders));
   cart=[]; save(); step="done";

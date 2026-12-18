@@ -531,3 +531,7 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
 /* легші поля вводу в обох темах */
 .t-street.adm :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){border:1.5px solid var(--ln)!important;border-radius:12px;background-color:var(--sf);box-shadow:none}
 .t-street.adm :is(input,select,textarea):focus{border-color:var(--ink)!important;outline:none;box-shadow:0 0 0 3px rgba(255,122,168,.25)!important}
+/* статус спільної бази */
+.cloud-st{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:99px;background:var(--sf2);color:var(--ink);font:700 13px/1 var(--font-body);white-space:nowrap}
+.cloud-st::before{content:"";width:8px;height:8px;border-radius:50%;background:#2f9e44}
+.cloud-st.bad{background:#ffe0e0;color:#a11}.cloud-st.bad::before{background:#e03131}
