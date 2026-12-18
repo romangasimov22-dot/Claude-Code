@@ -261,13 +261,13 @@ $("#photoUrlAdd").onclick = () => {
 
 // ---------- замовлення ----------
 let ost = "";
-const orderText = o => { const c = o.customer||{}; return `Замовлення ${o.id}\n${c.name}, ${c.phone}\n${c.city}, НП ${c.branch}\n${c.pay}\n` + (o.items||[]).map(i => `- ${i.brand} ${i.name}, ${i.size} × ${i.qty} — ${money(i.price*i.qty)}`).join("\n") + `\nРазом: ${money(o.total)}` + (c.comment ? `\nКоментар: ${c.comment}` : ""); };
+const orderText = o => { const c = o.customer||{}; return `Замовлення ${o.id}\n${c.name}, ${c.phone}\n${c.city}, НП ${c.branch}\n${c.pay}\n` + (o.items||[]).map(i => `- ${i.id ? sku(i.id)+" " : ""}${i.brand} ${i.name}, ${i.size} × ${i.qty} — ${money(i.price*i.qty)}`).join("\n") + `\nРазом: ${money(o.total)}` + (c.comment ? `\nКоментар: ${c.comment}` : ""); };
 function renderOrders(){
   const q = $("#oq").value.trim().toLowerCase(), st = ost;
   const cnt = s => orders.filter(o => (o.status||"Нове")===s).length;
   $("#oTabs").innerHTML = [["", "Усі", orders.length], ...ORDER_ST.map(s => [s, s, cnt(s)])].map(([v,t,n]) => `<button class="${v===ost?'on':''}" data-ofilter="${v}">${t}<b>${n}</b></button>`).join("");
   const list = orders.map((o,k) => ({o,k})).reverse().filter(({o}) =>
-    (!st || (o.status||"Нове")===st) && (!q || `${o.id} ${o.customer?.name} ${o.customer?.phone} ${o.customer?.city}`.toLowerCase().includes(q)));
+    (!st || (o.status||"Нове")===st) && (!q || `${o.id} ${o.customer?.name} ${o.customer?.phone} ${o.customer?.city} ${(o.items||[]).map(i => i.id ? sku(i.id) : "").join(" ")}`.toLowerCase().includes(q)));
   $("#orders").innerHTML = list.length ? list.map(({o,k}) => {
     const c = o.customer || {}, s = o.status || "Нове";
     return `<article class="ord st-${ORDER_ST.indexOf(s)}">
@@ -275,9 +275,9 @@ function renderOrders(){
         <select data-ost="${k}" aria-label="Статус">${ORDER_ST.map(x => `<option ${x===s?'selected':''}>${x}</option>`).join("")}</select></header>
       <div class="ord-body">
         <div><b>${esc(c.name)}</b><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a><span>${esc(c.city)}, НП ${esc(c.branch)}</span><span>${esc(c.pay)}</span>${c.comment?`<em>«${esc(c.comment)}»</em>`:''}</div>
-        <ul>${(o.items||[]).map(i => `<li>${esc(i.brand)} ${esc(i.name)} · ${esc(i.size)} × ${i.qty}<b>${money(i.price*i.qty)}</b></li>`).join("")}</ul>
+        <ul>${(o.items||[]).map(i => `<li>${!i.id ? "" : items.some(p => p.id==i.id) ? `<button class="osku" data-ed="${i.id}" title="Відкрити товар">${sku(i.id)}</button>` : `<span class="osku gone" title="Товар видалено">${sku(i.id)}</span>`}<span class="oname">${esc(i.brand)} ${esc(i.name)} · ${esc(i.size)} × ${i.qty}</span><b>${money(i.price*i.qty)}</b></li>`).join("")}</ul>
       </div>
-      <footer><span>Разом: <b>${money(o.total)}</b></span><div class="ord-act"><button data-ocopy="${k}">Скопіювати</button><button class="danger" data-odel="${k}">Видалити</button></div></footer>
+      <footer><span>Разом: <b>${money(o.total)}</b></span><div class="ord-act"><button data-oprint="${k}">Друк</button><button data-ocopy="${k}">Скопіювати</button><button class="danger" data-odel="${k}">Видалити</button></div></footer>
     </article>`;}).join("") : `<p class="empty-row">Замовлень немає</p>`;
   renderStats();
 }
@@ -319,6 +319,10 @@ document.addEventListener("click", e => {
   else if(d.sort){ psort = {key:d.sort, dir: psort.key===d.sort ? -psort.dir : 1}; renderRows(); }
   else if(d.price) editPrice(t, +d.price);
   else if(d.ofilter !== undefined){ ost = d.ofilter; renderOrders(); }
+  else if(d.oprint){ // друкується тільки це замовлення (див. @media print в admin.css)
+    const el = t.closest(".ord"); el.classList.add("printing"); document.body.classList.add("print-one");
+    print(); el.classList.remove("printing"); document.body.classList.remove("print-one");
+  }
   else if(d.ocopy){ const txt = orderText(orders[+d.ocopy]); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("Замовлення скопійовано"), () => prompt("Скопіюй:", txt)); }
   else if(d.st) update(+id, p => p.stock = Math.max(0, p.stock + +arg));
   else if(d.tog) update(+id, p => p[arg] ? delete p[arg] : p[arg] = true,

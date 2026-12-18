@@ -292,3 +292,28 @@ dialog::backdrop{background:rgba(10,10,10,.55);backdrop-filter:blur(3px)}
   .dfoot .abtn{flex:1}
   .dfoot [type=submit]{flex-basis:100%;order:-1;padding:14px}
 }
+
+
+/* ID товару в замовленні */
+.ord-body li{display:flex;align-items:center;gap:10px}
+.ord-body li .oname{margin-right:auto}
+.osku{font:700 11px var(--font-body);letter-spacing:.04em;padding:4px 8px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;white-space:nowrap;border-radius:8px}
+button.osku:hover{background:var(--accent);color:#0b0b0b}
+.osku.gone{border-style:dashed;color:var(--muted);cursor:default;text-decoration:line-through}
+
+/* друк одного замовлення */
+@media print{
+  body.print-one .aside,body.print-one .atop,body.print-one .lock,body.print-one #toast,body.print-one #oTabs,body.print-one #oq,body.print-one .hint,body.print-one .ord:not(.printing),body.print-one .ord-act,body.print-one select{display:none!important}
+  body.print-one .ord.printing{border:2px solid #000;box-shadow:none}
+  body.print-one .shell{display:block}
+  body.print-one .amain{padding:0;margin:0;width:100%;max-width:none}
+}
+
+/* ---------- м'які кути, як на сайті ---------- */
+.lock-box,.panel,.stats,.table-wrap,.ord,dialog,.publish{border-radius:22px;overflow:hidden}
+.att,.bar input,.bar select,.fl input,.fl textarea,.other,.ord header select,.bulk,.photo-add,.ph,.calc,.io{border-radius:14px}
+.abtn,.otabs button,.tag,.st,.bulk button,.anav button{border-radius:99px}
+.anav button{border-radius:14px}
+.stock,.stepper,.order,.rowact{border-radius:10px;overflow:hidden}
+.opt span,.th,.price-in,.toplist li::before,.otabs button b,.anav b{border-radius:8px}
+.tgl > span{border-radius:99px}.tgl > span::after{border-radius:50%}

@@ -233,6 +233,7 @@ function openProduct(id){
       <button class="iconbtn fav ${favs.has(p.id)?'on':''}" data-fav="${p.id}" aria-label="В обране">${HEART}</button>
       <button class="iconbtn" data-share="${p.id}" aria-label="Скопіювати посилання"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></button>
     </div>
+    <button class="btn ghost buynow" data-add="${p.id}" data-now="1">Купити зараз — оформити за хвилину</button>
     <div class="pm-perks"><span>Відправка в день замовлення</span><span>Обмін 14 днів</span><span>Оплата при отриманні</span></div>
     <details open><summary>Опис</summary><p>${esc(p.desc)}</p></details>
     <details><summary>Характеристики</summary><dl>
@@ -419,6 +420,7 @@ document.addEventListener("click", e => {
     const size = picked[p.id] || (p.sizes.length===1 ? p.sizes[0] : null);
     if(!size){ const sz = t.closest(".pm-info").querySelector(".sizes"); sz.scrollIntoView({block:"center", behavior:"smooth"}); bump(sz, "shake"); return toast("Спершу обери розмір"); }
     addToCart(p, size);
+    if(d.now){ closeProduct(); step = "checkout"; document.body.classList.add("open"); renderCart(); } // «Купити зараз» — одразу до оформлення
   }
   else if(d.madd){ const p = PRODUCTS.find(x=>x.id==d.madd); p.sizes.length===1 ? addToCart(p, p.sizes[0]) : location.hash = "product-"+p.id; }
   else if(d.qadd) addToCart(PRODUCTS.find(x=>x.id==d.qadd), d.qsize);

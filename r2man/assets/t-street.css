@@ -1,6 +1,6 @@
 /* Варіант 1 — Street: різкі кути, товсті лінії, величезний шрифт */
-:root{--font-body:Onest,system-ui,sans-serif;--font-display:Oswald,Impact,sans-serif;--bg:#f3f1ec;--paper:#fff;--card:#fff;--ink:#0b0b0b;--muted:#5c5a57;--line:#0b0b0b;--soft:#ffd6e7;--r:0px;--on-ink:#fff;--on-accent:#0b0b0b}
-.t-street *{border-radius:0!important}
+:root{--font-body:Onest,system-ui,sans-serif;--font-display:Oswald,Impact,sans-serif;--bg:#f3f1ec;--paper:#fff;--card:#fff;--ink:#0b0b0b;--muted:#5c5a57;--line:#0b0b0b;--soft:#ffd6e7;--r:18px;--on-ink:#fff;--on-accent:#0b0b0b}
+:where(.t-street *){border-radius:0}
 .t-street h1,.t-street h2,.t-street h3,.t-street .toolbar h2{text-transform:uppercase;letter-spacing:-.01em;font-weight:700}
 .announce{background:var(--ink);color:var(--accent);text-align:center;font:600 12px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;padding:11px 16px}
 .announce i{font-style:normal;color:#fff;margin:0 12px}
@@ -495,3 +495,21 @@ html{scrollbar-color:var(--ink) var(--bg)}
 .pm-sku b{color:var(--ink);font-weight:700}
 .pm-sku svg{width:14px;height:14px}
 .pm-sku:hover{border-color:var(--accent);border-style:solid;color:var(--ink)}
+
+/* ---------- м'які кути: сайт і адмінка в стилі банера ---------- */
+.t-street .card{border-radius:22px;overflow:hidden}
+.t-street .media,.t-street .media .pic.main{border-radius:0}
+.t-street .tile{border-radius:20px;overflow:hidden}
+.t-street .tile i{border-radius:10px}
+.t-street .brands button,.t-street .labels span,.t-street .chips button{border-radius:99px}
+.t-street select,.t-street .sortbox select,.t-street [data-cols]{border-radius:12px}
+.t-street .szs i{border-radius:6px}
+.t-street input[type=checkbox]{border-radius:5px}
+.totop{border-radius:16px}
+.rcpt{border-radius:20px;overflow:hidden}
+.done .ok{border-radius:22px}
+.pm-sku{border-radius:10px}
+.s-points,.faq-list{border-radius:22px;overflow:hidden}
+.t-street #fSizes button{border-radius:10px}
+.pm-info .buynow{width:100%;margin-top:-6px}
+.t-street .madd{border-radius:14px}
