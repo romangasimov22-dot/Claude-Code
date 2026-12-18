@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Адмінка — R2MAN STORE</title>
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/t-street.css">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body class="t-street adm">
+
+<!-- вхід -->
+<div class="lock" id="lock">
+  <form class="lock-box" id="lockForm">
+    <a class="logo" href="index.html"><span class="wm"><b>R2MAN</b><small>STORE</small></span></a>
+    <h1>Адмінка</h1>
+    <p id="lockHint">Придумай пароль для входу (мінімум 4 символи)</p>
+    <label>Пароль<input id="pass" type="password" required minlength="4" autocomplete="current-password"></label>
+    <button class="btn" type="submit">Увійти</button>
+    <small id="lockErr" class="err"></small>
+  </form>
+</div>
+
+<header id="top">
+  <div class="wrap">
+    <a class="logo" href="index.html" title="На сайт"><span class="wm"><b>R2MAN</b><small>ADMIN</small></span></a>
+    <nav class="atabs" role="tablist">
+      <button class="on" data-view="products">Товари</button>
+      <button data-view="orders">Замовлення <b id="newOrders" hidden></b></button>
+    </nav>
+    <div class="aact">
+      <a class="abtn ghost" href="index.html" target="_blank">Відкрити сайт ↗</a>
+      <button class="abtn ghost" id="logout">Вийти</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="stats" id="stats"></section>
+
+  <!-- товари -->
+  <section id="vProducts">
+    <div class="bar">
+      <input id="aq" type="search" placeholder="Пошук: назва, бренд, артикул…">
+      <select id="aStatus" aria-label="Статус">
+        <option value="all">Усі товари</option>
+        <option value="live">На сайті</option>
+        <option value="hidden">Приховані</option>
+        <option value="top">У топі</option>
+        <option value="low">Мало на складі (&lt; 5)</option>
+        <option value="out">Немає в наявності</option>
+      </select>
+      <button class="abtn" id="addNew">+ Додати товар</button>
+    </div>
+    <div class="bulk" id="bulk" hidden>
+      <span id="bulkN"></span>
+      <button data-bulk="show">Показати</button>
+      <button data-bulk="hide">Приховати</button>
+      <button data-bulk="top">У топ</button>
+      <button data-bulk="untop">Прибрати з топу</button>
+      <button data-bulk="del" class="danger">Видалити</button>
+    </div>
+    <div class="table-wrap">
+      <table class="atable">
+        <thead><tr><th><input type="checkbox" id="checkAll" aria-label="Вибрати всі"></th><th>Товар</th><th>Ціна</th><th>Склад</th><th>Статус</th><th>Порядок</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="io">
+      <div>
+        <b>Опублікувати зміни для всіх</b>
+        <p>Зміни зберігаються в цьому браузері. Щоб їх побачили покупці, натисни «Експорт», заміни файлом <code>assets/products.js</code> у папці сайту й завантаж сайт на хостинг.</p>
+      </div>
+      <div class="io-btns">
+        <button class="abtn" id="export">Експорт products.js</button>
+        <button class="abtn ghost" id="backup">Резервна копія (.json)</button>
+        <label class="abtn ghost">Імпорт .json<input type="file" id="import" accept=".json,application/json" hidden></label>
+        <button class="abtn ghost danger" id="resetAll">Скинути до файлу</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- замовлення -->
+  <section id="vOrders" hidden>
+    <div class="bar">
+      <input id="oq" type="search" placeholder="Пошук: номер, ім'я, телефон…">
+      <select id="oStatus" aria-label="Статус замовлення"></select>
+    </div>
+    <p class="hint">Тут показуються замовлення, оформлені в цьому браузері. Щоб отримувати замовлення від усіх покупців, сайту потрібен сервер або Telegram-бот.</p>
+    <div id="orders"></div>
+  </section>
+</main>
+
+<!-- форма товару -->
+<dialog id="edit">
+  <form id="pform" method="dialog" novalidate>
+    <div class="dhead"><h2 id="ftitle">Новий товар</h2><button type="button" class="x" id="fclose" aria-label="Закрити">×</button></div>
+    <div class="dbody">
+      <div class="cols2">
+        <label>Бренд<input name="brand" required list="brandList"></label>
+        <label>Назва<input name="name" required minlength="2"></label>
+      </div>
+      <div class="cols3">
+        <label>Категорія<input name="cat" required list="catList"></label>
+        <label>Ціна, ₴<input name="price" type="number" min="1" step="1" required></label>
+        <label>Стара ціна, ₴<input name="old" type="number" min="0" step="1" placeholder="без знижки"></label>
+      </div>
+      <div class="cols3">
+        <label>Залишок, шт<input name="stock" type="number" min="0" step="1" required></label>
+        <label>Колір<input name="color" required></label>
+        <label>Посадка<input name="fit" placeholder="Вільна"></label>
+      </div>
+      <label>Склад<input name="material" placeholder="100% бавовна"></label>
+      <label>Опис<textarea name="desc" rows="4"></textarea></label>
+      <fieldset><legend>Розміри</legend><div class="szpick" id="szpick"></div></fieldset>
+      <div class="cols2">
+        <label>Іконка (якщо немає фото)<select name="icon" id="iconSel"></select></label>
+        <label>Фон картки<select name="tone"><option value="pink">Рожевий</option><option value="dark">Чорний</option><option value="light">Світлий</option></select></label>
+      </div>
+      <fieldset><legend>Фото</legend>
+        <div class="photos" id="photos"></div>
+        <div class="photo-add">
+          <label class="abtn ghost">Завантажити фото<input type="file" id="photoFile" accept="image/*" multiple hidden></label>
+          <input id="photoUrl" placeholder="або шлях / посилання: img/nike-1.jpg">
+          <button type="button" class="abtn ghost" id="photoUrlAdd">Додати</button>
+        </div>
+      </fieldset>
+      <div class="flags">
+        <label class="check"><input type="checkbox" name="isNew">Позначка NEW</label>
+        <label class="check"><input type="checkbox" name="top">У топі (показується першим)</label>
+        <label class="check"><input type="checkbox" name="hidden">Приховати з сайту</label>
+      </div>
+      <small class="err" id="ferr"></small>
+    </div>
+    <div class="dfoot">
+      <button type="button" class="abtn ghost danger" id="fdel">Видалити</button>
+      <span></span>
+      <button type="button" class="abtn ghost" id="fcancel">Скасувати</button>
+      <button type="submit" class="abtn">Зберегти</button>
+    </div>
+  </form>
+</dialog>
+<datalist id="brandList"></datalist><datalist id="catList"></datalist>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/products.js"></script>
+<script src="assets/admin.js"></script>
+</body>
+</html>

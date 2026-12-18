@@ -1,35 +1,8 @@
-// Прості лінійні малюнки одягу (замість фото). Щоб поставити фото — додай товару img: "img/назва.jpg".
-const ICONS = {
-  tee:    '<path d="M35 16 20 23 8 40l13 7 7-9v46h44V38l7 9 13-7-12-17-15-7q-15 13-30 0Z"/>',
-  hoodie: '<path d="M34 24 18 31 9 72l11 3 8-29v40h44V46l8 29 11-3-9-41-16-7"/><path d="M34 24q0-16 16-16t16 16q-6 12-16 12t-16-12Z"/><path d="M39 64h22l-4 12H43Z M46 36v12 M54 36v12"/>',
-  sweat:  '<path d="M36 18 18 27 9 72l11 3 8-29v40h44V46l8 29 11-3-9-45-18-9q-14 12-28 0Z"/><path d="M28 80h44"/>',
-  pants:  '<path d="M30 10h40l7 80H56L50 40l-6 50H23Z"/><path d="M30 19h40 M50 19v16"/>',
-  jacket: '<path d="M32 16 15 26 8 72l12 3 8-29v40h44V46l8 29 12-3-7-46-17-10-18 9Z"/><path d="M28 44h44 M28 58h44 M28 72h44 M50 25v61"/>',
-  beanie: '<path d="M22 64q0-40 28-40t28 40Z"/><path d="M18 64h64v16H18Z M30 64v16 M42 64v16 M54 64v16 M66 64v16"/><circle cx="50" cy="17" r="7"/>',
-  bag:    '<path d="M22 34h56l-5 52H27Z"/><path d="M36 34q0-20 14-20t14 20"/>',
-};
-const svg = (k, cls="cloth") => `<svg class="${cls}" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICONS[k]}</svg>`;
-
-// Каталог: заміни на свої товари.
-//   sizes — доступні розміри, old — стара ціна (для знижки), stock — залишок,
-//   imgs — фото для галереї, напр. imgs:["img/nike-1.jpg","img/nike-2.jpg"] (без них показуються малюнки).
+// Товари: assets/products.js (або змінені в адмінці — зберігаються в цьому браузері).
+// shortcut: правки з адмінки видно лише в браузері, де їх зробили; щоб побачили всі — «Експорт» і заміна assets/products.js.
 const A = ["XS","S","M","L","XL"], ONE = ["ONE SIZE"];
-const PRODUCTS = [
-  {id:1,  brand:"Nike",           name:"Худі Club Fleece",         price:2490, old:2990, cat:"Худі",      icon:"hoodie", tone:"dark",  isNew:true, stock:4,  sizes:["S","M","L","XL"], color:"Чорний",   material:"80% бавовна, 20% поліестер", fit:"Вільна", desc:"Тепле худі з м'якого флісу з начосом усередині. Капюшон на шнурках, кишеня-кенгуру і рівні манжети. Підходить на щодень і під куртку взимку."},
-  {id:2,  brand:"Adidas",         name:"Футболка Trefoil",         price:990,            cat:"Футболки",  icon:"tee",    tone:"light", stock:20, sizes:A,                  color:"Білий",    material:"100% бавовна",               fit:"Класична", desc:"Базова футболка з класичним логотипом Trefoil на грудях. Щільна бавовна тримає форму після прання."},
-  {id:3,  brand:"Carhartt WIP",   name:"Штани Double Knee",        price:3890,           cat:"Штани",     icon:"pants",  tone:"pink",  isNew:true, stock:6,  sizes:["S","M","L"], color:"Бежевий",  material:"100% бавовна (канвас)",      fit:"Пряма", desc:"Робочі штани з подвійним шаром тканини на колінах. Міцний канвас, кишеня для інструментів і петля для молотка — класика воркверу."},
-  {id:4,  brand:"The North Face", name:"Пуховик Nuptse",           price:8990, old:9990, cat:"Куртки",    icon:"jacket", tone:"dark",  stock:2,  sizes:["M","L","XL"],          color:"Чорний",   material:"Нейлон, наповнювач — гусячий пух 700", fit:"Вільна", desc:"Легендарний пуховик з об'ємними секціями. Тримає тепло до −20°, складається у власну кишеню. Комір-стійка з прихованим капюшоном."},
-  {id:5,  brand:"New Balance",    name:"Світшот Essentials",       price:1990,           cat:"Худі",      icon:"sweat",  tone:"light", stock:15, sizes:["XS","S","M","L"],      color:"Сірий меланж", material:"60% бавовна, 40% поліестер", fit:"Класична", desc:"Мінімалістичний світшот з круглим вирізом і невеликим логотипом. Легко поєднується з джинсами і спортивними штанами."},
-  {id:6,  brand:"Stüssy",         name:"Футболка Basic Logo",      price:1690,           cat:"Футболки",  icon:"tee",    tone:"pink",  isNew:true, stock:8,  sizes:["S","M","L","XL"], color:"Чорний", material:"100% бавовна", fit:"Вільна", desc:"Культова футболка з рукописним логотипом Stüssy. Важка бавовна і трохи подовжений силует."},
-  {id:7,  brand:"Puma",           name:"Спортивні штани Classics", price:1590, old:1890, cat:"Штани",     icon:"pants",  tone:"light", stock:12, sizes:A,                  color:"Темно-синій", material:"70% бавовна, 30% поліестер", fit:"Звужена", desc:"Спортивні штани на резинці з манжетами внизу. Дві бічні кишені й кишеня ззаду на блискавці."},
-  {id:8,  brand:"Carhartt WIP",   name:"Шапка Watch Hat",          price:890,            cat:"Аксесуари", icon:"beanie", tone:"dark",  stock:25, sizes:ONE,                color:"Чорний",   material:"100% акрил",                 fit:"Універсальна", desc:"Шапка дрібної в'язки з широким відворотом і квадратною нашивкою-логотипом. Носиться як на маківці, так і глибоко."},
-  {id:9,  brand:"Nike",           name:"Футболка Sportswear",      price:1190,           cat:"Футболки",  icon:"tee",    tone:"dark",  stock:18, sizes:A,                  color:"Чорний",   material:"100% бавовна",               fit:"Класична", desc:"Повсякденна футболка з вишитим свушем. М'яка, приємна до тіла, підходить на кожен день."},
-  {id:10, brand:"Adidas",         name:"Худі Adicolor",            price:2790,           cat:"Худі",      icon:"hoodie", tone:"pink",  isNew:true, stock:5,  sizes:["S","M","L"], color:"Рожевий",  material:"70% бавовна, 30% поліестер", fit:"Вільна", desc:"Худі з великим логотипом Trefoil і контрастними шнурками. Ребриста резинка на манжетах і по низу."},
-  {id:11, brand:"The North Face", name:"Шопер Explore",            price:990,            cat:"Аксесуари", icon:"bag",    tone:"pink",  stock:3,  sizes:ONE,                color:"Натуральний", material:"Бавовна, переробний поліестер", fit:"—", desc:"Місткий шопер з довгими ручками — влазить ноутбук до 15\". Внутрішня кишеня для дрібниць."},
-  {id:12, brand:"New Balance",    name:"Вітровка Athletics",       price:3490,           cat:"Куртки",    icon:"jacket", tone:"light", stock:7,  sizes:["S","M","L","XL"],  color:"Оливковий", material:"100% нейлон",                fit:"Вільна", desc:"Легка вітровка з водовідштовхувальним покриттям. Капюшон ховається в комір, кишені на блискавках."},
-  {id:13, brand:"Stüssy",         name:"Худі 8 Ball",              price:4290,           cat:"Худі",      icon:"hoodie", tone:"light", stock:3,  sizes:["M","L","XL"],      color:"Сірий",    material:"100% бавовна",               fit:"Вільна", desc:"Худі з принтом «8 Ball» на спині — одна з найвідоміших графік Stüssy. Важкий френч-тері."},
-  {id:14, brand:"Puma",           name:"Шапка біні Essentials",    price:690,  old:790,  cat:"Аксесуари", icon:"beanie", tone:"pink",  stock:14, sizes:ONE,                color:"Рожевий",  material:"100% акрил",                 fit:"Універсальна", desc:"М'яка шапка з відворотом і тканим логотипом. Тепла і не колеться."},
-];
+const ALL_PRODUCTS = JSON.parse(localStorage.getItem("r2man_products") || "null") || window.R2_PRODUCTS;
+const PRODUCTS = ALL_PRODUCTS.filter(p => !p.hidden);
 const SIZE_CHART = [["XS","86–90","70–74","164–170"],["S","90–96","74–80","170–176"],["M","96–102","80–86","176–182"],["L","102–108","86–92","182–188"],["XL","108–114","92–98","188–194"]];
 
 const $ = s => document.querySelector(s);
@@ -39,8 +12,9 @@ const photos = p => p.imgs?.length ? p.imgs : p.img ? [p.img] : [];
 const art = p => photos(p).length ? `<img src="${photos(p)[0]}" alt="${esc(p.brand+' '+p.name)}" draggable="false">` : svg(p.icon);
 const uniq = key => [...new Set(PRODUCTS.flatMap(p => p[key]))];
 const CATS = uniq("cat"), BRANDS = uniq("brand").sort(), SIZES = [...A, ...ONE];
-const PMIN = Math.floor(Math.min(...PRODUCTS.map(p=>p.price))/100)*100;
-const PMAX = Math.ceil(Math.max(...PRODUCTS.map(p=>p.price))/100)*100;
+const PRICES = PRODUCTS.length ? PRODUCTS.map(p=>p.price) : [0];
+const PMIN = Math.floor(Math.min(...PRICES)/100)*100;
+const PMAX = Math.ceil(Math.max(...PRICES)/100)*100 || 100;
 const HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.6-4.5-9.4-9.2C1.2 7.6 3.6 4.5 7 4.5c2 0 3.7 1.1 5 2.9 1.3-1.8 3-2.9 5-2.9 3.4 0 5.8 3.1 4.4 6.8-1.8 4.7-9.4 9.2-9.4 9.2Z"/></svg>';
 const sale = p => p.old ? Math.round((1-p.price/p.old)*100) : 0;
 
@@ -72,7 +46,7 @@ function matches(p){
     && p.price >= f.min && p.price <= f.max;
 }
 const SORTS = {
-  pop: () => 0,
+  pop: (a,b) => !!b.top - !!a.top,
   new: (a,b) => !!b.isNew - !!a.isNew,
   asc: (a,b) => a.price - b.price,
   desc:(a,b) => b.price - a.price,
@@ -100,7 +74,7 @@ const cardHTML = (p, i, q="") => `
     <article class="card" style="animation-delay:${Math.min(i,8)*.05}s">
       <div class="media ${p.tone}">
         <a class="pic main ${p.tone}" href="#product-${p.id}" aria-label="Переглянути ${esc(p.brand+' '+p.name)}">${art(p)}${altView(p)}</a>
-        <div class="labels">${p.isNew?'<span>NEW</span>':''}${p.old?`<span class="sale">−${sale(p)}%</span>`:''}</div>
+        <div class="labels">${p.top?'<span class="top">TOP</span>':''}${p.isNew?'<span>NEW</span>':''}${p.old?`<span class="sale">−${sale(p)}%</span>`:''}</div>
         <button class="fav card-fav ${favs.has(p.id)?'on':''}" data-fav="${p.id}" aria-label="Додати в обране">${HEART}</button>
         <button class="madd" data-madd="${p.id}" aria-label="Додати в кошик">+</button>
         <div class="qa"><p>${p.sizes[0]==="ONE SIZE" ? "Швидке додавання" : "Обери розмір і додай"}</p><div>${p.sizes.map(s=>`<button data-qadd="${p.id}" data-qsize="${s}">${s==="ONE SIZE" ? "+ Додати в кошик" : s}</button>`).join("")}</div></div>

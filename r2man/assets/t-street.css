@@ -139,3 +139,4 @@
   .seen-row{grid-auto-columns:40%}
   .totop{right:14px;bottom:14px;width:42px;height:42px}
 }
+.labels .top{background:var(--ink);color:var(--accent)}
