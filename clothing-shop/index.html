@@ -3,22 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NORD — магазин одягу</title>
+<title>r2man STORE — магазин одягу</title>
+<link rel="icon" href="img/logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800;900&display=swap" rel="stylesheet">
 <style>
-  :root{--bg:#f4f1ec;--ink:#151515;--muted:#6b6760;--card:#fff;--accent:#d9ff3f;--line:#e2ddd4;--r:18px}
+  :root{--bg:#fbf6f8;--ink:#111;--muted:#6f6368;--card:#fff;--accent:#fe9cc3;--line:#efdfe6;--r:18px}
   *{box-sizing:border-box;margin:0;padding:0}
   html{scroll-behavior:smooth}
   body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
-  h1,h2,h3,.logo{font-family:Unbounded,sans-serif;letter-spacing:-.02em}
+  h1,h2,h3,.logo{font-weight:900;letter-spacing:-.04em}
   a{color:inherit;text-decoration:none}
   button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
   .wrap{max-width:1200px;margin:0 auto;padding:0 20px}
 
-  header{position:sticky;top:0;z-index:20;background:rgba(244,241,236,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  header{position:sticky;top:0;z-index:20;background:rgba(251,246,248,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
   header .wrap{display:flex;align-items:center;justify-content:space-between;height:68px}
-  .logo{font-size:22px;font-weight:700}
+  .logo{font-size:26px;line-height:1;display:flex;align-items:baseline;gap:8px}
+  .logo small{font-size:10px;font-weight:600;letter-spacing:.45em}
   nav{display:flex;gap:28px;font-weight:500}
   nav a:hover{opacity:.6}
   .cart-btn{display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-weight:600}
@@ -27,15 +29,18 @@
   .hero{padding:70px 0 50px}
   .hero .wrap{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center}
   .tag{display:inline-block;background:var(--accent);padding:6px 14px;border-radius:99px;font-size:13px;font-weight:600;margin-bottom:20px}
-  .hero h1{font-size:clamp(38px,6vw,76px);line-height:1.02}
+  .hero h1{font-size:clamp(40px,6.5vw,84px);line-height:.98}
+  .hero h1 em{font-style:normal;color:var(--accent);-webkit-text-stroke:2px var(--ink)}
   .hero p{color:var(--muted);font-size:18px;margin:22px 0 32px;max-width:460px}
   .btn{display:inline-block;background:var(--ink);color:#fff;padding:16px 30px;border-radius:99px;font-weight:600;transition:transform .2s}
   .btn:hover{transform:translateY(-2px)}
   .btn.light{background:var(--accent);color:var(--ink)}
-  .hero-art{aspect-ratio:4/5;border-radius:32px;background:linear-gradient(160deg,#2b2b2b,#0f0f0f);position:relative;overflow:hidden;display:grid;place-items:center}
-  .hero-art::before{content:"";position:absolute;width:70%;aspect-ratio:1;border-radius:50%;background:var(--accent);filter:blur(60px);opacity:.55;top:-10%;right:-15%}
-  .hero-art span{font-family:Unbounded;font-size:clamp(60px,10vw,130px);color:#fff;font-weight:700;position:relative;transform:rotate(-8deg)}
-  .hero-art small{position:absolute;bottom:24px;left:24px;color:#fff;background:rgba(255,255,255,.12);padding:8px 14px;border-radius:99px;backdrop-filter:blur(8px)}
+  .hero-art{aspect-ratio:1;border-radius:32px;background:var(--accent) url(img/logo.jpg) center/cover;position:relative;animation:swing 5s ease-in-out infinite;transform-origin:50% 0}
+  .hero-art small{position:absolute;bottom:20px;left:20px;color:var(--ink);background:#fff;padding:8px 14px;border-radius:99px;font-weight:600}
+  @keyframes swing{50%{transform:rotate(1.5deg)}}
+  @media(prefers-reduced-motion:reduce){.hero-art{animation:none}}
+  .dash{height:6px;margin:0 0 28px;background:repeating-linear-gradient(90deg,var(--accent) 0 18px,transparent 18px 32px)}
+  .barcode{height:70px;margin-top:28px;background:repeating-linear-gradient(90deg,var(--accent) 0 3px,transparent 3px 7px,var(--accent) 7px 15px,transparent 15px 19px,var(--accent) 19px 21px,transparent 21px 27px)}
 
   .perks{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:20px 0 60px}
   .perk{background:var(--card);border-radius:var(--r);padding:22px}
@@ -45,12 +50,12 @@
   section h2{font-size:clamp(28px,4vw,44px);margin-bottom:24px}
   .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:28px}
   .filters button{padding:10px 18px;border-radius:99px;border:1px solid var(--line);font-weight:500;background:var(--card)}
-  .filters button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .filters button.on{background:var(--ink);color:var(--accent);border-color:var(--ink)}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px;padding-bottom:80px}
   .card{background:var(--card);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s}
   .card:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(0,0,0,.08)}
   .pic{aspect-ratio:1/1.1;display:grid;place-items:center;font-size:84px;position:relative;background-size:cover;background-position:center}
-  .pic .new{position:absolute;top:14px;left:14px;background:var(--ink);color:#fff;font-size:12px;padding:4px 10px;border-radius:99px;font-weight:600}
+  .pic .new{position:absolute;top:14px;left:14px;background:var(--ink);color:var(--accent);font-size:12px;padding:4px 10px;border-radius:99px;font-weight:600}
   .info{padding:18px;display:flex;flex-direction:column;gap:12px;flex:1}
   .info h3{font-size:15px}
   .price{font-weight:600;font-size:18px}
@@ -61,6 +66,7 @@
   .add:hover{background:var(--accent)}
 
   .about{background:var(--ink);color:#fff;border-radius:32px;padding:60px 40px;margin-bottom:80px;display:grid;grid-template-columns:1fr 1fr;gap:40px}
+  .about h2{color:var(--accent);font-size:clamp(26px,3.5vw,40px);line-height:1.05}
   .about p{color:#bbb;font-size:17px}
   footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:14px}
   footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
@@ -111,7 +117,7 @@
 
 <header>
   <div class="wrap">
-    <a href="#" class="logo">NORD</a>
+    <a href="#" class="logo">r2man<small>STORE</small></a>
     <nav><a href="#catalog">Каталог</a><a href="#about">Про нас</a><a href="#contacts">Контакти</a></nav>
     <button class="cart-btn" id="openCart" aria-label="Відкрити кошик">Кошик <b id="count">0</b></button>
   </div>
@@ -121,11 +127,11 @@
   <div class="wrap">
     <div>
       <span class="tag">Нова колекція · Зима 2026</span>
-      <h1>Одяг, у якому тобі комфортно</h1>
+      <h1>Стиль, який <em>говорить</em> за тебе</h1>
       <p>Базові речі та стрітвір власного пошиття. Доставка Новою Поштою по всій Україні за 1–2 дні.</p>
       <a href="#catalog" class="btn">Дивитись каталог →</a>
     </div>
-    <div class="hero-art"><span>NORD</span><small>−20% на першу покупку</small></div>
+    <div class="hero-art" role="img" aria-label="Логотип r2man STORE"><small>−20% на першу покупку</small></div>
   </div>
 </section>
 
@@ -145,14 +151,14 @@
 
 <div class="wrap" id="about">
   <div class="about">
-    <h2>Шиємо в Україні з любов'ю до деталей</h2>
-    <p>NORD — локальний бренд одягу. Ми використовуємо щільну бавовну, якісну фурнітуру і робимо невеликі партії, щоб кожна річ була особливою. Підтримуй українське!</p>
+    <div><div class="dash"></div><h2>r2man STORE — шиємо в Україні з любов'ю до деталей</h2></div>
+    <div><p>r2man — локальний бренд одягу. Ми використовуємо щільну бавовну, якісну фурнітуру і робимо невеликі партії, щоб кожна річ була особливою. Підтримуй українське!</p><div class="barcode"></div></div>
   </div>
 </div>
 
 <footer id="contacts">
   <div class="wrap">
-    <span>© 2026 NORD</span>
+    <span>© 2026 r2man STORE</span>
     <span>📞 +380 00 000 00 00 · Instagram · TikTok</span>
   </div>
 </footer>
@@ -171,13 +177,13 @@
 <script>
 // Щоб додати фото: вкажи img: "photos/hoodie.jpg" — тоді замість емодзі буде фото.
 const PRODUCTS = [
-  {id:1, name:"Худі оверсайз Black",  price:1490, cat:"Худі",     emoji:"🧥", bg:"#e9e4ff", isNew:true},
+  {id:1, name:"Худі оверсайз Black",  price:1490, cat:"Худі",     emoji:"🧥", bg:"#ffe3ee", isNew:true},
   {id:2, name:"Футболка базова White", price:590,  cat:"Футболки", emoji:"👕", bg:"#eef0f2"},
-  {id:3, name:"Джинси прямі Blue",     price:1290, cat:"Штани",    emoji:"👖", bg:"#dfeaff"},
-  {id:4, name:"Пуховик Puffer Olive",  price:3490, cat:"Куртки",   emoji:"🧥", bg:"#e6eedb", isNew:true},
-  {id:5, name:"Світшот Sand",          price:1190, cat:"Худі",     emoji:"👚", bg:"#f5ead8"},
-  {id:6, name:"Футболка Lime Logo",    price:690,  cat:"Футболки", emoji:"👕", bg:"#f1ffc4", isNew:true},
-  {id:7, name:"Карго штани Graphite",  price:1390, cat:"Штани",    emoji:"👖", bg:"#e4e4e4"},
+  {id:3, name:"Джинси прямі Blue",     price:1290, cat:"Штани",    emoji:"👖", bg:"#e8eef8"},
+  {id:4, name:"Пуховик Puffer Olive",  price:3490, cat:"Куртки",   emoji:"🧥", bg:"#ffd0e2", isNew:true},
+  {id:5, name:"Світшот Sand",          price:1190, cat:"Худі",     emoji:"👚", bg:"#f6ece6"},
+  {id:6, name:"Футболка Lime Logo",    price:690,  cat:"Футболки", emoji:"👕", bg:"#fe9cc3", isNew:true},
+  {id:7, name:"Карго штани Graphite",  price:1390, cat:"Штани",    emoji:"👖", bg:"#ececec"},
   {id:8, name:"Шапка біні",            price:390,  cat:"Аксесуари",emoji:"🧢", bg:"#ffe3dc"},
 ];
 const SIZES = ["XS","S","M","L","XL"];
@@ -185,12 +191,12 @@ const $ = s => document.querySelector(s);
 const money = n => n.toLocaleString("uk-UA") + " ₴";
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-let cart = JSON.parse(localStorage.getItem("nord_cart") || "[]");
+let cart = JSON.parse(localStorage.getItem("r2man_cart") || "[]");
 let filter = "Усі";
 const picked = {}; // вибраний розмір для кожного товару
 let step = "cart";
 
-function save(){ localStorage.setItem("nord_cart", JSON.stringify(cart)); }
+function save(){ localStorage.setItem("r2man_cart", JSON.stringify(cart)); }
 function picStyle(p){ return p.img ? `background-image:url('${p.img}')` : `background:${p.bg}`; }
 
 function renderCatalog(){
@@ -251,8 +257,8 @@ function submitOrder(form){
   const order = { id: "N" + Date.now().toString().slice(-6), date:new Date().toISOString(),
     customer:Object.fromEntries(new FormData(form)), items:cart, total:total() };
   // shortcut: замовлення зберігається лише в браузері клієнта; для реальних продажів підключи бекенд / Telegram-бота / Google Form.
-  const orders = JSON.parse(localStorage.getItem("nord_orders") || "[]");
-  orders.push(order); localStorage.setItem("nord_orders", JSON.stringify(orders));
+  const orders = JSON.parse(localStorage.getItem("r2man_orders") || "[]");
+  orders.push(order); localStorage.setItem("r2man_orders", JSON.stringify(orders));
   cart=[]; save(); step="done";
   $("#drawerTitle").textContent="Готово";
   $("#drawerBody").innerHTML = `<div class="done"><div class="ok">✓</div><h3>Дякуємо, ${esc(order.customer.name.split(" ")[0])}!</h3>
