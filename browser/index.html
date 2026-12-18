@@ -48,8 +48,10 @@
   #marks img { width:14px; height:14px; }
 
   #views { flex:1; position:relative; overflow:clip; border-top:1px solid #000; }
-  webview { position:absolute; inset:0; width:100%; height:100%; visibility:hidden; background:#fff; }
-  webview.active { visibility:visible; }
+  /* Inactive tabs stay laid out and painted (opacity 0), never visibility:hidden —
+     a hidden <webview> never allocates a paint surface and shows black when revealed. */
+  webview { position:absolute; inset:0; width:100%; height:100%; background:#fff; z-index:1; opacity:0; pointer-events:none; }
+  webview.active { z-index:2; opacity:1; pointer-events:auto; }
   #progress { position:absolute; top:0; left:0; height:2px; background:var(--accent); width:0; z-index:6; transition:width .3s; box-shadow:0 0 8px var(--accent); }
   body.fs #tabs, body.fs #bar, body.fs #marks { display:none; }
 
@@ -324,7 +326,14 @@ function select(t) {
   if (t.pending) { const u = t.pending; t.pending = null; t.el.classList.remove('pending'); t.wv.loadURL(u); }
   t.el.classList.add('active'); t.wv.classList.add('active');
   t.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  nudge(t.wv);
   syncBar(); save();
+}
+
+// Force the webview to re-create/repaint its surface — fixes a black page on some GPUs.
+function nudge(wv) {
+  wv.style.width = 'calc(100% - 1px)';
+  requestAnimationFrame(() => { wv.style.width = ''; });
 }
 
 function close(t) {
