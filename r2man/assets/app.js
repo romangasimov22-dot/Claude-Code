@@ -523,7 +523,8 @@ document.addEventListener("click", e => {
   else if(d.inc){ cart[d.inc].qty++; save(); renderCart(); }
   else if(d.dec){ if(--cart[d.dec].qty<1) cart.splice(d.dec,1); save(); renderCart(); }
   else if(d.del){ cart.splice(d.del,1); save(); renderCart(); }
-  else if(t.id==="openCart" || t.id==="tbCart" || t.classList.contains("toast-act")){ closeProduct(); if(step==="account") step="cart"; document.body.classList.add("open"); renderCart(); }
+  else if(t.id==="openCart" || t.id==="tbCart" || t.classList.contains("toast-act")){ $("#toast").classList.remove("show"); // інакше сповіщення закриває кнопку оформлення
+    closeProduct(); if(step==="account") step="cart"; document.body.classList.add("open"); renderCart(); }
   else if(t.id==="openAcc" || t.id==="tbAcc") openAccount();
   else if(d.eye !== undefined){ const i = t.previousElementSibling; i.type = i.type==="password" ? "text" : "password"; t.classList.toggle("on", i.type==="text"); t.setAttribute("aria-label", i.type==="text" ? "Сховати пароль" : "Показати пароль"); }
   else if(d.acc){ if(step!=="account") step="account"; accTab = d.acc; renderAccount(); }

@@ -447,6 +447,10 @@ $("#photoUrlAdd").onclick = () => {
 // ---------- замовлення ----------
 let ost = "";
 const src = o => o.source || "Сайт";
+// Viber і Telegram за номером клієнта (лише для повного українського номера)
+const msgLinks = phone => { const d = String(phone || "").replace(/\D/g, ""); if(!/^380\d{9}$/.test(d)) return "";
+  return `<a class="abtn ghost sm" href="viber://chat?number=%2B${d}" title="Написати у Viber">Viber</a><a class="abtn ghost sm" target="_blank" rel="noopener" href="https://t.me/+${d}" title="Написати в Telegram">Telegram</a>`; };
+console.assert(msgLinks("+380 67 123 45 67").includes("number=%2B380671234567") && msgLinks("<x>") === "", "msgLinks");
 // ціна із сайту приходить від покупця — підсвічуємо, якщо вона нижча, ніж зараз у каталозі
 const priceOff = (o, it) => { const p = src(o) === "Сайт" && items.find(x => x.id === it.id); return p && it.price < p.price ? p.price : 0; };
 const phoneKey = ph => String(ph||"").replace(/\D/g, "").slice(-9);
@@ -495,7 +499,7 @@ function renderPanel(){
   const hist = o.history?.length ? o.history : [{t:`Створено · ${src(o)}`, d:o.date}];
   P.innerHTML = `<article class="ord printing-target">
     <div class="op-head"><button class="op-x" data-oclose aria-label="Закрити">×</button><h2>№ ${esc(o.id)}</h2>${srcPill(src(o))}</div>
-    <div class="op-box op-client"><span class="ava big">${esc((c.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(c.name)}</b><small>${mine.length} замовл. · ${money(spent)}${mine.length > 1 ? " · постійний" : ""}</small></div><a class="abtn ghost sm" href="tel:${esc(c.phone)}">Подзвонити</a></div>
+    <div class="op-box op-client"><span class="ava big">${esc((c.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(c.name)}</b><small>${mine.length} замовл. · ${money(spent)}${mine.length > 1 ? " · постійний" : ""}</small></div><div class="op-call"><a class="abtn ghost sm" href="tel:${esc(c.phone)}">Подзвонити</a>${msgLinks(c.phone)}</div></div>
     <div class="op-box"><ul class="op-items">${(o.items||[]).map(it => `<li>${!it.id ? "" : items.some(p => p.id==it.id) ? `<button class="osku" data-goprod="${it.id}" title="Показати у «Товарах»">${sku(it.id)}</button>` : `<span class="osku gone" title="Товар видалено">${sku(it.id)}</span>`}<span class="oname">${esc(it.brand)} ${esc(it.name)}<small>розмір ${esc(it.size)} × ${it.qty}</small>${priceOff(o, it) ? `<small class="pwarn">⚠ у каталозі ${money(priceOff(o, it))} — перевір ціну</small>` : ""}</span><b>${money(it.price*it.qty)}</b></li>`).join("")}</ul>
       <div class="op-total"><span>Разом</span><b>${money(o.total)}</b></div>${src(o) === "Сайт" && o.total !== (o.items||[]).reduce((a, it) => a + it.price*it.qty, 0) ? `<p class="pwarn">⚠ Сума не збігається з товарами — замовлення могли підробити</p>` : ""}</div>
     <div class="op-box"><b class="op-h">Доставка<button class="abtn ghost sm" data-npcopy="${k}" title="Ім'я, телефон, місто й відділення — для накладної">Копіювати для НП</button></b><p class="muted">${esc(c.phone)} · ${esc(c.city||"—")}${c.branch ? `, НП ${esc(c.branch)}` : ""} · ${esc(c.pay||"")}</p>${c.comment ? `<p class="muted">«${esc(c.comment)}»</p>` : ""}

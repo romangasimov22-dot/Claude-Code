@@ -830,3 +830,10 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
 .qr button{flex:none;border:1px solid var(--ln,#ddd);background:var(--paper);color:var(--ink);border-radius:99px;padding:6px 12px;font:500 12px var(--font-body);cursor:pointer;white-space:nowrap}
 .qr button:hover{border-color:var(--ink)}
 .op-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+/* замовлення: зв'язок з клієнтом і відстеження */
+.op-call{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}
+@media(max-width:700px){
+  .adm #rows td:nth-child(4)::before{content:"Маржа ";color:var(--muted);font-size:12px;font-weight:400;display:inline}
+  .adm #rows td:nth-child(4) > *{display:inline}
+}
