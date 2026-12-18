@@ -37,7 +37,8 @@ const norm = s => String(s || "").toLowerCase().replace(/ё/g, "е").replace(/\s
 const leaves = () => [...document.querySelectorAll("body *")].filter(e => !e.closest("#r2man-olx") && visible(e) && e.childElementCount === 0 && norm(e.textContent));
 const after = (a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
 // підпис поля: «Розмір», «Стан *»
-const findLabel = text => leaves().find(e => norm(e.textContent).replace(/\s*\*$/, "") === norm(text));
+const lblText = e => norm(e.textContent).replace(/\s*\*$/, "");
+const findLabel = text => { const ls = leaves(); return ls.find(e => lblText(e) === norm(text)) || ls.find(e => lblText(e).length < 30 && lblText(e).startsWith(norm(text) + " ")); }; // «Розмір взуття» теж підходить
 // найкращий варіант зі списку: точний збіг → починається з → значення містить варіант (раніше в тексті = краще, «80% бавовна, 20% поліестер» → «Бавовна»)
 function bestOption(opts, value){
   const v = norm(value), t = o => norm(o.textContent);
@@ -46,6 +47,11 @@ function bestOption(opts, value){
 }
 console.assert(bestOption([{textContent:"Поліестер"},{textContent:"Бавовна"}], "80% бавовна, 20% поліестер").textContent === "Бавовна"
   && bestOption([{textContent:"Всесезонний"}], "Всесезон") && !bestOption([{textContent:"XL"}], "M"), "bestOption");
+// розмір на OLX може бути «42», «EU 42», «42 EU», «M (48)» — пробуємо варіанти
+const variants = v => [...new Set([v, String(v).replace(/^eu\s*/i, ""), `EU ${v}`, `${v} EU`, `${v} (EU)`])];
+const pick = (opts, value) => { for(const v of variants(value)){ const o = bestOption(opts, v); if(o) return o; } };
+const diag = {}; // що бачило розширення там, де не вийшло — для звіту
+const scrollerOf = el => { for(let n = el; n && n !== document.body; n = n.parentElement) if(n.scrollHeight > n.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n; };
 const press = el => { for(const t of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) el.dispatchEvent(new MouseEvent(t, {bubbles: true, cancelable: true, view: window})); };
 async function setParam(label, value){
   const lbl = findLabel(label); if(!lbl) return null; // поля ще немає (не вибрана категорія)
@@ -62,10 +68,23 @@ async function setParam(label, value){
   // випадаючий список: відкриваємо і шукаємо нові пункти, що з'явились
   const before = new Set(leaves());
   press(ctl); await sleep(500);
-  let opts = leaves().filter(e => !before.has(e)), o = bestOption(opts, value);
+  const fresh = () => leaves().filter(e => !before.has(e));
+  let opts = fresh(), o = pick(opts, value);
   const search = document.activeElement?.tagName === "INPUT" && document.activeElement !== ctl ? document.activeElement : null;
-  if(!o && search){ setValue(search, value); await sleep(700); opts = leaves().filter(e => !before.has(e) && e !== search); o = bestOption(opts, value); }
-  if(o){ press(o.closest('[role="option"], li, button, label') || o); await sleep(250); return true; }
+  if(!o && search){ setValue(search, value); await sleep(700); opts = fresh().filter(e => e !== search); o = pick(opts, value); }
+  // довгий список може домальовуватись при прокрутці
+  const sc = !o && opts[0] && scrollerOf(opts[0]);
+  for(let i = 0; sc && !o && i < 20 && sc.scrollTop + sc.clientHeight < sc.scrollHeight; i++){ sc.scrollTop += sc.clientHeight * .8; await sleep(200); opts = fresh(); o = pick(opts, value); }
+  if(o){
+    const target = o.closest('[role="option"], [role="menuitemcheckbox"], li, button, label') || o;
+    const cb = target.querySelector?.('input[type="checkbox"], input[type="radio"]');
+    press(cb && !cb.checked ? cb : target); await sleep(300);
+    // список з галочками закривається кнопкою «Застосувати»/«Готово»
+    const ok = fresh().find(e => /^(застосувати|готово|вибрати|обрати|ок|ok|применить)$/.test(norm(e.textContent)));
+    if(ok) press(ok.closest("button") || ok);
+    await sleep(250); return true;
+  }
+  diag[label] = {value, field: (box.outerHTML || "").slice(0, 1500), options: opts.slice(0, 80).map(e => e.textContent.trim())};
   document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); press(document.body);
   return "fail";
 }
@@ -107,10 +126,11 @@ function render(){
     ${isPostingPage() ? `<ul>${row(done.title, "Заголовок")}${row(done.description, "Опис")}${row(done.price, "Ціна")}${data.photos?.length ? row(done.photos, `Фото: ${data.photos.length}`) : ""}${Object.entries(data.params || {}).filter(([, v]) => v).map(([k, v]) => row(done["p:" + k], `${k}: ${String(v).replace(/[<&]/g, "")}`)).join("")}</ul>
       <small>Спершу обери категорію — пункти «Про товар» заповняться, щойно з'являться. ✕ — такого варіанту немає на OLX, обери вручну.</small>`
       : `<ul><li>Натисни «Подати оголошення» — форма заповниться сама.</li></ul>`}
-    <div class="r" style="margin-top:10px"><button id="again">Заповнити ще раз</button><button class="g" id="cp">Копіювати опис</button><button class="g" id="x">Готово</button></div></div>`;
+    <div class="r" style="margin-top:10px"><button id="again">Заповнити ще раз</button><button class="g" id="cp">Копіювати опис</button><button class="g" id="x">Готово</button>${Object.keys(diag).length ? '<button class="g" id="rep">Скопіювати звіт для розробника</button>' : ""}</div></div>`;
   const $ = s => panel.shadowRoot.getElementById(s);
   $("again").onclick = () => { done = {}; force = true; watch(); fill().then(() => force = false); };
   $("cp").onclick = () => navigator.clipboard.writeText(data.description || "");
+  if($("rep")) $("rep").onclick = () => navigator.clipboard.writeText(JSON.stringify({url: location.href, diag}, null, 1)).then(() => $("rep").textContent = "Скопійовано — встав у чат");
   $("x").onclick = () => { chrome.storage.local.remove("r2olx"); data = null; render(); };
 }
 // форма OLX довантажується кроками (поля з'являються після вибору категорії) — стежимо за сторінкою 10 хвилин
