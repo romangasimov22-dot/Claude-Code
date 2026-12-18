@@ -2,7 +2,7 @@
 // shortcut: без бази пароль перевіряється лише в браузері — це замок від випадкових людей, а не захист.
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
-const money = n => (+n||0).toLocaleString("uk-UA") + " ₴";
+const money = n => (+n||0).toLocaleString("uk-UA") + "\u00a0₴"; // нерозривний пробіл — «₴» не переноситься на новий рядок
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const SIZES = ALL_SIZES, TONES = ["pink","dark","light"];
 const ORDER_ST = ["Нове","Підтверджено","Відправлено","Виконано","Скасовано"];
@@ -480,6 +480,10 @@ function renderOrders(){
   renderPanel();
   renderStats();
 }
+document.addEventListener("click", async e => { const b = e.target.closest("[data-npcopy]"); if(!b) return;
+  const c = orders[b.dataset.npcopy]?.customer || {};
+  const txt = [c.name, c.phone, [c.city, c.branch && "відділення №" + c.branch].filter(Boolean).join(", ")].filter(Boolean).join("\n");
+  try { await navigator.clipboard.writeText(txt); toast("Скопійовано — встав у накладну НП"); } catch { prompt("Скопіюй вручну:", txt); } });
 function renderPanel(){
   const P = $("#opanel"), o = orders[oSel];
   document.body.classList.toggle("opanel-open", !!o);
@@ -494,7 +498,7 @@ function renderPanel(){
     <div class="op-box op-client"><span class="ava big">${esc((c.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(c.name)}</b><small>${mine.length} замовл. · ${money(spent)}${mine.length > 1 ? " · постійний" : ""}</small></div><a class="abtn ghost sm" href="tel:${esc(c.phone)}">Подзвонити</a></div>
     <div class="op-box"><ul class="op-items">${(o.items||[]).map(it => `<li>${!it.id ? "" : items.some(p => p.id==it.id) ? `<button class="osku" data-goprod="${it.id}" title="Показати у «Товарах»">${sku(it.id)}</button>` : `<span class="osku gone" title="Товар видалено">${sku(it.id)}</span>`}<span class="oname">${esc(it.brand)} ${esc(it.name)}<small>розмір ${esc(it.size)} × ${it.qty}</small>${priceOff(o, it) ? `<small class="pwarn">⚠ у каталозі ${money(priceOff(o, it))} — перевір ціну</small>` : ""}</span><b>${money(it.price*it.qty)}</b></li>`).join("")}</ul>
       <div class="op-total"><span>Разом</span><b>${money(o.total)}</b></div>${src(o) === "Сайт" && o.total !== (o.items||[]).reduce((a, it) => a + it.price*it.qty, 0) ? `<p class="pwarn">⚠ Сума не збігається з товарами — замовлення могли підробити</p>` : ""}</div>
-    <div class="op-box"><b>Доставка</b><p class="muted">${esc(c.phone)} · ${esc(c.city||"—")}${c.branch ? `, НП ${esc(c.branch)}` : ""} · ${esc(c.pay||"")}</p>${c.comment ? `<p class="muted">«${esc(c.comment)}»</p>` : ""}
+    <div class="op-box"><b class="op-h">Доставка<button class="abtn ghost sm" data-npcopy="${k}" title="Ім'я, телефон, місто й відділення — для накладної">Копіювати для НП</button></b><p class="muted">${esc(c.phone)} · ${esc(c.city||"—")}${c.branch ? `, НП ${esc(c.branch)}` : ""} · ${esc(c.pay||"")}</p>${c.comment ? `<p class="muted">«${esc(c.comment)}»</p>` : ""}
       <form class="ttn" data-ttn="${k}"><input name="ttn" inputmode="numeric" placeholder="Номер ТТН" value="${esc(o.ttn||"")}"><button class="abtn sm" type="submit">Зберегти</button></form>
       ${o.ttn ? `<a class="track" href="https://novaposhta.ua/tracking/?cargo_number=${encodeURIComponent(o.ttn)}" target="_blank" rel="noopener">Відстежити посилку ↗</a>` : ""}</div>
     <div class="op-box"><b>Нотатка</b><textarea class="onote" data-onote="${k}" rows="2" placeholder="Домовились, передзвонити після 18:00…">${esc(o.note||"")}</textarea></div>
@@ -754,12 +758,16 @@ function renderChat(){
   const draft = $("#chatReply")?.dataset.t === chatSel ? $("#chatReply textarea").value : ""; // нове повідомлення не стирає набрану відповідь
   $("#chatPane").innerHTML = t ? `<header><button class="ct-back" data-chat="" aria-label="До списку">←</button><span class="ava">${esc(t.name[0])}</span><div class="ct-who"><b>${esc(t.name)}</b><small>${[t.login ? "акаунт @" + esc(t.login) : "без акаунта", t.phone ? `<a href="tel:${esc(t.phone)}">${esc(t.phone)}</a>` : ""].filter(Boolean).join(" · ")}</small></div></header>
     <div class="ct-log">${t.ms.map(m => `<p class="${m.staff ? "me" : "them"}">${esc(m.body).replace(/^🛍 .*$/m, "<b class=\"ref\">$&</b>")}<time>${new Date(m.created_at).toLocaleString("uk-UA", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"})}</time></p>`).join("")}</div>
-    <form class="ct-form" id="chatReply" data-t="${t.id}"><textarea name="body" rows="2" maxlength="2000" placeholder="Відповідь клієнту… (Enter — надіслати)"></textarea><button class="abtn" type="submit">Надіслати</button></form>`
+    <div class="qr">${QUICK.map(q => `<button type="button" data-qr="${esc(q)}">${esc(q)}</button>`).join("")}</div><form class="ct-form" id="chatReply" data-t="${t.id}"><textarea name="body" rows="2" maxlength="2000" placeholder="Відповідь клієнту… (Enter — надіслати)"></textarea><button class="abtn" type="submit">Надіслати</button></form>`
     : `<p class="hint ct-empty">Вибери розмову зліва</p>`;
   const log = $("#chatPane .ct-log"); if(log) log.scrollTop = log.scrollHeight;
   if(draft) $("#chatReply textarea").value = draft;
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-chat]"); if(!b) return; chatSel = b.dataset.chat; renderChat(); $("#chatReply textarea")?.focus(); });
+// швидкі відповіді: натиск вставляє шаблон у поле (можна дописати перед надсиланням)
+const QUICK = ["Так, є в наявності 👍", "Який розмір потрібен?", "Відправимо сьогодні Новою поштою", "Оплата при отриманні, без передоплати", "Дякуємо за замовлення! ❤️"];
+document.addEventListener("click", e => { const b = e.target.closest("[data-qr]"), ta = $("#chatReply textarea"); if(!b || !ta) return;
+  ta.value = (ta.value.trim() ? ta.value.trim() + " " : "") + b.dataset.qr; ta.focus(); });
 document.addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey && e.target.closest("#chatReply")){ e.preventDefault(); e.target.form.requestSubmit(); } });
 document.addEventListener("submit", async e => {
   if(e.target.id !== "chatReply") return; e.preventDefault();
@@ -775,6 +783,7 @@ const VIEWS = {overview:"Огляд", products:"Товари", orders:"Замо�
 function show(v){
   $$(".anav button, .mbar button").forEach(b => b.classList.toggle("on", b.dataset.view===v));
   for(const k in VIEWS) $("#v"+k[0].toUpperCase()+k.slice(1)).hidden = k!==v;
+  $("#addNew").hidden = !["overview", "products"].includes(v); // «+ Додати товар» лише там, де він доречний
   const h = new Date().getHours(), fresh = orders.filter(o => (o.status||"Нове")==="Нове").length;
   $("#vTitle").textContent = v==="overview" ? (h < 12 ? "Доброго ранку" : h < 18 ? "Доброго дня" : "Доброго вечора") : VIEWS[v];
   $("#vSub").textContent = {

@@ -666,3 +666,12 @@ body:has(.chat-fab:not([hidden])) .totop{bottom:84px}
   .t-street .side::-webkit-scrollbar{display:block;width:6px}
   .t-street .side::-webkit-scrollbar-thumb{background:var(--accent);border-radius:99px}
 }
+
+/* фільтр за кольором */
+.colorpick .check .sw{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--ink);flex:none;margin-right:2px}
+/* одне фото: без стрілок, лічильника й мініатюр */
+.pm-gallery.one .nav,.pm-gallery.one .counter,.pm-gallery.one .thumbs{display:none}
+/* кнопка в сповіщенні */
+.toast-act{margin-left:6px;border:0;border-radius:99px;background:var(--accent);color:var(--on-accent,#111);font:700 13px var(--font-body);padding:7px 14px;cursor:pointer;white-space:nowrap}
+/* телефон: рядок оголошень переноситься, а не обрізається */
+@media(max-width:800px){.announce{white-space:normal;line-height:1.6;padding:8px 12px}}

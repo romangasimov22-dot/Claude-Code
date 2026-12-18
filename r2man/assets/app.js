@@ -32,7 +32,7 @@ console.assert(idQ("12")===12 && idQ("#12")===12 && idQ("R2-0012")===12 && idQ("
 const hit = (p, q) => `${p.brand} ${p.name} ${p.cat} ${p.sub} ${p.color} ${sku(p.id)}`.toLowerCase().includes(q) || p.id === idQ(q);
 const sale = p => p.old ? Math.round((1-p.price/p.old)*100) : 0;
 
-const f = {q:"", genders:new Set(), cats:new Set(), subs:new Set(), brands:new Set(), sizes:new Set(), min:null, max:null, sort:"pop", fav:false, flags:new Set()};
+const f = {q:"", genders:new Set(), cats:new Set(), subs:new Set(), brands:new Set(), colors:new Set(), sizes:new Set(), min:null, max:null, sort:"pop", fav:false, flags:new Set()};
 let cart = JSON.parse(localStorage.getItem("r2man_cart") || "[]");
 const favs = new Set(JSON.parse(localStorage.getItem("r2man_favs") || "[]"));
 const picked = {}; // вибраний розмір для кожного товару
@@ -61,6 +61,10 @@ const checks = (key, list, field) => list.map(v => `<label class="check"><input 
 $("#fCats").innerHTML = CATS.map(c => { const subs = (CAT_TREE[c] || []).filter(s => PRODUCTS.some(p => p.sub===s));
   return checks("cats", [c], "cat") + (subs.length ? `<div class="subs">${checks("subs", subs, "sub")}</div>` : ""); }).join("");
 $("#fBrands").innerHTML = checks("brands", BRANDS, "brand");
+// фільтр за кольором: кружечок кольору + кількість; група прихована, якщо кольорів менше двох
+const COLS = uniq("color").filter(Boolean).sort((a,b) => PRODUCTS.filter(p => p.color===b).length - PRODUCTS.filter(p => p.color===a).length);
+$("#fColorG").hidden = COLS.length < 2;
+$("#fColors").innerHTML = COLS.map(c => `<label class="check"><input type="checkbox" data-f="colors" value="${esc(c)}"><i class="sw" style="background:${COLORS[c] || "#ccc"}"></i>${esc(c)}<em>${PRODUCTS.filter(p => p.color===c).length}</em></label>`).join("");
 $("#fGender").innerHTML = [["Чоловіче","Чоловікам"],["Жіноче","Жінкам"]].map(([v,t]) => `<label class="check"><input type="checkbox" data-f="genders" value="${v}">${t}<em>${PRODUCTS.filter(p => (p.gender || "Унісекс") === v || (p.gender || "Унісекс") === "Унісекс").length}</em></label>`).join("");
 $("#fSizes").innerHTML = SIZES.map(s => `<button data-fsize="${s}">${s}</button>`).join("");
 $("#brandRow").insertAdjacentHTML("beforeend", BRANDS.map(b => `<button data-brandpick="${esc(b)}">${esc(b)}</button>`).join(""));
@@ -74,6 +78,7 @@ function matches(p){
     && (!f.cats.size || f.cats.has(p.cat) && (!CAT_TREE[p.cat]?.some(s => f.subs.has(s)) || f.subs.has(p.sub))) // підкатегорії звужують лише свою категорію
     && (!f.genders.size || f.genders.has(p.gender || "Унісекс") || (p.gender || "Унісекс") === "Унісекс")
     && (!f.brands.size || f.brands.has(p.brand))
+    && (!f.colors.size || f.colors.has(p.color))
     && (!f.sizes.size || p.sizes.some(s => f.sizes.has(s)))
     && (!f.fav || favs.has(p.id))
     && (!f.flags.has("new") || p.isNew) && (!f.flags.has("sale") || p.old)
@@ -102,7 +107,7 @@ function syncControls(){
   $("#pFill").style.right = (PMAX-hi)/(PMAX-PMIN)*100 + "%";
   for(const el of [$("#favCount"), $("#favCount2")]){ el.textContent = favs.size; el.hidden = !favs.size; }
   $("#openFavs").classList.toggle("on", f.fav);
-  $("#openFilters").dataset.n = (f.cats.size + f.brands.size + f.sizes.size + f.flags.size + (priceSet() ? 1 : 0)) || "";
+  $("#openFilters").dataset.n = (f.cats.size + f.brands.size + f.colors.size + f.sizes.size + f.flags.size + (priceSet() ? 1 : 0)) || "";
 }
 
 const altView = p => photos(p)[1] ? `<img class="alt" src="${photos(p)[1]}" alt="" loading="lazy" decoding="async" draggable="false">` : `<span class="pic alt zoom ${p.tone}">${svg(p.icon)}</span>`;
@@ -138,6 +143,7 @@ function renderCatalog(){
     ...[...f.cats].map(v => [v, "cats:"+v]),
     ...[...f.subs].map(v => [v, "subs:"+v]),
     ...[...f.brands].map(v => [v, "brands:"+v]),
+    ...[...f.colors].map(v => [v, "colors:"+v]),
     ...[...f.sizes].map(v => [v, "sizes:"+v]),
     ...(priceSet() ? [[f.min!=null && f.max!=null ? `${money(f.min)} – ${money(f.max)}` : f.min!=null ? `від ${money(f.min)}` : `до ${money(f.max)}`, "price"]] : []),
   ];
@@ -154,7 +160,7 @@ function renderCatalog(){
 }
 
 const priceSet = () => f.min!=null || f.max!=null;
-function resetFilters(){ Object.assign(f, {q:"", min:null, max:null, fav:false}); f.genders.clear(); f.cats.clear(); f.subs.clear(); f.brands.clear(); f.sizes.clear(); f.flags.clear(); renderCatalog(); }
+function resetFilters(){ Object.assign(f, {q:"", min:null, max:null, fav:false}); f.genders.clear(); f.cats.clear(); f.subs.clear(); f.brands.clear(); f.colors.clear(); f.sizes.clear(); f.flags.clear(); renderCatalog(); }
 const toCatalog = () => { if(scrollY < $("#catalog").offsetTop - 200) $("#catalog").scrollIntoView({behavior:"smooth"}); };
 
 // self-check фільтрації (видно в консолі браузера, якщо щось зламається)
@@ -237,7 +243,7 @@ function setSlide(i){
 function openProduct(id){
   const p = PRODUCTS.find(x => x.id===id);
   if(!p) return closeProduct();
-  const v = views(p); slides = v.length;
+  const v = views(p); slides = v.length; $(".pm-gallery").classList.toggle("one", slides < 2);
   $("#track").innerHTML = v.join("");
   $("#pmThumbs").innerHTML = v.map((h,k) => `<button data-slide="${k}" aria-label="Фото ${k+1}">${h}</button>`).join("");
   const related = PRODUCTS.filter(x => x.id!==p.id && (x.cat===p.cat || x.brand===p.brand)).slice(0,4);
@@ -289,7 +295,9 @@ const io = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting)
 document.querySelectorAll(".reveal").forEach(el => io.observe(el));
 
 // ---------- кошик ----------
-function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2200); }
+function toast(msg, act){ const t=$("#toast"); t.textContent=msg;
+  if(act){ const b = document.createElement("button"); b.type = "button"; b.className = "toast-act"; b.textContent = act; t.append(b); }
+  t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"), act ? 3800 : 2200); }
 const sub = () => cart.reduce((s,i)=>s+i.price*i.qty,0);
 function bump(el, cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 
@@ -374,7 +382,7 @@ async function submitOrder(form){
 function addToCart(p, size){
   const ex = cart.find(i=>i.id===p.id && i.size===size);
   ex ? ex.qty++ : cart.push({...p, size, qty:1});
-  save(); renderCart(); bump($("#count"), "bump"); toast(`${p.brand} ${p.name} (${size}) у кошику`);
+  save(); renderCart(); bump($("#count"), "bump"); toast(`${p.brand} ${p.name} (${size}) у кошику`, "Кошик →");
 }
 
 const closeAll = () => { document.body.classList.remove("open","fopen"); if(step==="done" || step==="account") step="cart"; };
@@ -515,7 +523,7 @@ document.addEventListener("click", e => {
   else if(d.inc){ cart[d.inc].qty++; save(); renderCart(); }
   else if(d.dec){ if(--cart[d.dec].qty<1) cart.splice(d.dec,1); save(); renderCart(); }
   else if(d.del){ cart.splice(d.del,1); save(); renderCart(); }
-  else if(t.id==="openCart" || t.id==="tbCart"){ closeProduct(); if(step==="account") step="cart"; document.body.classList.add("open"); renderCart(); }
+  else if(t.id==="openCart" || t.id==="tbCart" || t.classList.contains("toast-act")){ closeProduct(); if(step==="account") step="cart"; document.body.classList.add("open"); renderCart(); }
   else if(t.id==="openAcc" || t.id==="tbAcc") openAccount();
   else if(d.eye !== undefined){ const i = t.previousElementSibling; i.type = i.type==="password" ? "text" : "password"; t.classList.toggle("on", i.type==="text"); t.setAttribute("aria-label", i.type==="text" ? "Сховати пароль" : "Показати пароль"); }
   else if(d.acc){ if(step!=="account") step="account"; accTab = d.acc; renderAccount(); }
