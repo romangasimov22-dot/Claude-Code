@@ -6,6 +6,19 @@ const ICONS = {
   pants:  '<path d="M30 10h40l7 80H56L50 40l-6 50H23Z"/><path d="M30 19h40 M50 19v16"/>',
   jacket: '<path d="M32 16 15 26 8 72l12 3 8-29v40h44V46l8 29 12-3-7-46-17-10-18 9Z"/><path d="M28 44h44 M28 58h44 M28 72h44 M50 25v61"/>',
   beanie: '<path d="M22 64q0-40 28-40t28 40Z"/><path d="M18 64h64v16H18Z M30 64v16 M42 64v16 M54 64v16 M66 64v16"/><circle cx="50" cy="17" r="7"/>',
+  sneaker:'<path d="M10 66q0-18 6-26l12 4q8 10 20 8l6-8q20 14 36 18 4 2 4 8v6H10Z"/><path d="M10 74h84 M30 50l6 6 M38 47l6 6 M46 46l5 6"/>',
+  shorts: '<path d="M24 22h52l6 52H56l-6-28-6 28H18Z"/><path d="M24 31h52 M50 31v15"/>',
   bag:    '<path d="M22 34h56l-5 52H27Z"/><path d="M36 34q0-20 14-20t14 20"/>',
 };
 const svg = (k, cls="cloth") => `<svg class="${cls}" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICONS[k]}</svg>`;
+
+// Спільні довідники для магазину й адмінки
+const SIZE_GROUPS = {
+  "Одяг":   ["XXS","XS","S","M","L","XL","XXL","XXXL"],
+  "Взуття": ["35","36","37","38","39","40","41","42","43","44","45","46","47"],
+  "Без розміру": ["ONE SIZE"],
+};
+const ALL_SIZES = Object.values(SIZE_GROUPS).flat();
+const CATEGORIES = ["Футболки","Сорочки","Худі","Світшоти","Верхній одяг","Штани","Джинси","Шорти","Кросівки","Взуття","Аксесуари","Сумки","Головні убори"];
+const CAT_ICON = {"Футболки":"tee","Сорочки":"tee","Худі":"hoodie","Світшоти":"sweat","Верхній одяг":"jacket","Штани":"pants","Джинси":"pants","Шорти":"shorts","Кросівки":"sneaker","Взуття":"sneaker","Аксесуари":"bag","Сумки":"bag","Головні убори":"beanie"};
+const COLORS = {"Чорний":"#111","Білий":"#fff","Сірий":"#9a9a9a","Сірий меланж":"#b9b9b9","Бежевий":"#d9c4a3","Коричневий":"#7a4b2a","Рожевий":"#fe9cc3","Червоний":"#d63031","Помаранчевий":"#f08c2e","Жовтий":"#f5d142","Зелений":"#3c9a4f","Оливковий":"#7b7d3a","Блакитний":"#7fb8e6","Синій":"#2f5fd0","Темно-синій":"#1d2b53","Фіолетовий":"#7a4fc9","Натуральний":"#efe6d2","Мультиколор":"conic-gradient(#fe9cc3,#f5d142,#3c9a4f,#2f5fd0,#fe9cc3)"};

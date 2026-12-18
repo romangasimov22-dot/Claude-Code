@@ -1,9 +1,9 @@
 // Товари: assets/products.js (або змінені в адмінці — зберігаються в цьому браузері).
 // shortcut: правки з адмінки видно лише в браузері, де їх зробили; щоб побачили всі — «Експорт» і заміна assets/products.js.
-const A = ["XS","S","M","L","XL"], ONE = ["ONE SIZE"];
 const ALL_PRODUCTS = JSON.parse(localStorage.getItem("r2man_products") || "null") || window.R2_PRODUCTS;
 const PRODUCTS = ALL_PRODUCTS.filter(p => !p.hidden);
-const SIZE_CHART = [["XS","86–90","70–74","164–170"],["S","90–96","74–80","170–176"],["M","96–102","80–86","176–182"],["L","102–108","86–92","182–188"],["XL","108–114","92–98","188–194"]];
+const SHOE_CHART = [["35","22.5"],["36","23"],["37","23.5"],["38","24.5"],["39","25"],["40","25.5"],["41","26"],["42","27"],["43","27.5"],["44","28"],["45","29"],["46","29.5"],["47","30"]];
+const SIZE_CHART = [["XXS","80–86","66–70","158–164"],["XS","86–90","70–74","164–170"],["S","90–96","74–80","170–176"],["M","96–102","80–86","176–182"],["L","102–108","86–92","182–188"],["XL","108–114","92–98","188–194"],["XXL","114–120","98–104","190–196"],["XXXL","120–128","104–112","192–198"]];
 
 const $ = s => document.querySelector(s);
 const money = n => n.toLocaleString("uk-UA") + " ₴";
@@ -11,7 +11,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const photos = p => p.imgs?.length ? p.imgs : p.img ? [p.img] : [];
 const art = p => photos(p).length ? `<img src="${photos(p)[0]}" alt="${esc(p.brand+' '+p.name)}" draggable="false">` : svg(p.icon);
 const uniq = key => [...new Set(PRODUCTS.flatMap(p => p[key]))];
-const CATS = uniq("cat"), BRANDS = uniq("brand").sort(), SIZES = [...A, ...ONE];
+const CATS = uniq("cat").sort((a,b) => (CATEGORIES.indexOf(a)+1||99) - (CATEGORIES.indexOf(b)+1||99)), BRANDS = uniq("brand").sort(), SIZES = ALL_SIZES.filter(s => PRODUCTS.some(p => p.sizes.includes(s)));
 const PRICES = PRODUCTS.length ? PRODUCTS.map(p=>p.price) : [0];
 const PMIN = Math.floor(Math.min(...PRICES)/100)*100;
 const PMAX = Math.ceil(Math.max(...PRICES)/100)*100 || 100;
@@ -83,7 +83,7 @@ const cardHTML = (p, i, q="") => `
         <span class="brand">${hl(p.brand,q)}</span>
         <h3><a href="#product-${p.id}">${hl(p.name,q)}</a></h3>
         <div class="cost">${money(p.price)}${p.old?`<s>${money(p.old)}</s><em>−${sale(p)}%</em>`:''}</div>
-        <div class="meta"><span>${esc(p.color)}</span>${p.sizes[0]==="ONE SIZE" ? "<span>One size</span>" : `<span class="szs">${p.sizes.map(s=>`<i class="${f.sizes.has(s)?'hit':''}">${s}</i>`).join("")}</span>`}</div>
+        <div class="meta"><span>${esc(p.color)}</span>${p.sizes[0]==="ONE SIZE" ? "<span>One size</span>" : `<span class="szs">${p.sizes.slice(0,5).map(s=>`<i class="${f.sizes.has(s)?'hit':''}">${s}</i>`).join("")}${p.sizes.length>5?`<i>+${p.sizes.length-5}</i>`:''}</span>`}</div>
         ${p.stock<5?`<span class="note">Залишилось ${p.stock} шт</span>`:''}
       </div>
     </article>`;
@@ -173,8 +173,9 @@ function openProduct(id){
     <details open><summary>Опис</summary><p>${esc(p.desc)}</p></details>
     <details><summary>Характеристики</summary><dl>
       <dt>Бренд</dt><dd>${esc(p.brand)}</dd><dt>Тип</dt><dd>${esc(p.cat)}</dd><dt>Колір</dt><dd>${esc(p.color)}</dd>
-      <dt>Склад</dt><dd>${esc(p.material)}</dd><dt>Посадка</dt><dd>${esc(p.fit)}</dd><dt>Артикул</dt><dd>R2-${String(p.id).padStart(4,"0")}</dd></dl></details>
-    ${p.sizes[0]==="ONE SIZE" ? "" : `<details><summary>Таблиця розмірів</summary><table><tr><th>Розмір</th><th>Груди, см</th><th>Талія, см</th><th>Зріст, см</th></tr>${SIZE_CHART.map(r=>`<tr${p.sizes.includes(r[0])?'':' class="na"'}>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></details>`}
+      <dt>Склад</dt><dd>${esc(p.material)}</dd><dt>Артикул</dt><dd>R2-${String(p.id).padStart(4,"0")}</dd></dl></details>
+    ${p.sizes.some(s => SHOE_CHART.some(r => r[0]===s)) ? `<details><summary>Таблиця розмірів взуття</summary><table><tr><th>Розмір EU</th><th>Довжина стопи, см</th></tr>${SHOE_CHART.map(r=>`<tr${p.sizes.includes(r[0])?'':' class="na"'}>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></details>` : ""}
+    ${!p.sizes.some(s => SIZE_CHART.some(r => r[0]===s)) ? "" : `<details><summary>Таблиця розмірів</summary><table><tr><th>Розмір</th><th>Груди, см</th><th>Талія, см</th><th>Зріст, см</th></tr>${SIZE_CHART.map(r=>`<tr${p.sizes.includes(r[0])?'':' class="na"'}>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></details>`}
     <details><summary>Доставка та оплата</summary><p>Новою Поштою по всій Україні, 1–2 дні. Оплата при отриманні або карткою. Обмін і повернення протягом 14 днів.</p></details>
     ${related.length ? `<h3 class="rel-title">Схожі товари</h3><div class="related">${related.map(r => `<a class="mini" href="#product-${r.id}"><div class="pic ${r.tone}">${art(r)}</div><span class="brand">${esc(r.brand)}</span><b>${esc(r.name)}</b><span>${money(r.price)}</span></a>`).join("")}</div>` : ""}`;
   setSlide(0);

@@ -4,7 +4,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const money = n => (+n||0).toLocaleString("uk-UA") + " ₴";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const SIZES = ["XS","S","M","L","XL","ONE SIZE"], TONES = ["pink","dark","light"];
+const SIZES = ALL_SIZES, TONES = ["pink","dark","light"];
 const ORDER_ST = ["Нове","Підтверджено","Відправлено","Виконано","Скасовано"];
 const sku = id => "R2-" + String(id).padStart(4,"0");
 
@@ -40,7 +40,7 @@ function clean(p){
     id: num(p.id), brand: str(p.brand), name: str(p.name), price: num(p.price), cat: str(p.cat),
     icon: ICONS[p.icon] ? p.icon : "tee", tone: TONES.includes(p.tone) ? p.tone : "light",
     stock: num(p.stock), sizes: (Array.isArray(p.sizes) ? p.sizes : []).filter(s => SIZES.includes(s)),
-    color: str(p.color), material: str(p.material), fit: str(p.fit), desc: str(p.desc),
+    color: str(p.color), material: str(p.material), desc: str(p.desc),
   };
   if(num(p.old) > out.price) out.old = num(p.old);
   for(const k of ["isNew","top","hidden"]) if(p[k]) out[k] = true;
@@ -119,30 +119,50 @@ function remove(ids){
 
 // ---------- форма товару ----------
 const F = $("#pform"); let editing = null, fphotos = [];
-$("#iconSel").innerHTML = Object.keys(ICONS).map(k => `<option value="${k}">${{tee:"Футболка",hoodie:"Худі",sweat:"Світшот",pants:"Штани",jacket:"Куртка",beanie:"Шапка",bag:"Сумка"}[k]||k}</option>`).join("");
-$("#szpick").innerHTML = SIZES.map(s => `<label class="check"><input type="checkbox" name="sizes" value="${s}">${s}</label>`).join("");
+const BRANDS_BASE = ["Nike","Jordan","Adidas","Puma","New Balance","Reebok","Converse","Vans","Carhartt WIP","The North Face","Stüssy","Supreme","Champion","Dickies","Levi's","Tommy Hilfiger","Calvin Klein","Ralph Lauren","Lacoste","Stone Island"];
+const ICON_NAMES = {tee:"Футболка",hoodie:"Худі",sweat:"Світшот",jacket:"Куртка",pants:"Штани",shorts:"Шорти",sneaker:"Кросівки",beanie:"Шапка",bag:"Сумка"};
+const radios = (name, list, label = v => esc(v)) => list.map(v => `<label class="opt"><input type="radio" name="${name}" value="${esc(v)}"><span>${label(v)}</span></label>`).join("");
+$("#pickIcon").innerHTML = radios("icon", Object.keys(ICONS), k => svg(k) + `<em>${ICON_NAMES[k]||k}</em>`);
+$("#pickTone").innerHTML = radios("tone", TONES, t => `<i class="pic ${t}"></i><em>${{pink:"Рожевий",dark:"Чорний",light:"Світлий"}[t]}</em>`);
+$("#szpick").innerHTML = Object.entries(SIZE_GROUPS).map(([g, list]) => `
+  <div class="szgroup"><div class="szhead"><b>${g}</b>${list.length>1?`<button type="button" data-szall="${g}">Усі</button><button type="button" data-sznone="${g}">Очистити</button>`:''}</div>
+  <div class="chips-pick sz">${list.map(s => `<label class="opt"><input type="checkbox" name="sizes" value="${s}"><span>${s}</span></label>`).join("")}</div></div>`).join("");
+const pickers = () => {
+  const brands = [...new Set([...items.map(x=>x.brand), ...BRANDS_BASE])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+  const cats = [...new Set([...CATEGORIES, ...items.map(x=>x.cat)])].filter(Boolean);
+  $("#pickBrand").innerHTML = radios("brand", brands);
+  $("#pickCat").innerHTML = radios("cat", cats, c => CAT_ICON[c] ? svg(CAT_ICON[c]) + esc(c) : esc(c));
+  $("#pickColor").innerHTML = radios("color", Object.keys(COLORS), c => `<i style="background:${COLORS[c]}"></i>${esc(c)}`);
+};
+function setRadio(name, value, otherName){
+  const r = F.querySelector(`input[name="${name}"][value="${CSS.escape(value||"")}"]`);
+  if(r) r.checked = true; else if(otherName) F.elements[otherName].value = value || "";
+}
+function formInfo(){
+  const pr = +F.elements.price.value, old = +F.elements.old.value;
+  $("#calc").innerHTML = pr && old > pr ? `Знижка <b>−${Math.round((1-pr/old)*100)}%</b> · економія ${money(old-pr)}` : old && old <= pr ? `<span class="danger">Стара ціна має бути більшою за нову</span>` : "";
+  $("#szCount").textContent = `вибрано ${F.querySelectorAll('[name=sizes]:checked').length}`;
+}
 function renderPhotos(){
   $("#photos").innerHTML = fphotos.map((u,k) => `<div class="ph"><img src="${esc(u)}" alt=""><div>${k?`<button type="button" data-phl="${k}" title="Зробити головним">★</button>`:'<em>Головне</em>'}<button type="button" data-phx="${k}" title="Прибрати">✕</button></div></div>`).join("") || "<p class='hint'>Фото немає — на сайті буде іконка.</p>";
 }
 function openForm(p){
-  editing = p?.id ?? null; F.reset(); $("#ferr").textContent = "";
+  editing = p?.id ?? null; F.reset(); pickers(); $("#ferr").textContent = "";
   $("#ftitle").textContent = p ? `Редагування · ${sku(p.id)}` : "Новий товар";
   $("#fdel").hidden = !p;
-  const v = p || {tone:"light", icon:"tee", stock:1, sizes:["S","M","L"]};
-  for(const el of F.elements){
-    if(!el.name || el.type==="file") continue;
-    if(el.name==="sizes") el.checked = v.sizes?.includes(el.value);
-    else if(el.type==="checkbox") el.checked = !!v[el.name];
-    else el.value = v[el.name] ?? "";
-  }
-  fphotos = [...(v.imgs||[])]; renderPhotos();
-  $("#brandList").innerHTML = [...new Set(items.map(x=>x.brand))].map(b=>`<option value="${esc(b)}">`).join("");
-  $("#catList").innerHTML = [...new Set(items.map(x=>x.cat))].map(b=>`<option value="${esc(b)}">`).join("");
-  $("#edit").showModal();
+  const v = p || {tone:"light", icon:"tee", stock:1, sizes:[]};
+  for(const k of ["name","price","old","stock","material","desc"]) F.elements[k].value = v[k] ?? "";
+  for(const k of ["isNew","top","hidden"]) F.elements[k].checked = !!v[k];
+  F.querySelectorAll("[name=sizes]").forEach(c => c.checked = v.sizes.includes(c.value));
+  setRadio("brand", v.brand, "brandOther"); setRadio("cat", v.cat); setRadio("color", v.color, "colorOther");
+  setRadio("icon", v.icon); setRadio("tone", v.tone);
+  fphotos = [...(v.imgs||[])]; renderPhotos(); formInfo();
+  $("#edit").showModal(); $(".dbody").scrollTop = 0;
 }
 function readForm(){
-  const d = Object.fromEntries(new FormData(F));
-  d.sizes = new FormData(F).getAll("sizes");
+  const fd = new FormData(F), d = Object.fromEntries(fd);
+  d.brand = d.brandOther.trim() || d.brand || ""; d.color = d.colorOther.trim() || d.color || "";
+  d.sizes = fd.getAll("sizes");
   for(const k of ["isNew","top","hidden"]) d[k] = !!d[k];
   d.imgs = fphotos;
   return d;
@@ -150,13 +170,31 @@ function readForm(){
 F.addEventListener("submit", e => {
   e.preventDefault();
   const d = readForm();
-  const err = !F.checkValidity() ? "Заповни обов'язкові поля" : !d.sizes.length ? "Вибери хоча б один розмір"
-    : d.old && +d.old <= +d.price ? "Стара ціна має бути більшою за нову" : "";
-  if(err){ $("#ferr").textContent = err; F.reportValidity(); return; }
+  const err = !d.name.trim() ? "Введи назву товару" : !d.brand ? "Вибери бренд" : !d.cat ? "Вибери категорію"
+    : !(+d.price > 0) ? "Вкажи ціну" : d.stock === "" ? "Вкажи залишок" : !d.color ? "Вибери колір"
+    : !d.sizes.length ? "Вибери хоча б один розмір" : d.old && +d.old <= +d.price ? "Стара ціна має бути більшою за нову" : "";
+  if(err){ $("#ferr").textContent = err; bump($("#ferr")); return; }
   if(d.sizes.includes("ONE SIZE") && d.sizes.length > 1) d.sizes = ["ONE SIZE"];
   if(editing === null){ items.unshift(clean({...d, id:nextId()})); }
   else { const i = items.findIndex(p => p.id===editing); items[i] = clean({...d, id:editing}); }
   if(saveItems()){ $("#edit").close(); renderRows(); toast(editing === null ? "Товар додано" : "Зміни збережено"); }
+});
+function bump(el){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+F.addEventListener("input", formInfo);
+F.addEventListener("change", e => {
+  const t = e.target;
+  if(t.name==="brand") F.elements.brandOther.value = "";
+  if(t.name==="color") F.elements.colorOther.value = "";
+  if(t.name==="cat" && CAT_ICON[t.value]) setRadio("icon", CAT_ICON[t.value]);
+  formInfo();
+});
+F.elements.brandOther.addEventListener("input", () => F.querySelectorAll("[name=brand]").forEach(r => r.checked = false));
+F.elements.colorOther.addEventListener("input", () => F.querySelectorAll("[name=color]").forEach(r => r.checked = false));
+F.addEventListener("click", e => {
+  const t = e.target.closest("button"); if(!t) return;
+  const g = t.dataset.szall || t.dataset.sznone;
+  if(g){ F.querySelectorAll(".szgroup").forEach(box => { if(box.querySelector("b").textContent===g) box.querySelectorAll("input").forEach(c => c.checked = !!t.dataset.szall); }); formInfo(); }
+  if(t.dataset.step){ const s = F.elements.stock; s.value = Math.max(0, (+s.value||0) + +t.dataset.step); }
 });
 $("#fclose").onclick = $("#fcancel").onclick = () => $("#edit").close();
 $("#fdel").onclick = () => { if(remove([editing])) $("#edit").close(); };
