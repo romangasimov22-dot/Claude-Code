@@ -141,19 +141,17 @@ $("#catTiles").innerHTML = CATS.map(c => {
   return `<button class="tile ${p.tone}" data-cattile="${esc(c)}">${photos(p).length ? `<img src="${photos(p)[0]}" alt="">` : svg(p.icon)}<span><b>${esc(c)}</b><small>${list.length} ${plural(list.length)}</small></span><i>→</i></button>`;
 }).join("");
 $("#cntNew").textContent = PRODUCTS.filter(p => p.isNew).length;
-// банер: живі цифри магазину і дві картки — найбільша знижка й новинка
+// банер (bento): найбільша знижка, плитка знижок, цифри магазину і дві новинки — все з каталогу
 {
-  const live = PRODUCTS.filter(p => p.stock > 0), maxSale = Math.max(0, ...PRODUCTS.map(sale));
-  const [b, n, from] = document.querySelectorAll("#heroStats b");
-  b.textContent = new Set(PRODUCTS.map(p => p.brand)).size; n.textContent = live.length;
-  if(PRODUCTS.length) from.textContent = money(Math.min(...PRODUCTS.map(p => p.price)));
-  $("#heroSale").textContent = maxSale ? ` до −${maxSale}%` : "";
+  const bxCard = (p, cls) => `<a class="bx-p ${cls} ${p.tone}" href="#product-${p.id}"><span class="bx-art">${art(p)}</span>
+    <span class="bx-cap"><small>${esc(p.brand)}</small><b>${esc(p.name)}</b><em>${money(p.price)}${p.old ? `<s>${money(p.old)}</s>` : ""}</em></span><i>${p.old ? `−${sale(p)}%` : "NEW"}</i></a>`;
   const hot = [...PRODUCTS].sort((x, y) => sale(y) - sale(x))[0];
-  const fresh = PRODUCTS.find(p => p.isNew && p !== hot) || PRODUCTS.find(p => p !== hot);
-  $("#heroPicks").innerHTML = [hot, fresh].filter(Boolean).map((p, i) => `<a class="s-pick" href="#product-${p.id}" style="--d:${i*1.3}s">
-    <span class="pic ${p.tone}">${art(p)}</span>
-    <span><small>${esc(p.brand)}</small><b>${esc(p.name)}</b><em>${money(p.price)}${p.old ? `<s>${money(p.old)}</s>` : ""}</em></span>
-    <i class="${p.old ? "" : "nw"}">${p.old ? `−${sale(p)}%` : "NEW"}</i></a>`).join("");
+  const fresh = PRODUCTS.filter(p => p.isNew && p !== hot).slice(0, 2);
+  const onSale = PRODUCTS.filter(p => p.old).length;
+  if(hot) $("#heroBento").insertAdjacentHTML("beforeend", bxCard(hot, "big")
+    + (onSale ? `<button class="bx-sale" data-quick="sale"><small>Sale</small><b>−${sale(hot)}%</b><span>знижки на ${onSale} ${plural(onSale)} →</span></button>` : "")
+    + `<div class="bx-st"><div><b>${new Set(PRODUCTS.map(p => p.brand)).size}</b><span>брендів</span></div><div><b>${PRODUCTS.filter(p => p.stock > 0).length}</b><span>в наявності</span></div><div><b>14</b><span>днів на обмін</span></div></div>`
+    + fresh.map(p => bxCard(p, "sm")).join(""));
 }
 $("#cntSale").textContent = PRODUCTS.filter(p => p.old).length;
 
