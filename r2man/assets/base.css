@@ -219,9 +219,9 @@
   .done{text-align:center;padding:40px 0}
   .done .ok{width:80px;height:80px;border-radius:50%;background:var(--accent);display:grid;place-items:center;margin:0 auto 20px;animation:pop .6s var(--ease)}
   .done .ok svg{width:38px}
-  .done .ok path{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .5s .3s forwards}
+  .done .ok path{stroke-dasharray:40;animation:draw .5s .3s backwards}
   @keyframes pop{from{transform:scale(0)}}
-  @keyframes draw{to{stroke-dashoffset:0}}
+  @keyframes draw{from{stroke-dashoffset:40}}
 
 
   /* обране, ціна від/до */

@@ -26,6 +26,11 @@ const PRICES = PRODUCTS.length ? PRODUCTS.map(p=>p.price) : [0];
 const PMIN = Math.floor(Math.min(...PRICES)/100)*100;
 const PMAX = Math.ceil(Math.max(...PRICES)/100)*100 || 100;
 const HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.6-4.5-9.4-9.2C1.2 7.6 3.6 4.5 7 4.5c2 0 3.7 1.1 5 2.9 1.3-1.8 3-2.9 5-2.9 3.4 0 5.8 3.1 4.4 6.8-1.8 4.7-9.4 9.2-9.4 9.2Z"/></svg>';
+const sku = id => "R2-" + String(id).padStart(4,"0"); // той самий формат, що в адмінці
+// пошук за ID: «12», «#12», «R2-0012», «r20012» → 12
+const idQ = q => { const m = q.trim().toLowerCase().match(/^(?:id\s*)?(?:r2-?)?#?0*(\d{1,6})$/); return m ? +m[1] : null; };
+console.assert(idQ("12")===12 && idQ("#12")===12 && idQ("R2-0012")===12 && idQ("id 7")===7 && idQ("худі")===null, "idQ");
+const hit = (p, q) => `${p.brand} ${p.name} ${p.cat} ${p.color} ${sku(p.id)}`.toLowerCase().includes(q) || p.id === idQ(q);
 const sale = p => p.old ? Math.round((1-p.price/p.old)*100) : 0;
 
 const f = {q:"", cats:new Set(), brands:new Set(), sizes:new Set(), min:PMIN, max:PMAX, sort:"pop", fav:false, flags:new Set()};
@@ -48,7 +53,7 @@ $("#pFrom").placeholder = PMIN; $("#pTo").placeholder = PMAX;
 
 function matches(p){
   const q = f.q.trim().toLowerCase();
-  return (!q || `${p.brand} ${p.name} ${p.cat} ${p.color}`.toLowerCase().includes(q))
+  return (!q || hit(p, q))
     && (!f.cats.size || f.cats.has(p.cat))
     && (!f.brands.size || f.brands.has(p.brand))
     && (!f.sizes.size || p.sizes.some(s => f.sizes.has(s)))
@@ -93,7 +98,7 @@ const cardHTML = (p, i, q="") => `
         <div class="qa"><p>${p.sizes[0]==="ONE SIZE" ? "Швидке додавання" : "Обери розмір і додай"}</p><div>${p.sizes.map(s=>`<button data-qadd="${p.id}" data-qsize="${s}">${s==="ONE SIZE" ? "+ Додати в кошик" : s}</button>`).join("")}</div></div>
       </div>
       <div class="info">
-        <span class="brand">${hl(p.brand,q)}</span>
+        <span class="brand">${hl(p.brand,q)}<small class="sku">${sku(p.id)}</small></span>
         <h3><a href="#product-${p.id}">${hl(p.name,q)}</a></h3>
         <div class="cost">${money(p.price)}${p.old?`<s>${money(p.old)}</s>`:''}</div>
         <div class="meta"><span>${esc(p.color)}</span>${p.sizes[0]==="ONE SIZE" ? "<span>One size</span>" : `<span class="szs">${p.sizes.slice(0,5).map(s=>`<i class="${f.sizes.has(s)?'hit':''}">${s}</i>`).join("")}${p.sizes.length>5?`<i>+${p.sizes.length-5}</i>`:''}</span>`}</div>
@@ -163,9 +168,9 @@ $("#cntSale").textContent = PRODUCTS.filter(p => p.old).length;
 function renderSuggest(){
   const q = f.q.trim().toLowerCase(), box = $("#suggest");
   if(!q){ return hideSuggest(); }
-  const hits = PRODUCTS.filter(p => `${p.brand} ${p.name} ${p.cat} ${p.color}`.toLowerCase().includes(q));
+  const hits = PRODUCTS.filter(p => hit(p, q));
   box.innerHTML = hits.length
-    ? hits.slice(0,5).map(p => `<a href="#product-${p.id}" class="sg-item"><span class="pic ${p.tone}">${art(p)}</span><span><small>${esc(p.brand)}</small><b>${hl(p.name, f.q.trim())}</b></span><em>${money(p.price)}</em></a>`).join("")
+    ? hits.slice(0,5).map(p => `<a href="#product-${p.id}" class="sg-item"><span class="pic ${p.tone}">${art(p)}</span><span><small>${esc(p.brand)} · ${sku(p.id)}</small><b>${hl(p.name, f.q.trim())}</b></span><em>${money(p.price)}</em></a>`).join("")
       + `<button id="sgAll">Показати всі результати (${hits.length}) →</button>`
     : `<p class="sg-empty">Нічого не знайдено за «${esc(f.q.trim())}»</p>`;
   box.hidden = false;
@@ -219,6 +224,7 @@ function openProduct(id){
   $("#pmInfo").innerHTML = `
     <span class="brand">${esc(p.brand)} · ${esc(p.cat)}</span>
     <h2 id="pmTitle">${esc(p.name)}</h2>
+    <button class="pm-sku" data-copy="${sku(p.id)}" title="Скопіювати ID">ID <b>${sku(p.id)}</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
     <div class="prices big"><span class="price">${money(p.price)}</span>${p.old?`<span class="old">${money(p.old)}</span><span class="save">Економія ${money(p.old-p.price)}</span>`:''}</div>
     <div class="pm-meta"><span>Колір: <b>${esc(p.color)}</b></span><span class="stockline ${p.stock<5?'low2':''}"><i></i>${p.stock<5?`Залишилось ${p.stock} шт`:'В наявності'}</span></div>
     <div><div class="lbl">Розмір</div><div class="sizes big">${p.sizes.map(s=>`<button class="${picked[p.id]===s?'on':''}" data-size="${s}" data-id="${p.id}">${s}</button>`).join("")}</div></div>
@@ -231,7 +237,7 @@ function openProduct(id){
     <details open><summary>Опис</summary><p>${esc(p.desc)}</p></details>
     <details><summary>Характеристики</summary><dl>
       <dt>Бренд</dt><dd>${esc(p.brand)}</dd><dt>Тип</dt><dd>${esc(p.cat)}</dd><dt>Колір</dt><dd>${esc(p.color)}</dd>
-      <dt>Склад</dt><dd>${esc(p.material)}</dd><dt>Артикул</dt><dd>R2-${String(p.id).padStart(4,"0")}</dd></dl></details>
+      <dt>Склад</dt><dd>${esc(p.material)}</dd><dt>ID / артикул</dt><dd>${sku(p.id)}</dd></dl></details>
     ${p.sizes.some(s => SHOE_CHART.some(r => r[0]===s)) ? `<details><summary>Таблиця розмірів взуття</summary><table><tr><th>Розмір EU</th><th>Довжина стопи, см</th></tr>${SHOE_CHART.map(r=>`<tr${p.sizes.includes(r[0])?'':' class="na"'}>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></details>` : ""}
     ${!p.sizes.some(s => SIZE_CHART.some(r => r[0]===s)) ? "" : `<details><summary>Таблиця розмірів</summary><table><tr><th>Розмір</th><th>Груди, см</th><th>Талія, см</th><th>Зріст, см</th></tr>${SIZE_CHART.map(r=>`<tr${p.sizes.includes(r[0])?'':' class="na"'}>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></details>`}
     <details><summary>Доставка та оплата</summary><p>Новою Поштою по всій Україні, 1–2 дні. Оплата при отриманні або карткою. Обмін і повернення протягом 14 днів.</p></details>
@@ -319,9 +325,20 @@ function submitOrder(form){
   orders.push(order); localStorage.setItem("r2man_orders", JSON.stringify(orders));
   cart=[]; save(); step="done";
   $("#drawerTitle").textContent="Готово";
-  $("#drawerBody").innerHTML = `<div class="done"><div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>Дякуємо, ${esc(order.customer.name.split(" ")[0])}!</h3>
-    <p style="color:var(--muted);margin-top:8px">Замовлення <b>${order.id}</b> на ${money(order.total)} прийнято.<br>Ми зателефонуємо на ${esc(order.customer.phone)} для підтвердження.</p></div>`;
-  $("#drawerFoot").innerHTML = `<button class="btn" id="closeDone">Продовжити покупки</button>`;
+  const c = order.customer, n = order.items.reduce((s, i) => s + i.qty, 0);
+  $("#drawerBody").innerHTML = `<div class="done">
+    <div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h3>Дякуємо, ${esc(c.name.split(" ")[0])}!</h3>
+    <p>Замовлення прийнято. Скоро зателефонуємо, щоб підтвердити.</p>
+    <div class="rcpt">
+      <div class="rc-top"><span>Замовлення</span><b>${order.id}</b><small>${new Date(order.date).toLocaleString("uk-UA",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}</small></div>
+      <div class="rc-items">${order.items.map(i => `<div class="rc-it"><span class="pic ${i.tone}">${art(i)}</span><span><small>${esc(i.brand)}</small><b>${esc(i.name)}</b><em>Розмір ${esc(i.size)} · ${i.qty} шт.</em></span><strong>${money(i.price*i.qty)}</strong></div>`).join("")}</div>
+      <dl class="rc-info"><div><dt>Отримувач</dt><dd>${esc(c.name)}<br>${esc(c.phone)}</dd></div><div><dt>Доставка</dt><dd>Нова пошта, ${esc(c.city)}<br>відділення ${esc(c.branch)}</dd></div><div><dt>Оплата</dt><dd>${esc(c.pay || "")}</dd></div></dl>
+      <div class="rc-total"><span>Разом · ${n} ${plural(n)}</span><b>${money(order.total)}</b></div>
+    </div>
+    <ol class="rc-steps"><li class="on"><b>Прийнято</b><small>щойно</small></li><li><b>Дзвінок</b><small>підтвердимо дані</small></li><li><b>Відправка</b><small>в день замовлення</small></li></ol>
+  </div>`;
+  $("#drawerFoot").innerHTML = `${me() ? `<button class="btn ghost" data-acc="login">Мої замовлення</button>` : ""}<button class="btn" id="closeDone">Продовжити покупки</button>`;
   $("#count").textContent = 0; $("#count2").hidden = true;
 }
 
@@ -408,6 +425,9 @@ document.addEventListener("click", e => {
   else if(d.tab){ f.cats.clear(); if(d.tab!=="Усі") f.cats.add(d.tab); renderCatalog(); }
   else if(d.cols){ cols = +d.cols; localStorage.setItem("r2man_cols", cols); renderCatalog(); }
   else if(d.fav) toggleFav(+d.fav);
+  else if(d.copy){
+    (navigator.clipboard?.writeText(d.copy) || Promise.reject()).then(() => toast(`ID ${d.copy} скопійовано`), () => prompt("Скопіюй ID:", d.copy));
+  }
   else if(d.share){
     const url = location.href.split("#")[0] + "#product-" + d.share;
     (navigator.clipboard?.writeText(url) || Promise.reject()).then(() => toast("Посилання скопійовано"), () => prompt("Скопіюй посилання:", url));
