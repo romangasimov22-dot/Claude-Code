@@ -31,9 +31,53 @@ async function setPhotos(input, urls){
 }
 const isPostingPage = () => /adding|post-new-ad|editing|nove-ogolo|novoe-obyav/i.test(location.pathname) || [...document.querySelectorAll("textarea")].some(visible);
 
-let data = null, done = {}, force = false, panel, timer, stopAt = 0;
+// ---------- параметри «Про товар»: кнопки (Стан) і випадаючі списки (Розмір, Колір…) ----------
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const norm = s => String(s || "").toLowerCase().replace(/ё/g, "е").replace(/\s+/g, " ").trim();
+const leaves = () => [...document.querySelectorAll("body *")].filter(e => !e.closest("#r2man-olx") && visible(e) && e.childElementCount === 0 && norm(e.textContent));
+const after = (a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
+// підпис поля: «Розмір», «Стан *»
+const findLabel = text => leaves().find(e => norm(e.textContent).replace(/\s*\*$/, "") === norm(text));
+// найкращий варіант зі списку: точний збіг → починається з → значення містить варіант (раніше в тексті = краще, «80% бавовна, 20% поліестер» → «Бавовна»)
+function bestOption(opts, value){
+  const v = norm(value), t = o => norm(o.textContent);
+  return opts.find(o => t(o) === v) || opts.find(o => t(o).startsWith(v) || v.startsWith(t(o)))
+    || opts.filter(o => t(o).length > 2 && v.includes(t(o))).sort((a, b) => v.indexOf(t(a)) - v.indexOf(t(b)))[0];
+}
+console.assert(bestOption([{textContent:"Поліестер"},{textContent:"Бавовна"}], "80% бавовна, 20% поліестер").textContent === "Бавовна"
+  && bestOption([{textContent:"Всесезонний"}], "Всесезон") && !bestOption([{textContent:"XL"}], "M"), "bestOption");
+const press = el => { for(const t of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) el.dispatchEvent(new MouseEvent(t, {bubbles: true, cancelable: true, view: window})); };
+async function setParam(label, value){
+  const lbl = findLabel(label); if(!lbl) return null; // поля ще немає (не вибрана категорія)
+  // контейнер поля: піднімаємось від підпису, поки не з'явиться щось клікабельне після нього
+  let box = lbl, ctl;
+  for(let i = 0; i < 4 && !ctl; i++){ box = box.parentElement; if(!box) break;
+    ctl = [...box.querySelectorAll('button, [role="button"], [role="combobox"], [aria-haspopup], [tabindex="0"], input:not([type=hidden]), select')].find(x => visible(x) && after(lbl, x)); }
+  if(!ctl) return null;
+  // кнопки-варіанти поруч (Вживане / Нове)
+  const btn = bestOption([...box.querySelectorAll('button, [role="button"], [role="radio"], label')].filter(x => visible(x) && after(lbl, x) && norm(x.textContent).length < 40), value);
+  if(btn && norm(btn.textContent) === norm(value)){ press(btn); return true; }
+  if(ctl.tagName === "SELECT"){ const o = bestOption([...ctl.options], value); if(!o) return "fail"; ctl.value = o.value; ctl.dispatchEvent(new Event("change", {bubbles: true})); return true; }
+  if(!force && !/^(обрати|выбрать|оберіть|виберіть)?$/.test(norm(ctl.textContent || ctl.value))) return true; // уже вибрано людиною
+  // випадаючий список: відкриваємо і шукаємо нові пункти, що з'явились
+  const before = new Set(leaves());
+  press(ctl); await sleep(500);
+  let opts = leaves().filter(e => !before.has(e)), o = bestOption(opts, value);
+  const search = document.activeElement?.tagName === "INPUT" && document.activeElement !== ctl ? document.activeElement : null;
+  if(!o && search){ setValue(search, value); await sleep(700); opts = leaves().filter(e => !before.has(e) && e !== search); o = bestOption(opts, value); }
+  if(o){ press(o.closest('[role="option"], li, button, label') || o); await sleep(250); return true; }
+  document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); press(document.body);
+  return "fail";
+}
+
+let data = null, done = {}, force = false, busy = false, panel, timer, stopAt = 0;
 async function fill(){
   if(!data || !isPostingPage()) return render();
+  if(busy) return; busy = true;
+  try { await fillAll(); } finally { busy = false; }
+  render();
+}
+async function fillAll(){
   for(const [k, f] of Object.entries(FIELDS)){
     if(done[k] || data[k] == null || data[k] === "") continue;
     const el = findField(f); if(!el) continue;
@@ -44,7 +88,10 @@ async function fill(){
     const inp = [...document.querySelectorAll('input[type="file"]')].find(i => !i.disabled && (!i.accept || /image|jpe?g|png/i.test(i.accept)));
     if(inp){ done.photos = true; try { await setPhotos(inp, data.photos); } catch { done.photos = "fail"; } }
   }
-  render();
+  for(const [label, value] of Object.entries(data.params || {})){
+    if(!value || done["p:" + label]) continue; // «fail» не повторюємо, інакше список відкривався б по колу
+    const r = await setParam(label, value); if(r) done["p:" + label] = r;
+  }
 }
 function render(){
   if(!data){ panel?.remove(); panel = null; return; }
@@ -57,8 +104,8 @@ function render(){
     .r{display:flex;gap:6px;flex-wrap:wrap}button{all:unset;cursor:pointer;padding:8px 12px;border-radius:99px;background:#ff9ccf;color:#0b0b0b;font-weight:700;font-size:12px}button.g{background:#222;color:#fff}
     small{display:block;color:#888;margin-top:8px}</style>
     <div class="p"><b>R2MAN → OLX</b><h4>${(data.title || "").replace(/[<&]/g, c => c === "<" ? "&lt;" : "&amp;")}</h4>
-    ${isPostingPage() ? `<ul>${row(done.title, "Заголовок")}${row(done.description, "Опис")}${row(done.price, "Ціна")}${data.photos?.length ? row(done.photos, `Фото: ${data.photos.length}`) : ""}</ul>
-      <small>Категорію, стан і розмір обери сам — у кожної категорії OLX вони різні.</small>`
+    ${isPostingPage() ? `<ul>${row(done.title, "Заголовок")}${row(done.description, "Опис")}${row(done.price, "Ціна")}${data.photos?.length ? row(done.photos, `Фото: ${data.photos.length}`) : ""}${Object.entries(data.params || {}).filter(([, v]) => v).map(([k, v]) => row(done["p:" + k], `${k}: ${String(v).replace(/[<&]/g, "")}`)).join("")}</ul>
+      <small>Спершу обери категорію — пункти «Про товар» заповняться, щойно з'являться. ✕ — такого варіанту немає на OLX, обери вручну.</small>`
       : `<ul><li>Натисни «Подати оголошення» — форма заповниться сама.</li></ul>`}
     <div class="r" style="margin-top:10px"><button id="again">Заповнити ще раз</button><button class="g" id="cp">Копіювати опис</button><button class="g" id="x">Готово</button></div></div>`;
   const $ = s => panel.shadowRoot.getElementById(s);

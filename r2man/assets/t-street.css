@@ -542,3 +542,21 @@ html{scrollbar-color:var(--ink) var(--bg)}
 .pw-rules li.ok{color:#1f9d55;font-weight:700}
 .pw-rules li.ok::before{background:currentColor;box-shadow:inset 0 0 0 2px var(--paper,#fff)}
 [data-theme=dark] .pw-rules li.ok{color:#5fd38d}
+/* вікно товару: без смуги прокрутки, ліва колонка заповнена характеристиками і схожими */
+.pm-box{scrollbar-width:none}
+.pm-box::-webkit-scrollbar{display:none}
+.pm-gallery{grid-column:1;grid-row:1;position:static!important}
+.pm-info{grid-column:2;grid-row:1/span 2}
+.pm-extra{grid-column:1;grid-row:2;align-self:start;padding:4px 16px 24px;display:grid;gap:14px}
+.pm-specs{background:var(--paper);border:2px solid var(--ink);border-radius:22px;padding:16px 18px}
+.pm-specs h3{font:700 20px/1 var(--font-display);text-transform:uppercase;margin-bottom:12px}
+.pm-specs dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
+.pm-specs dl div{background:var(--bg);border-radius:14px;padding:10px 12px;min-width:0}
+.pm-specs dt{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.pm-specs dd{margin:3px 0 0;font-weight:700;font-size:14px;overflow-wrap:anywhere}
+.pm-extra .rel-title{margin-top:6px}
+@media(max-width:800px){
+  .pm-gallery,.pm-info,.pm-extra{grid-column:1;grid-row:auto}
+  .pm-extra{padding:0 18px 30px}
+  .pm-specs dl{grid-template-columns:1fr 1fr}
+}

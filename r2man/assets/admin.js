@@ -6,6 +6,7 @@ const money = n => (+n||0).toLocaleString("uk-UA") + " ₴";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const SIZES = ALL_SIZES, TONES = ["pink","dark","light"];
 const ORDER_ST = ["Нове","Підтверджено","Відправлено","Виконано","Скасовано"];
+const COND = ["Нове","Вживане"], SEASONS = ["Демісезон","Зима","Літо","Всесезон"]; // як на OLX
 const sku = id => "R2-" + String(id).padStart(4,"0");
 
 function toast(msg, undo){
@@ -45,7 +46,9 @@ function clean(p){
     icon: ICONS[p.icon] ? p.icon : "tee", tone: TONES.includes(p.tone) ? p.tone : "light",
     stock: num(p.stock), sizes: (Array.isArray(p.sizes) ? p.sizes : []).filter(s => SIZES.includes(s)),
     color: str(p.color), material: str(p.material), desc: str(p.desc),
+    cond: COND.includes(p.cond) ? p.cond : "Нове",
   };
+  if(SEASONS.includes(p.season)) out.season = p.season;
   if(num(p.old) > out.price) out.old = num(p.old);
   for(const k of ["isNew","top","hidden"]) if(p[k]) out[k] = true;
   if(p.olx) out.olx = /^https:\/\/([\w-]+\.)*olx\.ua\//.test(p.olx) ? String(p.olx).slice(0, 500) : true; // посилання на оголошення або просто «на OLX»
@@ -163,6 +166,8 @@ const BRANDS_BASE = ["Nike","Jordan","Adidas","Puma","New Balance","Reebok","Con
 const ICON_NAMES = {tee:"Футболка",hoodie:"Худі",sweat:"Світшот",jacket:"Куртка",pants:"Штани",shorts:"Шорти",sneaker:"Кросівки",beanie:"Шапка",bag:"Сумка"};
 const radios = (name, list, label = v => esc(v)) => list.map(v => `<label class="opt"><input type="radio" name="${name}" value="${esc(v)}"><span>${label(v)}</span></label>`).join("");
 $("#pickIcon").innerHTML = radios("icon", Object.keys(ICONS), k => svg(k) + `<em>${ICON_NAMES[k]||k}</em>`);
+$("#pickCond").innerHTML = radios("cond", COND);
+$("#pickSeason").innerHTML = radios("season", ["", ...SEASONS], v => v ? esc(v) : "Не вказано");
 $("#pickTone").innerHTML = radios("tone", TONES, t => `<i class="pic ${t}"></i><em>${{pink:"Рожевий",dark:"Чорний",light:"Світлий"}[t]}</em>`);
 $("#szpick").innerHTML = Object.entries(SIZE_GROUPS).map(([g, list]) => `
   <div class="szgroup"><div class="szhead"><b>${g}</b>${list.length>1?`<button type="button" data-szall="${g}">Усі</button><button type="button" data-sznone="${g}">Очистити</button>`:''}</div>
@@ -195,7 +200,7 @@ function openForm(p){
   for(const k of ["isNew","top","hidden"]) F.elements[k].checked = !!v[k];
   F.querySelectorAll("[name=sizes]").forEach(c => c.checked = v.sizes.includes(c.value));
   setRadio("brand", v.brand, "brandOther"); setRadio("cat", v.cat); setRadio("color", v.color, "colorOther");
-  setRadio("icon", v.icon); setRadio("tone", v.tone);
+  setRadio("icon", v.icon); setRadio("tone", v.tone); setRadio("cond", v.cond || "Нове"); setRadio("season", v.season || "");
   fphotos = [...(v.imgs||[])]; renderPhotos(); formInfo();
   $("#edit").showModal(); $(".dbody").scrollTop = 0;
 }
@@ -398,13 +403,12 @@ function renderClients(){
 
 // ---------- OLX (без сервера: готуємо текст, людина публікує сама) ----------
 let olxId = null;
-const olxText = p => [`${p.brand} ${p.name}`, "", "Стан: новий", `Розміри: ${p.sizes.join(", ")}`, p.color && `Колір: ${p.color}`, p.material && `Матеріал: ${p.material}`, "", p.desc, "",
-  `Ціна: ${p.price} грн`, "Відправка Новою поштою в день замовлення, оплата при отриманні — можна приміряти.", `Артикул: ${sku(p.id)}`].filter(x => x !== false && x !== undefined).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 function openOlx(id){
   const p = items.find(x => x.id===id), f = $("#olxForm"); olxId = id;
   $("#olxTitle").textContent = `OLX · ${sku(id)}`;
-  f.title.value = `${p.brand} ${p.name}${p.sizes[0]!=="ONE SIZE" ? " " + p.sizes.join("/") : ""}`.slice(0, 70);
-  f.desc.value = olxText(p); f.url.value = typeof p.olx==="string" ? p.olx : "";
+  f.title.value = `${p.brand} ${p.name}`.slice(0, 70);
+  f.desc.value = p.desc; f.url.value = typeof p.olx==="string" ? p.olx : "";
+  f.size.innerHTML = p.sizes.map(s => `<option>${esc(s)}</option>`).join("");
   $("#olxLen").textContent = `${f.title.value.length}/70`; $("#olxOff").hidden = !p.olx; $("#olxPhotos").hidden = !p.imgs?.length;
   const ext = document.documentElement.dataset.r2olx; // ставить розширення r2man/olx-extension
   $("#olxHint").innerHTML = ext ? "Натисни «Заповнити на OLX» — відкриється OLX і форма заповниться сама. Категорію й стан обереш там. Після публікації встав сюди посилання."
@@ -421,7 +425,9 @@ const OLX_ADD = "https://www.olx.ua/d/uk/adding/";
 $("#olxAuto").onclick = () => {
   if(!document.documentElement.dataset.r2olx) return toast("Спершу встанови розширення з папки olx-extension");
   const f = $("#olxForm"), p = items.find(x => x.id===olxId);
-  dispatchEvent(new CustomEvent("r2man-olx", {detail: JSON.stringify({title:f.title.value.trim(), description:f.desc.value.trim(), price:p.price, sku:sku(p.id), photos:p.imgs||[]})}));
+  // params: підпис поля на OLX → значення (порожні розширення пропустить)
+  const params = {"Стан": p.cond || "Нове", "Розмір": f.size.value === "ONE SIZE" ? "" : f.size.value, "Колір": p.color, "Матеріал": p.material, "Бренд": p.brand, "Сезон": p.season || ""};
+  dispatchEvent(new CustomEvent("r2man-olx", {detail: JSON.stringify({title:f.title.value.trim(), description:f.desc.value.trim(), price:p.price, sku:sku(p.id), photos:p.imgs||[], params})}));
   open(OLX_ADD, "_blank"); // відкриваємо одразу, поки браузер вважає це кліком (інакше заблокує вікно)
 };
 addEventListener("r2man-olx-ready", e => { const r = JSON.parse(e.detail); toast(r.photos < r.of ? `Передано на OLX, фото ${r.photos} з ${r.of} (решту додай вручну)` : "Передано на OLX — форма заповнюється"); });

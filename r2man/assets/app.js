@@ -42,6 +42,17 @@ let step = "cart";
 const seen = JSON.parse(localStorage.getItem("r2man_seen") || "[]");
 let cols = +localStorage.getItem("r2man_cols") || 3;
 function save(){ localStorage.setItem("r2man_cart", JSON.stringify(cart)); }
+// товари, які в адмінці видалили або приховали, прибираємо з кошика, обраного й переглянутих; ціну й назву беремо актуальні
+{
+  const byId = new Map(PRODUCTS.map(p => [p.id, p])), n = cart.length + favs.size;
+  cart = cart.filter(i => byId.get(i.id)?.sizes.includes(i.size)).map(i => ({...byId.get(i.id), size:i.size, qty:i.qty}));
+  for(const id of favs) if(!byId.has(id)) favs.delete(id);
+  for(let k = seen.length - 1; k >= 0; k--) if(!byId.has(seen[k])) seen.splice(k, 1);
+  save(); localStorage.setItem("r2man_favs", JSON.stringify([...favs])); localStorage.setItem("r2man_seen", JSON.stringify(seen));
+  if(cart.length + favs.size < n) addEventListener("load", () => toast("Деякі товари більше недоступні — ми прибрали їх з кошика й обраного"));
+}
+// товари змінили в адмінці в іншій вкладці — перезавантажуємо, щоб кошик і каталог були актуальні
+addEventListener("storage", e => { if(e.key==="r2man_products") location.reload(); });
 
 // ---------- фільтри ----------
 const checks = (key, list, field) => list.map(v => `<label class="check"><input type="checkbox" data-f="${key}" value="${esc(v)}">${esc(v)}<em>${PRODUCTS.filter(p=>p[field]===v).length}</em></label>`).join("");
@@ -239,13 +250,14 @@ function openProduct(id){
     <button class="btn ghost buynow" data-add="${p.id}" data-now="1">Купити зараз</button>
     <div class="pm-perks"><span>Відправка в день замовлення</span><span>Обмін 14 днів</span><span>Оплата при отриманні</span></div>
     <details open><summary>Опис</summary><p>${esc(p.desc)}</p></details>
-    <details><summary>Характеристики</summary><dl>
-      <dt>Бренд</dt><dd>${esc(p.brand)}</dd><dt>Тип</dt><dd>${esc(p.cat)}</dd><dt>Колір</dt><dd>${esc(p.color)}</dd>
-      <dt>Склад</dt><dd>${esc(p.material)}</dd><dt>ID / артикул</dt><dd>${sku(p.id)}</dd></dl></details>
     ${p.sizes.some(s => SHOE_CHART.some(r => r[0]===s)) ? `<details><summary>Таблиця розмірів взуття</summary><table><tr><th>Розмір EU</th><th>Довжина стопи, см</th></tr>${SHOE_CHART.map(r=>`<tr${p.sizes.includes(r[0])?'':' class="na"'}>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></details>` : ""}
     ${!p.sizes.some(s => SIZE_CHART.some(r => r[0]===s)) ? "" : `<details><summary>Таблиця розмірів</summary><table><tr><th>Розмір</th><th>Груди, см</th><th>Талія, см</th><th>Зріст, см</th></tr>${SIZE_CHART.map(r=>`<tr${p.sizes.includes(r[0])?'':' class="na"'}>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></details>`}
     <details><summary>Доставка та оплата</summary><p>Новою Поштою по всій Україні, 1–2 дні. Оплата при отриманні або карткою. Обмін і повернення протягом 14 днів.</p></details>
-    ${related.length ? `<h3 class="rel-title">Схожі товари</h3><div class="related">${related.map(r => `<a class="mini" href="#product-${r.id}"><div class="pic ${r.tone}">${art(r)}</div><span class="brand">${esc(r.brand)}</span><b>${esc(r.name)}</b><span>${money(r.price)}</span></a>`).join("")}</div>` : ""}    <div class="pm-bar"><div><b>${money(p.price)}</b><small>${esc(p.name)}</small></div><button class="btn" data-add="${p.id}">У кошик</button></div>`;
+    <div class="pm-bar"><div><b>${money(p.price)}</b><small>${esc(p.name)}</small></div><button class="btn" data-add="${p.id}">У кошик</button></div>`;
+  // під фото: характеристики плитками + схожі товари (на телефоні — після кнопок покупки)
+  const specs = [["Бренд", p.brand], ["Тип", p.cat], ["Колір", p.color], ["Склад", p.material], ["Розміри", p.sizes.join(" · ")], ["ID", sku(p.id)]].filter(x => x[1]);
+  $("#pmExtra").innerHTML = `<div class="pm-specs"><h3>Характеристики</h3><dl>${specs.map(([k,v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></div>`
+    + (related.length ? `<h3 class="rel-title">Схожі товари</h3><div class="related">${related.map(r => `<a class="mini" href="#product-${r.id}"><div class="pic ${r.tone}">${art(r)}</div><span class="brand">${esc(r.brand)}</span><b>${esc(r.name)}</b><span>${money(r.price)}</span></a>`).join("")}</div>` : "");
   setSlide(0);
   $(".pm-box").scrollTop = 0;
   seen.splice(0, seen.length, id, ...seen.filter(x => x!==id).slice(0,7));
