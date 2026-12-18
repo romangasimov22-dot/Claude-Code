@@ -406,6 +406,9 @@ function openOlx(id){
   f.title.value = `${p.brand} ${p.name}${p.sizes[0]!=="ONE SIZE" ? " " + p.sizes.join("/") : ""}`.slice(0, 70);
   f.desc.value = olxText(p); f.url.value = typeof p.olx==="string" ? p.olx : "";
   $("#olxLen").textContent = `${f.title.value.length}/70`; $("#olxOff").hidden = !p.olx; $("#olxPhotos").hidden = !p.imgs?.length;
+  const ext = document.documentElement.dataset.r2olx; // ставить розширення r2man/olx-extension
+  $("#olxHint").innerHTML = ext ? "Натисни «Заповнити на OLX» — відкриється OLX і форма заповниться сама. Категорію й стан обереш там. Після публікації встав сюди посилання."
+    : "Щоб OLX заповнювався сам, встанови розширення з папки <code>r2man/olx-extension</code> (інструкція в «ЯК ВСТАНОВИТИ.txt»). Без нього: скопіюй текст і встав на OLX вручну.";
   $("#olxDlg").showModal();
 }
 $("#olxForm").title.addEventListener("input", e => $("#olxLen").textContent = `${e.target.value.length}/70`);
@@ -414,6 +417,14 @@ $("#olxForm").addEventListener("submit", e => {
   if(u && clean({olx:u}).olx === true) return toast("Посилання має бути з olx.ua");
   update(olxId, p => p.olx = u || true, "Позначено: на OLX"); $("#olxDlg").close();
 });
+const OLX_ADD = "https://www.olx.ua/d/uk/adding/";
+$("#olxAuto").onclick = () => {
+  if(!document.documentElement.dataset.r2olx) return toast("Спершу встанови розширення з папки olx-extension");
+  const f = $("#olxForm"), p = items.find(x => x.id===olxId);
+  dispatchEvent(new CustomEvent("r2man-olx", {detail: JSON.stringify({title:f.title.value.trim(), description:f.desc.value.trim(), price:p.price, sku:sku(p.id), photos:p.imgs||[]})}));
+  open(OLX_ADD, "_blank"); // відкриваємо одразу, поки браузер вважає це кліком (інакше заблокує вікно)
+};
+addEventListener("r2man-olx-ready", e => { const r = JSON.parse(e.detail); toast(r.photos < r.of ? `Передано на OLX, фото ${r.photos} з ${r.of} (решту додай вручну)` : "Передано на OLX — форма заповнюється"); });
 $("#olxOff").onclick = () => { update(olxId, p => delete p.olx, "Знято з OLX"); $("#olxDlg").close(); };
 $("#olxPhotos").onclick = () => { const p = items.find(x => x.id===olxId);
   p.imgs.forEach((u, i) => { const a = document.createElement("a"); a.href = u; a.download = `${sku(p.id)}-${i+1}.jpg`; a.target = "_blank"; a.click(); }); };

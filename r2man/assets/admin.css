@@ -366,3 +366,4 @@ button.osku:hover{background:var(--accent);color:#0b0b0b}
   .ctable tbody tr{grid-template-columns:1fr auto}
   .bar{flex-wrap:wrap}
 }
+.olx-auto{width:100%;justify-content:center;background:#23e5db;color:#002f34;border-color:#002f34}

@@ -149,7 +149,7 @@
 
 /* ===== плитки категорій ===== */
 .cat-tiles{padding-top:34px;padding-bottom:10px}
-.tiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(140px,1fr);gap:12px;overflow-x:auto;padding:0 8px 10px 0;scrollbar-width:thin}
+.tiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(140px,220px);gap:12px;overflow-x:auto;padding:0 8px 10px 0;scrollbar-width:thin}
 .tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:1/1.05;padding:14px;border:2px solid var(--ink);text-align:left;overflow:hidden;transition:transform .25s var(--ease),box-shadow .25s,background-color .3s}
 .tile svg.cloth{position:absolute;right:-8%;bottom:-6%;width:72%;transition:transform .5s var(--ease)}
 .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9}

@@ -228,11 +228,12 @@
   <form method="dialog" id="olxForm">
     <div class="dhead"><h2 id="olxTitle">OLX</h2><button type="button" class="x" data-close aria-label="Закрити">×</button></div>
     <div class="dbody">
-      <p class="hint">Без сервера сайт не може сам публікувати на OLX. Скопіюй готовий текст, відкрий OLX → «Подати оголошення», встав і додай фото. Потім встав сюди посилання на оголошення.</p>
+      <p class="hint" id="olxHint"></p>
       <label class="fl">Заголовок <small id="olxLen"></small><input name="title" maxlength="70"></label>
       <div class="io-btns"><button type="button" class="abtn ghost" data-olxcopy="title">Копіювати заголовок</button></div>
       <label class="fl">Опис<textarea name="desc" rows="10"></textarea></label>
-      <div class="io-btns"><button type="button" class="abtn ghost" data-olxcopy="desc">Копіювати опис</button><button type="button" class="abtn ghost" id="olxPhotos">Завантажити фото</button><a class="abtn ghost" href="https://www.olx.ua/" target="_blank" rel="noopener">Відкрити OLX ↗</a></div>
+      <div class="io-btns"><button type="button" class="abtn ghost" data-olxcopy="desc">Копіювати опис</button><button type="button" class="abtn ghost" id="olxPhotos">Завантажити фото</button></div>
+      <button type="button" class="abtn olx-auto" id="olxAuto">Заповнити на OLX автоматично ↗</button>
       <label class="fl">Посилання на оголошення OLX<input name="url" type="url" placeholder="https://www.olx.ua/d/uk/obyavlenie/…"></label>
     </div>
     <div class="dfoot"><button type="button" class="abtn ghost danger" id="olxOff">Зняти з OLX</button><span></span><button type="button" class="abtn ghost" data-close>Закрити</button><button type="submit" class="abtn">Позначити: на OLX</button></div>
