@@ -343,3 +343,26 @@ button.osku:hover{background:var(--accent);color:#0b0b0b}
 /* глобальне правило сайту header{position:sticky} чіпляло і заголовки адмінки */
 .ord header{position:static;z-index:auto;animation:none}
 @media(max-width:860px){.atop{position:static;animation:none}}
+/* CRM: джерела, нотатки, клієнти, OLX, ручні замовлення */
+.ord header .src{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:var(--accent);color:var(--ink)}
+.onote{display:block;width:calc(100% - 32px);margin:0 16px 12px;padding:10px 12px;border:1.5px dashed #cfcac2;border-radius:12px;background:transparent;font:500 14px var(--font-body);color:var(--ink);resize:vertical;min-height:40px}
+.onote:focus{outline:none;border-style:solid;border-color:var(--ink)}
+.tag.olx.on{background:#23e5db;color:#002f34;border-color:#002f34}
+.ctable .ava{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--accent);font:700 18px var(--font-display);flex:none}
+.ctable td a{color:inherit}
+.abtn.sm{padding:8px 14px;font-size:12px;white-space:nowrap}
+#olxForm,#ordForm{display:flex;flex-direction:column;max-height:calc(100vh - 44px)}
+#olxDlg .dbody,#ordDlg .dbody{padding:20px 22px;gap:14px}
+#olxDlg .io-btns,#ordDlg .io-btns{display:flex;flex-wrap:wrap;gap:8px}
+.fl select{font:500 15px var(--font-body);letter-spacing:0;text-transform:none;color:var(--ink);padding:12px 14px;border:2px solid var(--ink);background:var(--paper);border-radius:14px;width:100%}
+.oi-h{font:700 20px/1 var(--font-display);text-transform:uppercase}
+.oi{display:grid;grid-template-columns:1fr 110px 70px 40px;gap:8px;margin-bottom:8px}
+.oi select,.oi input{font:500 14px var(--font-body);padding:10px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);min-width:0}
+.oi .x{border:0;background:none;font-size:24px;cursor:pointer;color:var(--ink)}
+#oiTotal b{font:700 22px var(--font-display)}
+.bar #newOrd{white-space:nowrap}
+@media(max-width:700px){
+  .oi{grid-template-columns:1fr 1fr 40px}.oi .oi-p{grid-column:1/-1}
+  .ctable tbody tr{grid-template-columns:1fr auto}
+  .bar{flex-wrap:wrap}
+}

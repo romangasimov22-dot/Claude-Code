@@ -33,6 +33,7 @@
     <button class="on" data-view="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h8V3H3Zm10 8h8V11h-8ZM3 21h8v-6H3Zm10-18v6h8V3Z"/></svg>Огляд</button>
     <button data-view="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7 12 3 4 7v10l8 4 8-4Z"/><path d="m4 7 8 4 8-4M12 11v10"/></svg>Товари<b id="prodCount"></b></button>
     <button data-view="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l1 18H5Z"/><path d="M9 7a3 3 0 0 0 6 0"/></svg>Замовлення<b id="newOrders" class="hot" hidden></b></button>
+    <button data-view="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></svg>Клієнти</button>
     <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Налаштування</button>
   </nav>
   <div class="publish">
@@ -77,6 +78,9 @@
         <option value="low">Мало на складі (&lt; 5)</option>
         <option value="out">Немає в наявності</option>
         <option value="nophoto">Без фото</option>
+        <option value="olx">На OLX</option>
+        <option value="noolx">Ще не на OLX</option>
+        <option value="olxout">На OLX, але закінчились</option>
       </select>
     </div>
     <div class="bulk" id="bulk" hidden>
@@ -100,9 +104,17 @@
   <!-- замовлення -->
   <section id="vOrders" hidden>
     <div class="otabs" id="oTabs"></div>
-    <div class="bar"><input id="oq" type="search" placeholder="Пошук: номер, ім'я, телефон, місто…"></div>
-    <p class="hint">Тут показуються замовлення, оформлені в цьому браузері. Щоб отримувати замовлення від усіх покупців, сайту потрібен сервер або Telegram-бот.</p>
+    <div class="bar"><input id="oq" type="search" placeholder="Пошук: номер, ім'я, телефон, місто…"><select id="oSrc" aria-label="Джерело"><option value="">Усі джерела</option></select><button class="abtn" id="newOrd">+ Замовлення</button></div>
+    <p class="hint">Замовлення з сайту видно лише з цього браузера (без сервера). Замовлення з OLX, Instagram чи телефону додавай кнопкою «+ Замовлення» — склад зменшиться сам.</p>
     <div id="orders"></div>
+  </section>
+
+  <!-- клієнти -->
+  <section id="vClients" hidden>
+    <div class="bar"><input id="cq" type="search" placeholder="Пошук: ім'я, телефон, місто…"></div>
+    <div class="table-wrap"><table class="atable ctable">
+      <thead><tr><th>Клієнт</th><th>Місто</th><th>Замовлень</th><th>Сума</th><th>Останнє</th><th>Джерела</th><th></th></tr></thead>
+      <tbody id="crows"></tbody></table></div>
   </section>
 
   <!-- налаштування -->
@@ -209,6 +221,44 @@
       <button type="button" class="abtn ghost" id="fcancel">Скасувати</button>
       <button type="submit" class="abtn">Зберегти</button>
     </div>
+  </form>
+</dialog>
+<!-- OLX -->
+<dialog id="olxDlg">
+  <form method="dialog" id="olxForm">
+    <div class="dhead"><h2 id="olxTitle">OLX</h2><button type="button" class="x" data-close aria-label="Закрити">×</button></div>
+    <div class="dbody">
+      <p class="hint">Без сервера сайт не може сам публікувати на OLX. Скопіюй готовий текст, відкрий OLX → «Подати оголошення», встав і додай фото. Потім встав сюди посилання на оголошення.</p>
+      <label class="fl">Заголовок <small id="olxLen"></small><input name="title" maxlength="70"></label>
+      <div class="io-btns"><button type="button" class="abtn ghost" data-olxcopy="title">Копіювати заголовок</button></div>
+      <label class="fl">Опис<textarea name="desc" rows="10"></textarea></label>
+      <div class="io-btns"><button type="button" class="abtn ghost" data-olxcopy="desc">Копіювати опис</button><button type="button" class="abtn ghost" id="olxPhotos">Завантажити фото</button><a class="abtn ghost" href="https://www.olx.ua/" target="_blank" rel="noopener">Відкрити OLX ↗</a></div>
+      <label class="fl">Посилання на оголошення OLX<input name="url" type="url" placeholder="https://www.olx.ua/d/uk/obyavlenie/…"></label>
+    </div>
+    <div class="dfoot"><button type="button" class="abtn ghost danger" id="olxOff">Зняти з OLX</button><span></span><button type="button" class="abtn ghost" data-close>Закрити</button><button type="submit" class="abtn">Позначити: на OLX</button></div>
+  </form>
+</dialog>
+
+<!-- ручне замовлення -->
+<dialog id="ordDlg">
+  <form method="dialog" id="ordForm" novalidate>
+    <div class="dhead"><h2>Нове замовлення</h2><button type="button" class="x" data-close aria-label="Закрити">×</button></div>
+    <div class="dbody">
+      <div class="cols2">
+        <label class="fl">Джерело<select name="source"><option>OLX</option><option>Instagram</option><option>TikTok</option><option>Телефон</option><option>Сайт</option><option>Інше</option></select></label>
+        <label class="fl">Оплата<select name="pay"><option>Накладений платіж</option><option>Карткою онлайн</option><option>Готівка</option></select></label>
+        <label class="fl">Ім'я та прізвище<input name="name" required></label>
+        <label class="fl">Телефон<input name="phone" type="tel" required placeholder="+380XXXXXXXXX"></label>
+        <label class="fl">Місто<input name="city"></label>
+        <label class="fl">Відділення НП<input name="branch"></label>
+      </div>
+      <h3 class="oi-h">Товари</h3>
+      <div id="oiRows"></div>
+      <button type="button" class="abtn ghost" id="oiAdd">+ Ще товар</button>
+      <label class="fl">Коментар<textarea name="comment" rows="2"></textarea></label>
+      <small class="err" id="oerr"></small>
+    </div>
+    <div class="dfoot"><span id="oiTotal"></span><span></span><button type="button" class="abtn ghost" data-close>Скасувати</button><button type="submit" class="abtn">Створити</button></div>
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>

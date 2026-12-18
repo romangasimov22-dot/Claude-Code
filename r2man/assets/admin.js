@@ -48,6 +48,7 @@ function clean(p){
   };
   if(num(p.old) > out.price) out.old = num(p.old);
   for(const k of ["isNew","top","hidden"]) if(p[k]) out[k] = true;
+  if(p.olx) out.olx = /^https:\/\/([\w-]+\.)*olx\.ua\//.test(p.olx) ? String(p.olx).slice(0, 500) : true; // посилання на оголошення або просто «на OLX»
   const imgs = (Array.isArray(p.imgs) ? p.imgs : p.img ? [p.img] : []).map(String)
     .filter(u => /^(data:image\/(png|jpe?g|webp|gif);base64,|https?:\/\/|img\/|\.?\/?[\w-]+\/)[^"'<>\s]*$/i.test(u));
   if(imgs.length) out.imgs = imgs;
@@ -62,7 +63,7 @@ const nextId = () => Math.max(0, ...items.map(p => p.id)) + 1;
 
 console.assert(clean({price:"100", old:"50", sizes:["M","<b>"], imgs:['x" onerror=1']}).old === undefined
   && clean({sizes:["M","<b>"]}).sizes.join() === "M"
-  && !clean({imgs:['x" onerror=1']}).imgs, "clean() пропустив небезпечні дані");
+  && !clean({imgs:['x" onerror=1']}).imgs && clean({olx:"javascript:alert(1)"}).olx === true, "clean() пропустив небезпечні дані");
 
 // ---------- статистика ----------
 function renderStats(){
@@ -87,6 +88,7 @@ function renderOverview(){
     [items.filter(p => !p.stock).length, "товарів закінчились", "products:out"],
     [items.filter(p => p.stock && p.stock < 5).length, "товарів майже закінчились", "products:low"],
     [items.filter(p => p.hidden).length, "прихованих товарів", "products:hidden"],
+    [items.filter(p => p.olx && !p.stock).length, "товарів закінчились, а оголошення на OLX ще висить", "products:olxout"],
   ].filter(a => a[0]);
   $("#attention").innerHTML = att.length ? att.map(([n,t,go]) => `<button class="att" data-go="${go}"><b>${n}</b><span>${t}</span><i>→</i></button>`).join("") : `<p class="ok-msg">Усе в порядку</p>`;
   const days = [...Array(14)].map((_,i) => { const d = new Date(); d.setDate(d.getDate()-13+i); return d; });
@@ -110,7 +112,8 @@ function filtered(){
   const list = items.filter(p => (!q || `${p.brand} ${p.name} ${p.cat} ${sku(p.id)}`.toLowerCase().includes(q))
     && (!cat || p.cat===cat)
     && (st==="all" || (st==="live" && !p.hidden) || (st==="hidden" && p.hidden) || (st==="top" && p.top) || (st==="sale" && p.old)
-        || (st==="low" && p.stock < 5) || (st==="out" && !p.stock) || (st==="nophoto" && !p.imgs?.length)));
+        || (st==="low" && p.stock < 5) || (st==="out" && !p.stock) || (st==="nophoto" && !p.imgs?.length)
+        || (st==="olx" && p.olx) || (st==="noolx" && !p.olx) || (st==="olxout" && p.olx && !p.stock)));
   const k = psort.key;
   return k ? list.sort((a,b) => (k==="name" ? a.name.localeCompare(b.name) : a[k]-b[k]) * psort.dir) : list;
 }
@@ -129,6 +132,7 @@ function renderRows(){
       <td><div class="tags">
         <button class="tag ${p.hidden?'':'on'}" data-tog="${p.id}:hidden" title="Показати / приховати">${p.hidden?'Приховано':'На сайті'}</button>
         <button class="tag top ${p.top?'on':''}" data-tog="${p.id}:top" title="Підняти в топ">${p.top?'★ TOP':'☆ У топ'}</button>
+        <button class="tag olx ${p.olx?'on':''}" data-olx="${p.id}" title="Оголошення OLX">OLX${p.olx && !p.stock ? ' !' : ''}</button>
         ${p.isNew?'<span class="tag">NEW</span>':''}</div></td>
       <td><div class="order"><button data-mv="${p.id}:first" title="На самий верх" ${i?'':'disabled'}>⤒</button><button data-mv="${p.id}:-1" title="Вище" ${i?'':'disabled'}>↑</button><button data-mv="${p.id}:1" title="Нижче" ${i<items.length-1?'':'disabled'}>↓</button></div></td>
       <td><div class="rowact"><button data-ed="${p.id}">Змінити</button><button data-dup="${p.id}">Копія</button><a href="index.html#product-${p.id}" target="_blank" title="Подивитись на сайті">↗</a><button class="danger" data-del="${p.id}" aria-label="Видалити">✕</button></div></td>
@@ -261,22 +265,27 @@ $("#photoUrlAdd").onclick = () => {
 
 // ---------- замовлення ----------
 let ost = "";
-const orderText = o => { const c = o.customer||{}; return `Замовлення ${o.id}\n${c.name}, ${c.phone}\n${c.city}, НП ${c.branch}\n${c.pay}\n` + (o.items||[]).map(i => `- ${i.id ? sku(i.id)+" " : ""}${i.brand} ${i.name}, ${i.size} × ${i.qty} — ${money(i.price*i.qty)}`).join("\n") + `\nРазом: ${money(o.total)}` + (c.comment ? `\nКоментар: ${c.comment}` : ""); };
+const src = o => o.source || "Сайт";
+const phoneKey = ph => String(ph||"").replace(/\D/g, "").slice(-9);
+const orderText = o => { const c = o.customer||{}; return `Замовлення ${o.id}\n${c.name}, ${c.phone}\n${c.city}, НП ${c.branch}\n${c.pay}\n` + (o.items||[]).map(i => `- ${i.id ? sku(i.id)+" " : ""}${i.brand} ${i.name}, ${i.size} × ${i.qty} — ${money(i.price*i.qty)}`).join("\n") + `\nРазом: ${money(o.total)}` + (c.comment ? `\nКоментар: ${c.comment}` : "") + (o.note ? `\nНотатка: ${o.note}` : ""); };
 function renderOrders(){
   const q = $("#oq").value.trim().toLowerCase(), st = ost;
   const cnt = s => orders.filter(o => (o.status||"Нове")===s).length;
   $("#oTabs").innerHTML = [["", "Усі", orders.length], ...ORDER_ST.map(s => [s, s, cnt(s)])].map(([v,t,n]) => `<button class="${v===ost?'on':''}" data-ofilter="${v}">${t}<b>${n}</b></button>`).join("");
+  const srcs = [...new Set(orders.map(src))], cs = $("#oSrc").value;
+  $("#oSrc").innerHTML = `<option value="">Усі джерела</option>` + srcs.map(x => `<option ${x===cs?'selected':''}>${esc(x)}</option>`).join("");
   const list = orders.map((o,k) => ({o,k})).reverse().filter(({o}) =>
-    (!st || (o.status||"Нове")===st) && (!q || `${o.id} ${o.customer?.name} ${o.customer?.phone} ${o.customer?.city} ${(o.items||[]).map(i => i.id ? sku(i.id) : "").join(" ")}`.toLowerCase().includes(q)));
+    (!st || (o.status||"Нове")===st) && (!cs || src(o)===cs) && (!q || `${o.id} ${o.customer?.name} ${o.customer?.phone} ${o.customer?.city} ${(o.items||[]).map(i => i.id ? sku(i.id) : "").join(" ")} ${o.note||""} ${src(o)}`.toLowerCase().includes(q)));
   $("#orders").innerHTML = list.length ? list.map(({o,k}) => {
     const c = o.customer || {}, s = o.status || "Нове";
     return `<article class="ord st-${ORDER_ST.indexOf(s)}">
-      <header><b>№ ${esc(o.id)}</b><span>${new Date(o.date).toLocaleString("uk-UA")}</span>
+      <header><b>№ ${esc(o.id)}</b><em class="src">${esc(src(o))}</em><span>${new Date(o.date).toLocaleString("uk-UA")}</span>
         <select data-ost="${k}" aria-label="Статус">${ORDER_ST.map(x => `<option ${x===s?'selected':''}>${x}</option>`).join("")}</select></header>
       <div class="ord-body">
-        <div><b>${esc(c.name)}</b><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a><span>${esc(c.city)}, НП ${esc(c.branch)}</span><span>${esc(c.pay)}</span>${c.comment?`<em>«${esc(c.comment)}»</em>`:''}</div>
+        <div><b>${esc(c.name)}</b><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a><span>${esc(c.city)}${c.branch ? `, НП ${esc(c.branch)}` : ""}</span><span>${esc(c.pay)}</span>${c.comment?`<em>«${esc(c.comment)}»</em>`:''}</div>
         <ul>${(o.items||[]).map(i => `<li>${!i.id ? "" : items.some(p => p.id==i.id) ? `<button class="osku" data-ed="${i.id}" title="Відкрити товар">${sku(i.id)}</button>` : `<span class="osku gone" title="Товар видалено">${sku(i.id)}</span>`}<span class="oname">${esc(i.brand)} ${esc(i.name)} · ${esc(i.size)} × ${i.qty}</span><b>${money(i.price*i.qty)}</b></li>`).join("")}</ul>
       </div>
+      <textarea class="onote" data-onote="${k}" rows="1" placeholder="Нотатка менеджера: домовились, передзвонити, ТТН…">${esc(o.note||"")}</textarea>
       <footer><span>Разом: <b>${money(o.total)}</b></span><div class="ord-act"><button data-oprint="${k}">Друк</button><button data-ocopy="${k}">Скопіювати</button><button class="danger" data-odel="${k}">Видалити</button></div></footer>
     </article>`;}).join("") : `<p class="empty-row">Замовлень немає</p>`;
   renderStats();
@@ -346,6 +355,13 @@ document.addEventListener("click", e => {
   else if(d.phl){ fphotos.unshift(...fphotos.splice(+d.phl,1)); renderPhotos(); }
   else if(d.odel){ if(confirm("Видалити замовлення?")){ orders.splice(+d.odel,1); saveOrders(); renderOrders(); } }
   else if(t.id==="addNew") openForm(null);
+  else if(d.olx) openOlx(+d.olx);
+  else if(d.olxcopy){ const v = $("#olxForm").elements[d.olxcopy].value; navigator.clipboard?.writeText(v).then(() => toast("Скопійовано"), () => prompt("Скопіюй:", v)); }
+  else if(d.close !== undefined) t.closest("dialog").close();
+  else if(d.client){ $("#oq").value = d.client; ost = ""; $("#oSrc").value = ""; show("orders"); }
+  else if(d.oix){ t.closest(".oi").remove(); oiTotal(); }
+  else if(t.id==="newOrd") openOrd();
+  else if(t.id==="oiAdd") addOi();
 });
 document.addEventListener("change", e => {
   const t = e.target, d = t.dataset;
@@ -353,20 +369,93 @@ document.addEventListener("change", e => {
   else if(t.id==="checkAll"){ filtered().forEach(p => t.checked ? sel.add(p.id) : sel.delete(p.id)); renderRows(); }
   else if(t.id==="aStatus") renderRows();
   else if(t.id==="aCat") renderRows();
+  else if(d.onote !== undefined){ orders[+d.onote].note = t.value.trim().slice(0, 1000); saveOrders(); toast("Нотатку збережено"); }
+  else if(t.id==="oSrc") renderOrders();
   else if(d.ost){ orders[+d.ost].status = t.value; saveOrders(); renderOrders(); toast(`Статус: ${t.value}`); }
 });
 $("#aq").addEventListener("input", renderRows);
 $("#oq").addEventListener("input", renderOrders);
+$("#cq").addEventListener("input", renderClients);
 // якщо в іншій вкладці оформили замовлення — оновлюємо
 addEventListener("storage", e => { if(e.key==="r2man_orders"){ orders = JSON.parse(e.newValue||"[]"); renderOrders(); } });
 
+// ---------- клієнти (збираються із замовлень за номером телефону) ----------
+function renderClients(){
+  const map = {};
+  orders.forEach(o => { const c = o.customer||{}, k = phoneKey(c.phone) || c.name; if(!k) return;
+    const x = map[k] ||= {name:c.name, phone:c.phone, city:c.city, n:0, sum:0, last:o.date, srcs:new Set()};
+    x.n++; if(o.status!=="Скасовано") x.sum += o.total||0; x.srcs.add(src(o));
+    if(o.date >= x.last){ x.last = o.date; x.name = c.name || x.name; x.city = c.city || x.city; } });
+  const q = $("#cq").value.trim().toLowerCase();
+  const list = Object.values(map).filter(x => !q || `${x.name} ${x.phone} ${x.city}`.toLowerCase().includes(q)).sort((a,b) => b.sum - a.sum);
+  $("#crows").innerHTML = list.length ? list.map(x => `<tr>
+    <td><div class="prod"><span class="ava">${esc((x.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(x.name)}</b><small><a href="tel:${esc(x.phone)}">${esc(x.phone)}</a></small></div></div></td>
+    <td>${esc(x.city||"—")}</td><td><b>${x.n}</b>${x.n>1?' <span class="tag on">постійний</span>':''}</td><td><b>${money(x.sum)}</b></td>
+    <td>${new Date(x.last).toLocaleDateString("uk-UA")}</td><td><div class="tags">${[...x.srcs].map(s => `<span class="tag">${esc(s)}</span>`).join("")}</div></td>
+    <td><button class="abtn ghost sm" data-client="${esc(phoneKey(x.phone) || x.name)}">Замовлення →</button></td></tr>`).join("")
+    : `<tr><td colspan="7" class="empty-row">Клієнтів ще немає — вони з'являться із замовлень</td></tr>`;
+}
+
+// ---------- OLX (без сервера: готуємо текст, людина публікує сама) ----------
+let olxId = null;
+const olxText = p => [`${p.brand} ${p.name}`, "", "Стан: новий", `Розміри: ${p.sizes.join(", ")}`, p.color && `Колір: ${p.color}`, p.material && `Матеріал: ${p.material}`, "", p.desc, "",
+  `Ціна: ${p.price} грн`, "Відправка Новою поштою в день замовлення, оплата при отриманні — можна приміряти.", `Артикул: ${sku(p.id)}`].filter(x => x !== false && x !== undefined).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+function openOlx(id){
+  const p = items.find(x => x.id===id), f = $("#olxForm"); olxId = id;
+  $("#olxTitle").textContent = `OLX · ${sku(id)}`;
+  f.title.value = `${p.brand} ${p.name}${p.sizes[0]!=="ONE SIZE" ? " " + p.sizes.join("/") : ""}`.slice(0, 70);
+  f.desc.value = olxText(p); f.url.value = typeof p.olx==="string" ? p.olx : "";
+  $("#olxLen").textContent = `${f.title.value.length}/70`; $("#olxOff").hidden = !p.olx; $("#olxPhotos").hidden = !p.imgs?.length;
+  $("#olxDlg").showModal();
+}
+$("#olxForm").title.addEventListener("input", e => $("#olxLen").textContent = `${e.target.value.length}/70`);
+$("#olxForm").addEventListener("submit", e => {
+  e.preventDefault(); const u = $("#olxForm").url.value.trim();
+  if(u && clean({olx:u}).olx === true) return toast("Посилання має бути з olx.ua");
+  update(olxId, p => p.olx = u || true, "Позначено: на OLX"); $("#olxDlg").close();
+});
+$("#olxOff").onclick = () => { update(olxId, p => delete p.olx, "Знято з OLX"); $("#olxDlg").close(); };
+$("#olxPhotos").onclick = () => { const p = items.find(x => x.id===olxId);
+  p.imgs.forEach((u, i) => { const a = document.createElement("a"); a.href = u; a.download = `${sku(p.id)}-${i+1}.jpg`; a.target = "_blank"; a.click(); }); };
+
+// ---------- ручне замовлення (OLX, Instagram, телефон) ----------
+const OF = $("#ordForm");
+function addOi(){
+  const inStock = items.filter(p => p.stock > 0);
+  if(!inStock.length) return toast("Немає товарів у наявності");
+  $("#oiRows").insertAdjacentHTML("beforeend", `<div class="oi"><select class="oi-p">${inStock.map(p => `<option value="${p.id}">${sku(p.id)} · ${esc(p.brand)} ${esc(p.name)} — ${money(p.price)} (${p.stock} шт)</option>`).join("")}</select><select class="oi-s"></select><input class="oi-q" type="number" min="1" value="1" aria-label="Кількість"><button type="button" class="x" data-oix aria-label="Прибрати">×</button></div>`);
+  oiSizes($("#oiRows").lastElementChild); oiTotal();
+}
+function oiSizes(row){ const p = items.find(x => x.id==row.querySelector(".oi-p").value); row.querySelector(".oi-s").innerHTML = p.sizes.map(s => `<option>${esc(s)}</option>`).join(""); }
+// однакові товар+розмір зливаються в один рядок
+const oiList = () => Object.values($$("#oiRows .oi").reduce((acc, r) => { const p = items.find(x => x.id==r.querySelector(".oi-p").value), size = r.querySelector(".oi-s").value, qty = Math.max(1, Math.round(+r.querySelector(".oi-q").value||1)), k = p.id + "|" + size;
+  acc[k] ? acc[k].qty += qty : acc[k] = {id:p.id, brand:p.brand, name:p.name, price:p.price, size, qty}; return acc; }, {}));
+function oiTotal(){ $("#oiTotal").innerHTML = `Разом: <b>${money(oiList().reduce((s,i) => s + i.price*i.qty, 0))}</b>`; }
+function openOrd(){ OF.reset(); $("#oiRows").innerHTML = ""; $("#oerr").textContent = ""; addOi(); $("#ordDlg").showModal(); }
+$("#oiRows").addEventListener("change", e => { if(e.target.matches(".oi-p")) oiSizes(e.target.closest(".oi")); oiTotal(); });
+$("#oiRows").addEventListener("input", oiTotal);
+OF.addEventListener("submit", e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(OF)), list = oiList(), ph = d.phone.replace(/[\s()-]/g, "");
+  const need = {}; list.forEach(i => need[i.id] = (need[i.id]||0) + i.qty);
+  const short = items.find(p => need[p.id] > p.stock);
+  const err = d.name.trim().length < 2 ? "Вкажи ім'я" : !/^\+?3?8?0\d{9}$/.test(ph) ? "Телефон у форматі +380XXXXXXXXX"
+    : !list.length ? "Додай хоча б один товар" : short ? `${short.name}: на складі лише ${short.stock} шт` : "";
+  if(err){ $("#oerr").textContent = err; bump($("#oerr")); return; }
+  const {source, ...customer} = d;
+  orders.push({id:"R" + Date.now().toString().slice(-6), date:new Date().toISOString(), source, status:"Підтверджено",
+    customer:{...customer, phone:"+380" + ph.slice(-9)}, items:list, total:list.reduce((s,i) => s + i.price*i.qty, 0)});
+  items.forEach(p => { if(need[p.id]) p.stock -= need[p.id]; });
+  if(saveOrders() && saveItems()){ $("#ordDlg").close(); ost = ""; renderOrders(); toast(`Замовлення з ${source} додано, склад оновлено`); }
+});
+
 // ---------- розділи ----------
-const VIEWS = {overview:"Огляд", products:"Товари", orders:"Замовлення", settings:"Налаштування"};
+const VIEWS = {overview:"Огляд", products:"Товари", orders:"Замовлення", clients:"Клієнти", settings:"Налаштування"};
 function show(v){
   $$(".anav button").forEach(b => b.classList.toggle("on", b.dataset.view===v));
   for(const k in VIEWS) $("#v"+k[0].toUpperCase()+k.slice(1)).hidden = k!==v;
   $("#vTitle").textContent = VIEWS[v];
-  ({overview:renderStats, products:renderRows, orders:renderOrders, settings:fillSettings})[v]();
+  ({overview:renderStats, products:renderRows, orders:renderOrders, clients:renderClients, settings:fillSettings})[v]();
   scrollTo(0,0);
 }
 
