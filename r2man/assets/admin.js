@@ -265,6 +265,7 @@ function openForm(p){
   setRadio("brand", v.brand, "brandOther"); setRadio("cat", v.cat); pickSubs(v.sub); setRadio("color", v.color, "colorOther");
   setRadio("icon", v.icon); setRadio("tone", v.tone); setRadio("cond", v.cond || "Нове"); setRadio("season", v.season || ""); fillSupPick(v.supplier);
   fphotos = [...(v.imgs||[])]; renderPhotos(); formInfo();
+  F._snap = JSON.stringify(readForm()); // щоб попередити, якщо закривають із незбереженими змінами
   $("#edit").showModal(); $(".dbody").scrollTop = 0;
 }
 function readForm(){
@@ -305,7 +306,9 @@ F.addEventListener("click", e => {
   if(g){ F.querySelectorAll(".szgroup").forEach(box => { if(box.querySelector("b").textContent===g) box.querySelectorAll("input").forEach(c => c.checked = !!t.dataset.szall); }); formInfo(); }
   if(t.dataset.step){ const s = F.elements.stock; s.value = Math.max(0, (+s.value||0) + +t.dataset.step); }
 });
-$("#fclose").onclick = $("#fcancel").onclick = () => $("#edit").close();
+const formDirty = () => F._snap !== JSON.stringify(readForm());
+$("#fclose").onclick = $("#fcancel").onclick = () => { if(!formDirty() || confirm("Закрити без збереження змін?")) $("#edit").close(); };
+$("#edit").addEventListener("cancel", e => { if(formDirty() && !confirm("Закрити без збереження змін?")) e.preventDefault(); });
 $("#fdel").onclick = () => { if(remove([editing])) $("#edit").close(); };
 
 // фото: стискаємо до 900px, щоб влізло в пам'ять браузера

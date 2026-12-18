@@ -21,15 +21,15 @@
 .anav button{display:flex;align-items:center;gap:12px;padding:12px 12px;color:var(--ln);font:700 15px/1 var(--font-display);text-transform:uppercase;letter-spacing:.05em;border:2px solid transparent;text-align:left;transition:background .2s,color .2s}
 .anav button svg{width:19px;height:19px;flex-shrink:0}
 .anav button:hover{color:var(--inv);background:#ffffff14}
-.anav button.on{background:var(--accent);color:var(--ink)}
+.anav button.on{background:var(--accent);color:var(--on-accent)}
 .anav b{margin-left:auto;font:700 11px/1 var(--font-body);padding:4px 7px;background:#ffffff1f;color:inherit}
 .anav b:empty{display:none}
-.anav b.hot{background:var(--accent);color:var(--ink)}
+.anav b.hot{background:var(--accent);color:var(--on-accent)}
 .anav button.on b{background:var(--ink);color:var(--inv)}
 .publish{border:1.5px dashed #ffffff40;padding:14px;display:grid;gap:8px;font-size:13px;color:var(--ln)}
 .publish b{color:var(--inv);font:700 14px var(--font-display);text-transform:uppercase;letter-spacing:.06em}
 .publish code{color:var(--accent)}
-.publish .abtn{background:var(--accent);color:var(--ink);border-color:var(--accent)}
+.publish .abtn{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .aside-foot{margin-top:auto;display:flex;justify-content:space-between;font-size:13px;font-weight:700}
 .aside-foot a,.aside-foot button{color:var(--ln)}
 .aside-foot a:hover,.aside-foot button:hover{color:var(--inv)}
@@ -59,7 +59,7 @@
 .toplist{list-style:none;counter-reset:t;display:grid;gap:2px}
 .toplist li{counter-increment:t;display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1.5px dashed var(--ln);font-size:14px}
 .toplist li::before{content:counter(t);font:700 15px/1 var(--font-display);width:26px;height:26px;display:grid;place-items:center;background:var(--ink);color:var(--inv);flex-shrink:0}
-.toplist li:first-child::before{background:var(--accent);color:var(--ink)}
+.toplist li:first-child::before{background:var(--accent);color:var(--on-accent)}
 .toplist span{flex:1}
 .mini-ord{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1.5px dashed var(--ln);font-size:14px}
 .mini-ord span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -84,7 +84,7 @@
 .otabs button b{font-size:11px;padding:3px 6px;background:var(--bg)}
 .otabs button:hover{background:#f8dde8}
 .otabs button.on{background:var(--ink);color:var(--inv)}
-.otabs button.on b{background:var(--accent);color:var(--ink)}
+.otabs button.on b{background:var(--accent);color:var(--on-accent)}
 .ord-act{display:flex;gap:16px}
 
 /* налаштування */
@@ -117,7 +117,7 @@
 .bulk{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--ink);color:var(--inv);padding:8px 10px;margin-bottom:12px}
 .bulk span{font-weight:700;margin-right:8px}
 .bulk button{padding:7px 12px;border:1.5px solid var(--sf);color:var(--inv);font-weight:600;font-size:13px}
-.bulk button:hover{background:var(--accent);color:var(--ink);border-color:var(--accent)}
+.bulk button:hover{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .bulk button.danger{border-color:#ff7aa8}
 
 /* таблиця */
@@ -143,7 +143,7 @@
 .tags{display:flex;gap:6px;flex-wrap:wrap}
 .tag{font-size:11px;font-weight:700;padding:5px 8px;border:1.5px solid var(--ink);white-space:nowrap;background:var(--paper)}
 .tag.on{background:var(--ink);color:var(--inv)}
-.tag.top.on{background:var(--accent);color:var(--ink)}
+.tag.top.on{background:var(--accent);color:var(--on-accent)}
 .order{display:flex}
 .order button,.rowact button,.rowact a{height:32px;min-width:32px;padding:0 9px;border:2px solid var(--ink);margin-left:-2px;font-weight:700;font-size:13px;display:inline-grid;place-items:center;background:var(--paper)}
 .order button:first-child,.rowact > :first-child{margin-left:0}
@@ -344,7 +344,7 @@ button.osku:hover{background:var(--accent);color:#0b0b0b}
 .ord header{position:static;z-index:auto;animation:none}
 @media(max-width:860px){.atop{position:static;animation:none}}
 /* CRM: джерела, нотатки, клієнти, OLX, ручні замовлення */
-.ord header .src{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:var(--accent);color:var(--ink)}
+.ord header .src{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:var(--accent);color:var(--on-accent)}
 .onote{display:block;width:calc(100% - 32px);margin:0 16px 12px;padding:10px 12px;border:1.5px dashed var(--ln);border-radius:12px;background:transparent;font:500 14px var(--font-body);color:var(--ink);resize:vertical;min-height:40px}
 .onote:focus{outline:none;border-style:solid;border-color:var(--ink)}
 .tag.olx.on{background:#23e5db;color:#002f34;border-color:#002f34}
@@ -382,14 +382,14 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
 .adm .anav button:hover{background:var(--ln);color:var(--ink)}
 .adm .anav button.on{background:var(--ink);color:var(--inv)}
 .adm .anav b{margin-left:2px;padding:3px 7px;border-radius:99px;background:#0000000f;font-size:10px}
-.adm .anav b.hot{background:var(--accent);color:var(--ink)}
+.adm .anav b.hot{background:var(--accent);color:var(--on-accent)}
 .adm .anav button.on b{background:#ffffff2b;color:var(--inv)}
 .cmd{margin-left:auto;width:min(340px,30vw);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border:1.5px solid var(--ln);border-radius:12px;background:var(--sf);color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;cursor:text}
 .cmd:hover{border-color:var(--ink)}
-.cmd kbd{font:600 11px var(--font-body);background:var(--sf2);border-radius:6px;padding:2px 7px;color:#555}
+.cmd kbd{font:600 11px var(--font-body);background:var(--sf2);border-radius:6px;padding:2px 7px;color:var(--mut)}
 .adm .publish{border:0;padding:0;display:flex}
 .adm .publish b,.adm .publish p{display:none}
-.adm .publish .abtn{background:var(--accent);border-color:var(--accent);color:var(--ink);padding:9px 16px}
+.adm .publish .abtn{background:var(--accent);border-color:var(--accent);color:var(--on-accent);padding:9px 16px}
 .adm .aside-foot{margin:0;gap:14px;white-space:nowrap}
 .adm .aside-foot a,.adm .aside-foot button{color:var(--muted)}
 .adm .aside-foot a:hover,.adm .aside-foot button:hover{color:var(--ink)}
@@ -415,7 +415,7 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
 .otable .who{display:flex;gap:10px;align-items:center}
 .otable .oitems em{font-style:normal;font-size:12px;font-weight:700;color:var(--muted)}
 .otable .muted{color:var(--muted);white-space:nowrap}
-.ava{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--ink);display:grid;place-items:center;font:700 15px var(--font-display);flex:none}
+.ava{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font:700 15px var(--font-display);flex:none}
 .ava.big{width:46px;height:46px;font-size:20px}
 .spill{display:inline-block;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
 .s-new{background:var(--accent);color:#0b0b0b}.s-conf{background:#fff2c2;color:#7a5a00}.s-sent{background:#dbeaff;color:#1a4fa0}.s-done{background:#d9f7e6;color:#0c6b3a}.s-cancel{background:#ffe0e0;color:#a11}
@@ -535,3 +535,6 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
 .cloud-st{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:99px;background:var(--sf2);color:var(--ink);font:700 13px/1 var(--font-body);white-space:nowrap}
 .cloud-st::before{content:"";width:8px;height:8px;border-radius:50%;background:#2f9e44}
 .cloud-st.bad{background:#ffe0e0;color:#a11}.cloud-st.bad::before{background:#e03131}
+/* текст на рожевому завжди темний — і в темній темі */
+.st.st-0,.ctable .ava,.ava,.aside .logo .wm small,.s-new,.chart-head small,.cbadge{color:var(--on-accent)}
+#chartSum{color:var(--on-accent)}
