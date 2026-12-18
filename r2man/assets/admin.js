@@ -164,7 +164,6 @@ function remove(ids){
 // ---------- форма товару ----------
 const F = $("#pform"); let editing = null, fphotos = [];
 const BRANDS_BASE = ["Nike","Jordan","Adidas","Puma","New Balance","Reebok","Converse","Vans","Carhartt WIP","The North Face","Stüssy","Supreme","Champion","Dickies","Levi's","Tommy Hilfiger","Calvin Klein","Ralph Lauren","Lacoste","Stone Island"];
-const ICON_NAMES = {tee:"Футболка",hoodie:"Худі",sweat:"Світшот",jacket:"Куртка",pants:"Штани",shorts:"Шорти",sneaker:"Кросівки",beanie:"Шапка",bag:"Сумка"};
 const radios = (name, list, label = v => esc(v)) => list.map(v => `<label class="opt"><input type="radio" name="${name}" value="${esc(v)}"><span>${label(v)}</span></label>`).join("");
 $("#pickIcon").innerHTML = radios("icon", Object.keys(ICONS), k => svg(k) + `<em>${ICON_NAMES[k]||k}</em>`);
 $("#pickCond").innerHTML = radios("cond", COND);
@@ -239,6 +238,7 @@ F.addEventListener("change", e => {
   if(t.name==="brand") F.elements.brandOther.value = "";
   if(t.name==="color") F.elements.colorOther.value = "";
   if(t.name==="cat"){ pickSubs(); if(CAT_ICON[t.value]) setRadio("icon", CAT_ICON[t.value]); }
+  if(t.name==="sub") setRadio("icon", SUB_ICON[t.value] || CAT_ICON[F.elements.cat.value] || "tee");
   formInfo();
 });
 F.elements.brandOther.addEventListener("input", () => F.querySelectorAll("[name=brand]").forEach(r => r.checked = false));
@@ -615,7 +615,7 @@ function cmdSearch(){
 function openCmd(){ $("#cmdQ").value = ""; cmdSearch(); $("#cmdDlg").showModal(); $("#cmdQ").focus(); }
 $("#cmdOpen").onclick = openCmd;
 $("#cmdQ").addEventListener("input", cmdSearch);
-$("#cmdQ").addEventListener("keydown", e => { if(e.key==="Enter"){ e.preventDefault(); $("#cmdRes [data-cmd]")?.click(); } });
+$("#cmdQ").addEventListener("keydown", e => { if(e.key==="Enter"){ e.preventDefault(); $("#cmdRes [data-cmd]")?.click(); } if(e.key==="Escape"){ e.preventDefault(); $("#cmdDlg").close(); } });
 $("#cmdDlg").addEventListener("click", e => {
   if(e.target === $("#cmdDlg")) return $("#cmdDlg").close(); // клік по фону
   const b = e.target.closest("[data-cmd]"); if(!b) return;
@@ -633,3 +633,10 @@ document.addEventListener("keydown", e => {
 });
 
 show("overview");
+
+// ---------- тема (спільна з сайтом: r2man_theme) ----------
+$("#themeBtn").addEventListener("click", () => {
+  const dark = document.documentElement.dataset.theme !== "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "";
+  try { localStorage.setItem("r2man_theme", dark ? "dark" : "light"); } catch {}
+});

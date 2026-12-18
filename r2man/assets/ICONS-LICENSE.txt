@@ -1,0 +1,10 @@
+Іконки одягу в assets/icons.js взяті з відкритих наборів:
+
+1) Hugeicons (free, stroke-rounded) — ліцензія MIT
+   https://hugeicons.com  ·  через https://icon-sets.iconify.design/hugeicons/
+   Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+   and associated documentation files, to deal in the Software without restriction... (MIT License)
+
+2) IconPark Outline (ByteDance) — ліцензія Apache-2.0 (куртка, джинси, шапка-біні)
+   https://github.com/bytedance/IconPark  ·  https://github.com/bytedance/IconPark/blob/master/LICENSE
+   Змінено: прибрано атрибути кольору/товщини, щоб іконки підлаштовувались під тему сайту.

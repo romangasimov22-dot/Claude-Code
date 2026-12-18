@@ -116,7 +116,7 @@
 .t-street .pic.light{background:#ece9e3;color:var(--ink)}
 .t-street .pic.dark{background:#dcd8d0;color:var(--ink)}
 .t-street .media.dark .card-fav{color:var(--ink)}
-.t-street .pic svg.cloth{stroke-width:1.6}
+svg.cloth{stroke-width:2.2px}svg.cloth *{vector-effect:non-scaling-stroke}:is(.mini,.thumbs,.sg-item,.th,.chips-pick,.rc-it,.drawer) svg.cloth{stroke-width:1.6px}#pmMain svg.cloth{stroke-width:2.4px}
 @media(hover:hover){.t-street .media:hover .pic.main{background-color:#f3c3d7}}
 .t-street .media .pic.main{transition:background-color .4s}
 
@@ -564,3 +564,10 @@ html{scrollbar-color:var(--ink) var(--bg)}
 #fCats .subs{display:none;padding:2px 0 6px 26px;border-left:2px solid var(--accent);margin-left:8px}
 #fCats .check:has(input:checked) + .subs{display:block}
 #fCats .subs .check{font-size:14px}
+/* глибина для малюнків товарів: м'яке світло + тінь «на підлозі» */
+.t-street .pic:not(.zoom){background-image:radial-gradient(55% 45% at 50% 40%,rgba(255,255,255,.55),transparent 72%)}
+.t-street .pic:not(.zoom)::after{content:"";position:absolute;left:30%;right:30%;bottom:16%;height:6%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.14),transparent);pointer-events:none}
+:is(.mini,.thumbs,.sg-item,.rc-it,.th) .pic::after,.thumbs .pic::after,.track .pic::after{display:none}
+[data-theme=dark] .t-street .pic:not(.zoom){background-image:radial-gradient(55% 45% at 50% 40%,rgba(255,255,255,.07),transparent 72%)}
+[data-theme=dark] .t-street .pic:not(.zoom)::after{background:radial-gradient(closest-side,rgba(0,0,0,.5),transparent)}
+@media(hover:hover){.t-street .card .pic.main svg.cloth{transition:transform .5s var(--ease)}.t-street .card:hover .pic.main svg.cloth{transform:translateY(-4%) scale(1.04)}}
