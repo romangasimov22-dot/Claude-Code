@@ -1,5 +1,6 @@
 const { app, BrowserWindow, Menu, session, ipcMain } = require('electron');
 const path = require('path');
+const fs = require('fs');
 const { ElectronBlocker } = require('@ghostery/adblocker-electron');
 
 let win;
@@ -69,6 +70,43 @@ ipcMain.handle('clear-data', async () => {
   const web = session.fromPartition('persist:web');
   await web.clearStorageData();
   await web.clearCache();
+});
+
+// Import bookmarks from a Chromium browser's unencrypted "Bookmarks" JSON file.
+// Passwords are NOT read here: they are OS-encrypted and need a real password manager.
+ipcMain.handle('import-chrome', () => {
+  const home = app.getPath('home');
+  const roots = process.platform === 'win32'
+    ? [['Chrome', `${process.env.LOCALAPPDATA}\\Google\\Chrome\\User Data`],
+       ['Edge', `${process.env.LOCALAPPDATA}\\Microsoft\\Edge\\User Data`],
+       ['Brave', `${process.env.LOCALAPPDATA}\\BraveSoftware\\Brave-Browser\\User Data`]]
+    : process.platform === 'darwin'
+    ? [['Chrome', `${home}/Library/Application Support/Google/Chrome`],
+       ['Edge', `${home}/Library/Application Support/Microsoft Edge`],
+       ['Brave', `${home}/Library/Application Support/BraveSoftware/Brave-Browser`]]
+    : [['Chrome', `${home}/.config/google-chrome`],
+       ['Chromium', `${home}/.config/chromium`],
+       ['Brave', `${home}/.config/BraveSoftware/Brave-Browser`]];
+
+  const out = [], seen = new Set();
+  const walk = (node) => {
+    if (!node) return;
+    if (node.type === 'url' && node.url && /^https?:/i.test(node.url) && !seen.has(node.url)) {
+      seen.add(node.url); out.push({ title: (node.name || node.url).slice(0, 40), url: node.url });
+    }
+    (node.children || []).forEach(walk);
+  };
+  for (const [name, dir] of roots) {
+    let file = path.join(dir, 'Default', 'Bookmarks');
+    if (!fs.existsSync(file)) file = path.join(dir, 'Bookmarks');
+    if (!fs.existsSync(file)) continue;
+    try {
+      const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+      Object.values(data.roots || {}).forEach(walk);
+      if (out.length) return { source: name, marks: out };
+    } catch { /* unreadable profile, try next */ }
+  }
+  return { source: null, marks: [] };
 });
 
 app.whenReady().then(() => {

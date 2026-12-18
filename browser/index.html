@@ -28,6 +28,7 @@
   .tab:hover button, .tab.active button { opacity:1; }
   .tab button svg { width:13px; height:13px; }
   .tab.loading img { animation:spin 1s linear infinite; }
+  .tab.pending { opacity:.55; }
   @keyframes spin { to { transform:rotate(360deg); } }
   #newtab { width:30px; height:30px; display:grid; place-items:center; flex:none; margin:0 0 3px 4px; }
 
@@ -159,6 +160,9 @@
           <select id="startPage"><option value="nova">Стартову Nova</option><option value="google">Google</option></select></div>
         <div class="row">Годинник із секундами <input type="checkbox" class="switch" id="seconds"></div>
         <div class="row">Швидкі посилання <input type="checkbox" class="switch" id="links"></div>
+        <div class="sec">Перенесення з Chrome</div>
+        <div class="row"><button class="btn" id="importChrome">Імпортувати закладки</button></div>
+        <div class="note" id="importNote">Закладки з Chrome, Edge чи Brave додадуться до ваших. Паролі з Chrome перенести не можна — їх захищає Windows; експортуйте їх із Chrome окремо.</div>
         <div class="sec">Інтерфейс</div>
         <div class="row">Панель закладок <input type="checkbox" class="switch" id="showMarks"></div>
         <div class="sec">Приватність і швидкість</div>
@@ -228,19 +232,21 @@ function go(q) { if (!q.trim()) return; cur.wv.loadURL(toUrl(q)); cur.wv.focus()
 /* ---------- tabs ---------- */
 function save() { store.set('session', { urls: tabs.map(t => t.url), active: tabs.indexOf(cur) }); }
 
-function newTab(url = homeUrl(), activate = true) {
+function newTab(url = homeUrl(), activate = true, lazy = false) {
   const wv = document.createElement('webview');
   wv.setAttribute('partition', 'persist:web');
   wv.setAttribute('allowpopups', '');
-  wv.setAttribute('src', url === START ? 'about:blank' : url);
+  // Lazy tabs (restored at startup) stay blank until first opened — fast launch, no CPU for hidden pages.
+  wv.setAttribute('src', url === START || lazy ? 'about:blank' : url);
   const el = document.createElement('div');
   el.className = 'tab';
   el.innerHTML = `<img><span></span><button title="Закрити">${svg('x')}</button>`;
-  const t = { wv, el, url, hist: null };
+  const t = { wv, el, url, hist: null, pending: lazy && url !== START ? url : null };
   const title = el.querySelector('span'), img = el.querySelector('img');
   const setTitle = (s) => { title.textContent = s; el.title = s; };
   const setIcon = (u) => { img.src = u === START ? 'build/icon.png' : favicon(u); };
   setTitle(url === START ? 'Нова вкладка' : host(url)); setIcon(url);
+  if (t.pending) el.classList.add('pending');
 
   el.onclick = () => select(t);
   el.onauxclick = (e) => e.button === 1 && close(t);
@@ -249,6 +255,7 @@ function newTab(url = homeUrl(), activate = true) {
   $('views').appendChild(wv);
 
   const nav = (e) => {
+    if (t.pending && e.url === 'about:blank') return; // ignore the blank placeholder nav
     t.url = e.url === 'about:blank' ? START : e.url;
     setIcon(t.url);
     if (t.url === START) setTitle('Нова вкладка'); else addHistory(t);
@@ -278,6 +285,7 @@ function newTab(url = homeUrl(), activate = true) {
 function select(t) {
   if (cur) { cur.el.classList.remove('active'); cur.wv.classList.remove('active'); }
   cur = t;
+  if (t.pending) { const u = t.pending; t.pending = null; t.el.classList.remove('pending'); t.wv.loadURL(u); }
   t.el.classList.add('active'); t.wv.classList.add('active');
   t.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   syncBar(); save();
@@ -436,6 +444,15 @@ for (const k of ['seconds', 'links', 'showMarks', 'adblock']) $(k).onchange = ()
 $('startPage').onchange = () => { cfg.startPage = $('startPage').value; applyCfg(); };
 $('clearHist').onclick = () => { if (confirm('Очистити всю історію?')) { visits = []; store.set('history', []); renderHistory(); $('dataNote').textContent = 'Історію очищено.'; } };
 $('clearData').onclick = async () => { if (confirm('Видалити cookies і кеш? Ви вийдете з усіх акаунтів.')) { await window.nova.clearData(); $('dataNote').textContent = 'Cookies і кеш видалено.'; } };
+$('importChrome').onclick = async () => {
+  $('importNote').textContent = 'Читаю…';
+  const { source, marks: got } = await window.nova.importChrome();
+  if (!got.length) { $('importNote').textContent = 'Не знайшов закладок Chrome / Edge / Brave на цьому комп\u2019ютері.'; return; }
+  const have = new Set(marks.map(m => m.url));
+  const add = got.filter(m => !have.has(m.url));
+  marks.push(...add); store.set('marks', marks); renderMarks(); syncBar();
+  $('importNote').textContent = `Додано ${add.length} закладок із ${source}${add.length < got.length ? ` (${got.length - add.length} уже були)` : ''}.`;
+};
 
 /* ---------- find ---------- */
 function find(dir) { const q = $('findq').value; if (q) cur.wv.findInPage(q, { forward: dir !== 'prev', findNext: dir !== undefined }); else $('findc').textContent = ''; }
@@ -489,7 +506,7 @@ document.addEventListener('keydown', (e) => e.key === 'Escape' && document.query
 
 renderMarks(); applyCfg();
 const s = store.get('session', null);
-if (s && s.urls && s.urls.length) { s.urls.forEach(u => newTab(u, false)); select(tabs[s.active] || tabs[0]); }
+if (s && s.urls && s.urls.length) { s.urls.forEach((u, i) => newTab(u, false, i !== s.active)); select(tabs[s.active] || tabs[0]); }
 else newTab();
 </script>
 </body>
