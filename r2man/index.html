@@ -63,15 +63,9 @@
   .spin text{font-size:11.5px;font-weight:700;letter-spacing:3px;fill:var(--ink)}
   @keyframes rot{to{transform:rotate(1turn)}}
 
-  /* бігучий рядок */
-  .marquee{background:var(--ink);color:var(--accent);overflow:hidden;padding:18px 0;transform:rotate(-1.5deg);margin:0 -10px}
-  .marquee div{display:flex;width:max-content;animation:run 22s linear infinite}
-  .marquee span{font-weight:900;font-size:clamp(22px,3vw,34px);letter-spacing:-.02em;padding-right:40px;white-space:nowrap;text-transform:uppercase}
-  .marquee span b{color:#fff;font-weight:900;padding-left:40px}
-  @keyframes run{to{transform:translateX(-50%)}}
 
   /* переваги */
-  .perks{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:80px 20px 70px}
+  .perks{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:10px 20px 70px}
   .perk{background:var(--card);border-radius:var(--r);padding:26px;border:1px solid var(--line);transition:transform .3s var(--ease),border-color .3s}
   .perk:hover{transform:translateY(-4px);border-color:var(--accent)}
   .perk em{font-style:normal;font-weight:900;font-size:13px;color:var(--accent);background:var(--ink);padding:4px 10px;border-radius:99px}
@@ -219,10 +213,10 @@
     <div>
       <span class="tag"><i></i>Нова колекція · Зима 2026</span>
       <h1><span class="line"><span>wear</span></span><span class="line"><span>often.</span></span></h1>
-      <p>Речі, які хочеться носити щодня. Базовий одяг і стрітвір власного пошиття з доставкою по всій Україні.</p>
+      <p>Речі, які хочеться носити щодня. Одяг і взуття відомих брендів в одному місці з доставкою по всій Україні.</p>
       <div class="cta">
         <a href="#catalog" class="btn">До каталогу <span class="arrow">→</span></a>
-        <a href="#about" class="btn ghost">Про бренд</a>
+        <a href="#about" class="btn ghost">Про магазин</a>
       </div>
     </div>
     <div class="hero-art" role="img" aria-label="Логотип r2man STORE">
@@ -232,8 +226,6 @@
     </div>
   </div>
 </section>
-
-<div class="marquee" aria-hidden="true"><div id="marquee"></div></div>
 
 <div class="wrap perks">
   <div class="perk reveal"><em>01</em><b>Швидка доставка</b><span>Відправляємо Новою Поштою в день замовлення</span></div>
@@ -252,11 +244,10 @@
   <div class="about reveal">
     <div>
       <div class="dash"></div>
-      <h2>Шиємо в Україні. Для тих, хто носить часто.</h2>
-      <div class="stats"><div><b data-count="1200">0</b><span>задоволених клієнтів</span></div><div><b data-count="48">0</b><span>моделей у колекції</span></div></div>
+      <div class="stats"><div><b data-count="1200">0</b><span>задоволених клієнтів</span></div><div><b data-count="48">0</b><span>брендів у каталозі</span></div></div>
     </div>
     <div>
-      <p>r2man — локальний бренд одягу. Ми використовуємо щільну бавовну та якісну фурнітуру і шиємо невеликими партіями. Кожну річ ми робимо такою, щоб її хотілося вдягати знову і знову.</p>
+      <p>r2man STORE — мультибрендовий магазин одягу. Ми збираємо в одному місці речі різних брендів: від базового гардероба до стрітвіру. Кожну позицію перевіряємо перед відправкою і продаємо лише оригінальні речі, які хочеться вдягати знову і знову.</p>
       <div class="barcode"></div>
     </div>
   </div>
@@ -317,9 +308,6 @@ const picked = {}; // вибраний розмір для кожного тов
 let step = "cart";
 function save(){ localStorage.setItem("r2man_cart", JSON.stringify(cart)); }
 
-// бігучий рядок: дублюємо текст, щоб петля була безшовною
-const mq = Array(4).fill('<span>wear often<b>✦</b></span><span>r2man store<b>✦</b></span><span>нова колекція<b>✦</b></span>').join("");
-$("#marquee").innerHTML = mq + mq;
 
 // поява елементів при прокрутці
 const io = new IntersectionObserver(es => es.forEach(e => {
