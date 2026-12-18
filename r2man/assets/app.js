@@ -150,7 +150,11 @@ $("#cntNew").textContent = PRODUCTS.filter(p => p.isNew).length;
   const onSale = PRODUCTS.filter(p => p.old).length;
   if(hot) $("#heroBento").insertAdjacentHTML("beforeend", bxCard(hot, "big")
     + (onSale ? `<button class="bx-sale" data-quick="sale"><small>Sale</small><b>−${sale(hot)}%</b><span>знижки на ${onSale} ${plural(onSale)} →</span></button>` : "")
-    + `<div class="bx-st"><div><b>${new Set(PRODUCTS.map(p => p.brand)).size}</b><span>брендів</span></div><div><b>${PRODUCTS.filter(p => p.stock > 0).length}</b><span>в наявності</span></div><div><b>14</b><span>днів на обмін</span></div></div>`
+    + `<div class="bx-st"><small>R2MAN у цифрах</small>${[
+      [new Set(PRODUCTS.map(p => p.brand)).size, "брендів", '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7Z"/>'],
+      [PRODUCTS.filter(p => p.stock > 0).length, "речей в наявності", '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>'],
+      [14, "днів на обмін", '<path d="M4 9h13l-3-3M20 15H7l3 3"/>']
+    ].map(([n, t, ic]) => `<div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ic}</svg></i><span>${t}</span><b>${n}</b></div>`).join("")}</div>`
     + fresh.map(p => bxCard(p, "sm")).join(""));
 }
 $("#cntSale").textContent = PRODUCTS.filter(p => p.old).length;
