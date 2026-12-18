@@ -13,7 +13,7 @@
 </head>
 <body class="t-street">
 
-<div class="announce">Безкоштовна доставка від 3 000 ₴ <i>/</i> −20% з кодом R2MAN20 <i>/</i> Обмін 14 днів</div>
+<div class="announce">Відправка в день замовлення <i>/</i> Оплата при отриманні <i>/</i> Обмін 14 днів</div>
 <header id="top">
   <div class="wrap">
     <a href="#" class="logo" aria-label="R2MAN STORE — на головну"><svg class="mark" viewBox="0 0 48 60" aria-hidden="true"><g transform="rotate(-9 24 34)"><path class="mk-body" fill-rule="evenodd" d="M14 14h20l9 11v31H5V25Z M24 20.5a3.2 3.2 0 1 0 .01 0Z"/><path class="mk-code" d="M11 44v7M14 44v7M16 44v7M20 44v7M22 44v7M26 44v7M29 44v7M31 44v7M35 44v7M37 44v7" stroke-width="1.7"/><path class="mk-line" d="M11 39h26" stroke-width="1.4" stroke-dasharray="2.4 2"/></g><path class="mk-string" d="M23.5 19.5C27 8 37 3 41 7.5c4 4.5-5 12-17.5 12" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg><span class="wm"><b>R2MAN</b><small>STORE</small></span></a>
@@ -33,9 +33,9 @@
         <span class="s-kicker">Drop 01 <i></i> Мультибренд</span>
         <h1><span>WEAR</span><em>OFTEN.</em></h1>
       </div>
-      <div class="s-art"><div class="s-tag"></div><span class="s-stamp">−20%<small>R2MAN20</small></span></div>
+      <div class="s-art"><div class="s-tag"></div><span class="s-stamp">NEW<small>DROP 01</small></span></div>
       <div class="s-row">
-        <p class="s-cell">Оригінальні речі Nike, Carhartt WIP, Stüssy, The North Face та інших брендів. Відправка в день замовлення.</p>
+        <p class="s-cell">Nike, Carhartt WIP, Stüssy, The North Face та інші бренди в одному місці. Відправка в день замовлення.</p>
         <div class="s-cell s-mini"><b>14 днів</b><span>на обмін і повернення</span></div>
         <a class="s-cell s-cta" href="#catalog">До каталогу <span>→</span></a>
       </div>
@@ -80,12 +80,13 @@
     <div class="tabs" id="tabs"></div>
     <div class="chips" id="chips"></div>
     <div class="grid" id="grid"></div>
+    <section class="seen" id="seen" hidden><h3>Ти переглядав</h3><div class="seen-row" id="seenRow"></div></section>
   </div>
 </section>
 
 <section class="s-about reveal" id="about">
   <div class="wrap">
-    <h2>Тільки оригінали.<br><em>Від брендів, які ти знаєш.</em></h2>
+    <h2>Бренди, які ти знаєш.<br><em>В одному місці.</em></h2>
     <div class="s-points">
       <div><b>01</b><p>Перевіряємо кожну річ перед відправкою</p></div>
       <div><b>02</b><p>Відправляємо Новою Поштою в день замовлення</p></div>
@@ -108,6 +109,7 @@
   <div class="drawer-foot" id="drawerFoot"></div>
 </aside>
 <div class="toast" id="toast" role="status"></div>
+<button class="totop" id="toTop" aria-label="Нагору">↑</button>
 
 <!-- сторінка товару -->
 <div class="modal" id="pm" role="dialog" aria-modal="true" aria-labelledby="pmTitle">

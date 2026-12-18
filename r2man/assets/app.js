@@ -31,7 +31,6 @@ const PRODUCTS = [
   {id:14, brand:"Puma",           name:"Шапка біні Essentials",    price:690,  old:790,  cat:"Аксесуари", icon:"beanie", tone:"pink",  stock:14, sizes:ONE,                color:"Рожевий",  material:"100% акрил",                 fit:"Універсальна", desc:"М'яка шапка з відворотом і тканим логотипом. Тепла і не колеться."},
 ];
 const SIZE_CHART = [["XS","86–90","70–74","164–170"],["S","90–96","74–80","170–176"],["M","96–102","80–86","176–182"],["L","102–108","86–92","182–188"],["XL","108–114","92–98","188–194"]];
-const FREE_SHIP = 3000, PROMO = {code:"R2MAN20", pct:20};
 
 const $ = s => document.querySelector(s);
 const money = n => n.toLocaleString("uk-UA") + " ₴";
@@ -49,7 +48,8 @@ const f = {q:"", cats:new Set(), brands:new Set(), sizes:new Set(), min:PMIN, ma
 let cart = JSON.parse(localStorage.getItem("r2man_cart") || "[]");
 const favs = new Set(JSON.parse(localStorage.getItem("r2man_favs") || "[]"));
 const picked = {}; // вибраний розмір для кожного товару
-let step = "cart", promo = false;
+let step = "cart";
+const seen = JSON.parse(localStorage.getItem("r2man_seen") || "[]");
 let cols = +localStorage.getItem("r2man_cols") || 3;
 function save(){ localStorage.setItem("r2man_cart", JSON.stringify(cart)); }
 
@@ -102,12 +102,14 @@ const cardHTML = (p, i, q="") => `
         <a class="pic main ${p.tone}" href="#product-${p.id}" aria-label="Переглянути ${esc(p.brand+' '+p.name)}">${art(p)}${altView(p)}</a>
         <div class="labels">${p.isNew?'<span>NEW</span>':''}${p.old?`<span class="sale">−${sale(p)}%</span>`:''}</div>
         <button class="fav card-fav ${favs.has(p.id)?'on':''}" data-fav="${p.id}" aria-label="Додати в обране">${HEART}</button>
+        <button class="madd" data-madd="${p.id}" aria-label="Додати в кошик">+</button>
         <div class="qa"><p>${p.sizes[0]==="ONE SIZE" ? "Швидке додавання" : "Обери розмір і додай"}</p><div>${p.sizes.map(s=>`<button data-qadd="${p.id}" data-qsize="${s}">${s==="ONE SIZE" ? "+ Додати в кошик" : s}</button>`).join("")}</div></div>
       </div>
       <div class="info">
         <span class="brand">${hl(p.brand,q)}</span>
         <h3><a href="#product-${p.id}">${hl(p.name,q)}</a></h3>
         <div class="cost">${money(p.price)}${p.old?`<s>${money(p.old)}</s><em>−${sale(p)}%</em>`:''}</div>
+        <div class="meta"><span>${esc(p.color)}</span>${p.sizes[0]==="ONE SIZE" ? "<span>One size</span>" : `<span class="szs">${p.sizes.map(s=>`<i class="${f.sizes.has(s)?'hit':''}">${s}</i>`).join("")}</span>`}</div>
         ${p.stock<5?`<span class="note">Залишилось ${p.stock} шт</span>`:''}
       </div>
     </article>`;
@@ -144,6 +146,13 @@ const toCatalog = () => { if(scrollY < $("#catalog").offsetTop - 200) $("#catalo
 
 // self-check фільтрації (видно в консолі браузера, якщо щось зламається)
 console.assert(PRODUCTS.filter(matches).length === PRODUCTS.length, "без фільтрів мають показуватись усі товари");
+
+// ---------- нещодавно переглянуті ----------
+function renderSeen(){
+  const list = seen.map(id => PRODUCTS.find(p => p.id===id)).filter(Boolean);
+  $("#seen").hidden = !list.length;
+  $("#seenRow").innerHTML = list.map(r => `<a class="mini" href="#product-${r.id}"><div class="pic ${r.tone}">${art(r)}</div><span class="brand">${esc(r.brand)}</span><b>${esc(r.name)}</b><span>${money(r.price)}</span></a>`).join("");
+}
 
 // ---------- обране ----------
 function toggleFav(id){
@@ -186,16 +195,18 @@ function openProduct(id){
       <button class="iconbtn fav ${favs.has(p.id)?'on':''}" data-fav="${p.id}" aria-label="В обране">${HEART}</button>
       <button class="iconbtn" data-share="${p.id}" aria-label="Скопіювати посилання"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></button>
     </div>
-    <div class="pm-perks"><span>Відправка в день замовлення</span><span>Обмін 14 днів</span><span>${p.price>=FREE_SHIP?'Безкоштовна доставка':'Оплата при отриманні'}</span></div>
+    <div class="pm-perks"><span>Відправка в день замовлення</span><span>Обмін 14 днів</span><span>Оплата при отриманні</span></div>
     <details open><summary>Опис</summary><p>${esc(p.desc)}</p></details>
     <details><summary>Характеристики</summary><dl>
       <dt>Бренд</dt><dd>${esc(p.brand)}</dd><dt>Тип</dt><dd>${esc(p.cat)}</dd><dt>Колір</dt><dd>${esc(p.color)}</dd>
       <dt>Склад</dt><dd>${esc(p.material)}</dd><dt>Посадка</dt><dd>${esc(p.fit)}</dd><dt>Артикул</dt><dd>R2-${String(p.id).padStart(4,"0")}</dd></dl></details>
     ${p.sizes[0]==="ONE SIZE" ? "" : `<details><summary>Таблиця розмірів</summary><table><tr><th>Розмір</th><th>Груди, см</th><th>Талія, см</th><th>Зріст, см</th></tr>${SIZE_CHART.map(r=>`<tr${p.sizes.includes(r[0])?'':' class="na"'}>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></details>`}
-    <details><summary>Доставка та оплата</summary><p>Новою Поштою по всій Україні, 1–2 дні. Безкоштовно від ${money(FREE_SHIP)}. Оплата при отриманні або карткою. Обмін і повернення протягом 14 днів.</p></details>
+    <details><summary>Доставка та оплата</summary><p>Новою Поштою по всій Україні, 1–2 дні. Оплата при отриманні або карткою. Обмін і повернення протягом 14 днів.</p></details>
     ${related.length ? `<h3 class="rel-title">Схожі товари</h3><div class="related">${related.map(r => `<a class="mini" href="#product-${r.id}"><div class="pic ${r.tone}">${art(r)}</div><span class="brand">${esc(r.brand)}</span><b>${esc(r.name)}</b><span>${money(r.price)}</span></a>`).join("")}</div>` : ""}`;
   setSlide(0);
   $(".pm-box").scrollTop = 0;
+  seen.splice(0, seen.length, id, ...seen.filter(x => x!==id).slice(0,7));
+  localStorage.setItem("r2man_seen", JSON.stringify(seen)); renderSeen();
   document.body.classList.add("pmopen");
 }
 function closeProduct(){
@@ -217,11 +228,7 @@ document.querySelectorAll(".reveal").forEach(el => io.observe(el));
 // ---------- кошик ----------
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2200); }
 const sub = () => cart.reduce((s,i)=>s+i.price*i.qty,0);
-const discountOf = s => Math.round(s*PROMO.pct/100);
-const disc = () => promo ? discountOf(sub()) : 0;
-const total = () => sub() - disc();
 function bump(el, cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
-console.assert(discountOf(2000) === 400, "знижка промокоду рахується неправильно");
 
 function renderCart(){
   $("#count").textContent = cart.reduce((s,i)=>s+i.qty,0);
@@ -230,9 +237,7 @@ function renderCart(){
   if(step==="checkout"){ $("#drawerTitle").textContent="Оформлення"; return renderCheckout(); }
   $("#drawerTitle").textContent="Кошик";
   if(!cart.length){ body.innerHTML=`<div class="empty">${svg("bag","")}Кошик поки порожній</div>`; foot.innerHTML=""; return; }
-  const left = FREE_SHIP - sub();
-  body.innerHTML = `<div class="ship"><span>${left>0 ? `До безкоштовної доставки ще <b>${money(left)}</b>` : "<b>Безкоштовна доставка</b> вже твоя"}</span><div class="bar"><i style="width:${Math.min(100, sub()/FREE_SHIP*100)}%"></i></div></div>` +
-    cart.map((i,k)=>`
+  body.innerHTML = cart.map((i,k)=>`
     <div class="item">
       <a class="thumb pic ${i.tone}" href="#product-${i.id}">${art(i)}</a>
       <div><small>${esc(i.brand)}</small><br><b>${esc(i.name)}</b><br><small>Розмір ${i.size} · ${money(i.price)}</small>
@@ -240,16 +245,10 @@ function renderCart(){
       <button class="del" data-del="${k}">Видалити</button>
     </div>`).join("");
   foot.innerHTML = `
-    <div class="promo"><input id="promoIn" placeholder="Промокод" value="${promo?PROMO.code:''}" ${promo?'disabled':''}><button id="applyPromo">${promo?'Застосовано':'Застосувати'}</button></div>
     <div class="sum"><span>Товари</span><span>${money(sub())}</span></div>
-    ${promo?`<div class="sum minus"><span>Знижка ${PROMO.pct}%</span><span>−${money(disc())}</span></div>`:''}
-    <div class="sum"><span>Доставка</span><span>${left<=0?'Безкоштовно':'За тарифами НП'}</span></div>
-    <div class="total"><span>Разом</span><span>${money(total())}</span></div>
+    <div class="sum"><span>Доставка</span><span>За тарифами НП</span></div>
+    <div class="total"><span>Разом</span><span>${money(sub())}</span></div>
     <button class="btn" id="toCheckout">Оформити замовлення <span class="arrow">→</span></button>`;
-}
-function applyPromo(){
-  if($("#promoIn").value.trim().toUpperCase() === PROMO.code){ promo = true; toast(`Знижку ${PROMO.pct}% застосовано`); renderCart(); }
-  else { bump($(".promo"), "shake"); toast("Такого промокоду немає"); }
 }
 
 function renderCheckout(){
@@ -265,7 +264,7 @@ function renderCheckout(){
       <label>Оплата<select name="pay"><option>Накладений платіж</option><option>Карткою онлайн</option></select></label>
       <label>Коментар<textarea name="comment" rows="2" placeholder="Необов'язково"></textarea></label>
     </form>`;
-  $("#drawerFoot").innerHTML = `${promo?`<div class="sum minus"><span>Знижка ${PROMO.pct}%</span><span>−${money(disc())}</span></div>`:''}<div class="total"><span>До сплати</span><span>${money(total())}</span></div><button class="btn" form="orderForm" type="submit">Підтвердити замовлення</button>`;
+  $("#drawerFoot").innerHTML = `<div class="total"><span>До сплати</span><span>${money(sub())}</span></div><button class="btn" form="orderForm" type="submit">Підтвердити замовлення</button>`;
 }
 
 function submitOrder(form){
@@ -273,11 +272,11 @@ function submitOrder(form){
   form.phone.setCustomValidity(/^\+?3?8?0\d{9}$/.test(form.phone.value) ? "" : "Введи номер у форматі +380XXXXXXXXX");
   if(!form.checkValidity()){ form.reportValidity(); return; }
   const order = { id: "R" + Date.now().toString().slice(-6), date:new Date().toISOString(),
-    customer:Object.fromEntries(new FormData(form)), items:cart, subtotal:sub(), discount:disc(), promo:promo?PROMO.code:null, total:total() };
+    customer:Object.fromEntries(new FormData(form)), items:cart, total:sub() };
   // shortcut: замовлення зберігається лише в браузері клієнта; для реальних продажів підключи бекенд / Telegram-бота / Google Form.
   const orders = JSON.parse(localStorage.getItem("r2man_orders") || "[]");
   orders.push(order); localStorage.setItem("r2man_orders", JSON.stringify(orders));
-  cart=[]; save(); step="done"; promo=false;
+  cart=[]; save(); step="done";
   $("#drawerTitle").textContent="Готово";
   $("#drawerBody").innerHTML = `<div class="done"><div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>Дякуємо, ${esc(order.customer.name.split(" ")[0])}!</h3>
     <p style="color:var(--muted);margin-top:8px">Замовлення <b>${order.id}</b> на ${money(order.total)} прийнято.<br>Ми зателефонуємо на ${esc(order.customer.phone)} для підтвердження.</p></div>`;
@@ -303,6 +302,7 @@ document.addEventListener("click", e => {
     if(!size){ bump(t.closest(".pm-info").querySelector(".sizes"), "shake"); return toast("Спершу обери розмір"); }
     addToCart(p, size);
   }
+  else if(d.madd){ const p = PRODUCTS.find(x=>x.id==d.madd); p.sizes.length===1 ? addToCart(p, p.sizes[0]) : location.hash = "product-"+p.id; }
   else if(d.qadd) addToCart(PRODUCTS.find(x=>x.id==d.qadd), d.qsize);
   else if(d.tab){ f.cats.clear(); if(d.tab!=="Усі") f.cats.add(d.tab); renderCatalog(); }
   else if(d.cols){ cols = +d.cols; localStorage.setItem("r2man_cols", cols); renderCatalog(); }
@@ -327,7 +327,7 @@ document.addEventListener("click", e => {
   else if(t.id==="openFilters") document.body.classList.add("fopen");
   else if(t.id==="gPrev") setSlide(slide-1);
   else if(t.id==="gNext") setSlide(slide+1);
-  else if(t.id==="applyPromo") applyPromo();
+  else if(t.id==="toTop") scrollTo({top:0, behavior:"smooth"});
   else if(t.id==="closeProduct" || t.id==="pm") closeProduct();
   else if(["closeCart","overlay","closeDone","closeFilters","closeFilters2"].includes(t.id)) closeAll();
   else if(/^resetFilters/.test(t.id)) resetFilters();
@@ -357,8 +357,8 @@ document.addEventListener("keydown", e => {
   if(e.key==="Escape") pm ? closeProduct() : closeAll();
   else if(pm && e.key==="ArrowRight") setSlide(slide+1);
   else if(pm && e.key==="ArrowLeft") setSlide(slide-1);
-  else if(e.key==="Enter" && e.target.id==="promoIn") applyPromo();
+  else if(e.key==="/" && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){ e.preventDefault(); $("#q").focus(); }
 });
-addEventListener("scroll", () => $("#top").classList.toggle("scrolled", scrollY > 10), {passive:true});
+addEventListener("scroll", () => { $("#top").classList.toggle("scrolled", scrollY > 10); $("#toTop").classList.toggle("show", scrollY > 900); }, {passive:true});
 
-renderCatalog(); renderCart(); route();
+renderCatalog(); renderCart(); renderSeen(); route();

@@ -174,8 +174,6 @@
   .about p{color:#bbb;font-size:17px}
   .dash{height:6px;margin-bottom:26px;background:repeating-linear-gradient(90deg,var(--accent) 0 18px,transparent 18px 32px);background-size:32px 6px;animation:dash 1.2s linear infinite}
   @keyframes dash{to{background-position:32px 0}}
-  .barcode{height:110px;background:repeating-linear-gradient(90deg,var(--accent) 0 3px,transparent 3px 7px,var(--accent) 7px 15px,transparent 15px 19px,var(--accent) 19px 21px,transparent 21px 27px);position:relative;overflow:hidden}
-  .barcode::after{content:"";position:absolute;top:0;bottom:0;width:3px;background:var(--paper);box-shadow:0 0 14px 4px rgba(255,255,255,.7);animation:scan 2.6s ease-in-out infinite}
   @keyframes scan{0%,100%{left:0}50%{left:calc(100% - 3px)}}
 
   footer{padding:40px 0 30px;color:var(--muted);font-size:14px}
@@ -308,17 +306,7 @@
   .mini .brand{font-size:10px}
   .mini b{line-height:1.2}
 
-  /* кошик: доставка, промокод */
-  .ship{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;margin-bottom:6px}
-  .bar{height:6px;border-radius:6px;background:var(--line);margin-top:8px;overflow:hidden}
-  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#ff6fa8);border-radius:6px;transition:width .6s var(--ease)}
-  .promo{display:flex;gap:8px;margin-bottom:14px}
-  .promo input{flex:1;min-width:0;padding:11px 14px;border-radius:12px;border:1px solid var(--line);font:inherit;outline:none;text-transform:uppercase;background:var(--paper)}
-  .promo input:focus{border-color:var(--ink)}
-  .promo button{padding:0 16px;border-radius:12px;background:var(--ink);color:var(--on-ink);font-weight:600}
-  .promo input:disabled+button{background:var(--soft);color:var(--ink)}
   .sum{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-bottom:6px}
-  .sum.minus span:last-child{color:#d6336c;font-weight:700}
   .item a.thumb{transition:transform .2s}
   .item a.thumb:hover{transform:scale(1.05)}
 
