@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/base.css">
 <link rel="stylesheet" href="assets/t-street.css">
+<script>/* тема ставиться до показу сторінки, щоб не блимало */try{var t=localStorage.getItem("r2man_theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark"}catch(e){}</script>
 </head>
 <body class="t-street">
 
@@ -28,6 +29,8 @@
       <input id="q" type="search" placeholder="Пошук: худі, Nike, кросівки…" autocomplete="off" aria-label="Пошук товарів" aria-controls="suggest">
       <div class="suggest" id="suggest" hidden></div>
     </div>
+    <button class="icon-btn" id="themeBtn" aria-label="Темна тема" title="Темна / світла тема"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    <button class="icon-btn" id="openAcc" aria-label="Акаунт" title="Акаунт"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
     <button class="icon-btn" id="openFavs" aria-label="Обране"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.6-4.5-9.4-9.2C1.2 7.6 3.6 4.5 7 4.5c2 0 3.7 1.1 5 2.9 1.3-1.8 3-2.9 5-2.9 3.4 0 5.8 3.1 4.4 6.8-1.8 4.7-9.4 9.2-9.4 9.2Z"/></svg><b id="favCount">0</b></button>
     <button class="cart-btn" id="openCart" aria-label="Відкрити кошик">Кошик <b id="count">0</b></button>
   </div>
@@ -132,7 +135,7 @@
 </footer>
 
 <nav class="tabbar" aria-label="Швидка навігація">
-  <a href="#top" data-tab-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3Z"/></svg>Головна</a>
+  <button id="tbAcc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Профіль</button>
   <button id="tbCatalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Каталог</button>
   <button id="tbSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Пошук</button>
   <button id="tbFavs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.6-4.5-9.4-9.2C1.2 7.6 3.6 4.5 7 4.5c2 0 3.7 1.1 5 2.9 1.3-1.8 3-2.9 5-2.9 3.4 0 5.8 3.1 4.4 6.8-1.8 4.7-9.4 9.2-9.4 9.2Z"/></svg>Обране<b id="favCount2" hidden></b></button>

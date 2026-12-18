@@ -20,7 +20,7 @@
   .search input:focus{border-color:var(--ink);box-shadow:0 0 0 4px rgba(254,156,195,.35)}
   .cart-btn{display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--on-ink);padding:11px 18px;border-radius:99px;font-weight:600;transition:transform .2s;flex-shrink:0}
   .cart-btn:hover{transform:translateY(-2px)}
-  .cart-btn b{background:var(--accent);color:var(--ink);border-radius:99px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px}
+  .cart-btn b{background:var(--accent);color:var(--on-accent,var(--ink));border-radius:99px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px}
   .bump{animation:bump .5s var(--ease)}
   @keyframes bump{30%{transform:scale(1.5)}}
 
@@ -40,7 +40,7 @@
   @keyframes fade{from{opacity:0;transform:translateY(20px)}}
   .btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--ink);color:var(--on-ink);padding:16px 30px;border-radius:99px;font-weight:600;isolation:isolate;transition:color .35s}
   .btn::before{content:"";position:absolute;inset:0;background:var(--accent);transform:translateY(101%);transition:transform .4s var(--ease);z-index:-1}
-  .btn:hover{color:var(--ink)}
+  .btn:hover{color:var(--on-accent,var(--ink))}
   .btn:hover::before{transform:none}
   .arrow{transition:transform .3s}
   .btn:hover .arrow{transform:translateX(4px)}
@@ -229,7 +229,7 @@
   .icon-btn svg{width:20px}
   .icon-btn:hover,.icon-btn.on{background:var(--ink);color:var(--accent);border-color:var(--ink)}
   .icon-btn b[hidden]{display:none}
-  .icon-btn b{position:absolute;top:-4px;right:-4px;background:var(--accent);color:var(--ink);font-size:11px;min-width:20px;height:20px;border-radius:99px;display:grid;place-items:center;border:2px solid var(--bg)}
+  .icon-btn b{position:absolute;top:-4px;right:-4px;background:var(--accent);color:var(--on-accent,var(--ink));font-size:11px;min-width:20px;height:20px;border-radius:99px;display:grid;place-items:center;border:2px solid var(--bg)}
   .pricebox{display:flex;gap:8px;align-items:center}
   .pricebox input{width:100%;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:14px;font-weight:600;outline:none;background:var(--paper);-moz-appearance:textfield;transition:border-color .2s,box-shadow .2s}
   .pricebox input::-webkit-inner-spin-button{appearance:none}

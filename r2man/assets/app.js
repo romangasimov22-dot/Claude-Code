@@ -252,6 +252,7 @@ function renderCart(){
   $("#count").textContent = n; $("#count2").textContent = n; $("#count2").hidden = !n;
   const body=$("#drawerBody"), foot=$("#drawerFoot");
   if(step==="done") return;
+  if(step==="account") return renderAccount();
   if(step==="checkout"){ $("#drawerTitle").textContent="Оформлення"; return renderCheckout(); }
   $("#drawerTitle").textContent="Кошик";
   if(!cart.length){ body.innerHTML=`<div class="empty">${svg("bag","")}Кошик поки порожній</div>`; foot.innerHTML=""; return; }
@@ -285,6 +286,9 @@ function renderCheckout(){
       <label>Коментар<textarea name="comment" rows="2" placeholder="Необов'язково"></textarea></label>
     </form>`;
   $("#drawerFoot").innerHTML = `<div class="total"><span>До сплати</span><span>${money(sub())}</span></div><button class="btn" form="orderForm" type="submit">Підтвердити замовлення</button>`;
+  const u = me(), form = $("#orderForm");
+  if(u) for(const k of ["name","phone","city","branch"]) form[k].value = u[k] || "";
+  else $("#orderForm .back").insertAdjacentHTML("afterend", `<p class="acc-hint">Є акаунт? <button type="button" data-acc="login">Увійди</button> — дані заповняться самі.</p>`);
 }
 
 function submitOrder(form){
@@ -292,7 +296,8 @@ function submitOrder(form){
   form.phone.setCustomValidity(/^\+?3?8?0\d{9}$/.test(form.phone.value) ? "" : "Введи номер у форматі +380XXXXXXXXX");
   if(!form.checkValidity()){ form.reportValidity(); return; }
   const order = { id: "R" + Date.now().toString().slice(-6), date:new Date().toISOString(),
-    customer:Object.fromEntries(new FormData(form)), items:cart, total:sub() };
+    customer:Object.fromEntries(new FormData(form)), items:cart, total:sub(), user: me()?.phone };
+  if(me()) updateMe({city: order.customer.city, branch: order.customer.branch}); // наступного разу не вводити адресу знову
   // shortcut: замовлення зберігається лише в браузері клієнта; для реальних продажів підключи бекенд / Telegram-бота / Google Form.
   const orders = JSON.parse(localStorage.getItem("r2man_orders") || "[]");
   orders.push(order); localStorage.setItem("r2man_orders", JSON.stringify(orders));
@@ -310,7 +315,67 @@ function addToCart(p, size){
   save(); renderCart(); bump($("#count"), "bump"); toast(`${p.brand} ${p.name} (${size}) у кошику`);
 }
 
-const closeAll = () => { document.body.classList.remove("open","fopen"); if(step==="done") step="cart"; };
+const closeAll = () => { document.body.classList.remove("open","fopen"); if(step==="done" || step==="account") step="cart"; };
+
+// ---------- акаунт ----------
+// shortcut: акаунти зберігаються в localStorage цього браузера (на іншому пристрої їх не буде), пароль — хеш у браузері, а не справжній захист; для справжніх акаунтів потрібен сервер.
+const users = () => JSON.parse(localStorage.getItem("r2man_users") || "{}");
+const normPhone = v => { const d = String(v).replace(/\D/g, ""); return /^(380|80|0)?\d{9}$/.test(d) ? "+380" + d.slice(-9) : ""; };
+console.assert(normPhone("050 123-45-67")==="+380501234567" && normPhone("+380501234567")==="+380501234567" && normPhone("123")==="", "normPhone");
+const me = () => users()[localStorage.getItem("r2man_user")] || null;
+function updateMe(patch){ const all = users(), u = me(); if(!u) return; all[u.phone] = {...u, ...patch}; localStorage.setItem("r2man_users", JSON.stringify(all)); }
+async function pwHash(phone, pw){ const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`r2man-user:${phone}:${pw}`)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,"0")).join(""); }
+let accTab = "login";
+const ORDER_ST_CLS = {"Нове":0,"Підтверджено":1,"Відправлено":2,"Виконано":3,"Скасовано":4};
+function openAccount(tab){ if(tab) accTab = tab; closeProduct(); step = "account"; document.body.classList.add("open"); renderAccount(); }
+function renderAccount(){
+  const u = me(), body = $("#drawerBody"), foot = $("#drawerFoot");
+  $("#openAcc").classList.toggle("on", !!u);
+  if(!u){
+    $("#drawerTitle").textContent = accTab==="login" ? "Вхід" : "Реєстрація";
+    body.innerHTML = `<div class="acc-tabs"><button class="${accTab==="login"?'on':''}" data-acc="login">Вхід</button><button class="${accTab==="reg"?'on':''}" data-acc="reg">Реєстрація</button></div>
+      <form id="accForm" novalidate>
+        ${accTab==="reg" ? `<label>Ім'я та прізвище<input name="name" required minlength="2" autocomplete="name" placeholder="Іван Петренко"></label>` : ""}
+        <label>Телефон<input name="phone" type="tel" required autocomplete="tel" placeholder="+380XXXXXXXXX"></label>
+        <label>Пароль<input name="pw" type="password" required minlength="6" autocomplete="${accTab==="reg"?'new-password':'current-password'}" placeholder="${accTab==="reg"?'Мінімум 6 символів':''}"></label>
+        <p class="acc-err" id="accErr" role="alert"></p>
+      </form>
+      <ul class="acc-perks"><li>Замовлення в один клік — адреса заповнюється сама</li><li>Історія і статуси замовлень</li><li>Обране завжди під рукою</li></ul>`;
+    foot.innerHTML = `<button class="btn" form="accForm" type="submit">${accTab==="login" ? "Увійти" : "Створити акаунт"} <span class="arrow">→</span></button>`;
+    return;
+  }
+  const all = JSON.parse(localStorage.getItem("r2man_orders") || "[]");
+  const mine = all.filter(o => o.user===u.phone || normPhone(o.customer?.phone)===u.phone).reverse();
+  $("#drawerTitle").textContent = "Мій акаунт";
+  body.innerHTML = `<div class="acc-head"><span class="ava">${esc(u.name.trim()[0]||"R").toUpperCase()}</span><div><b>${esc(u.name)}</b><small>${esc(u.phone)}</small></div></div>
+    <div class="acc-stats"><div><b>${mine.length}</b><span>замовлень</span></div><div><b>${money(mine.filter(o=>o.status!=="Скасовано").reduce((s,o)=>s+o.total,0))}</b><span>витрачено</span></div><div><b>${favs.size}</b><span>в обраному</span></div></div>
+    <h4 class="acc-h">Мої замовлення</h4>
+    ${mine.length ? mine.map(o => `<div class="acc-ord"><div><b>№ ${esc(o.id)}</b><small>${new Date(o.date).toLocaleDateString("uk-UA")} · ${o.items.reduce((n,i)=>n+i.qty,0)} шт</small></div><em class="ost s${ORDER_ST_CLS[o.status||"Нове"]}">${esc(o.status||"Нове")}</em><b>${money(o.total)}</b></div>`).join("") : `<p class="acc-empty">Замовлень ще немає — саме час щось обрати.</p>`}
+    <h4 class="acc-h">Дані для доставки</h4>
+    <form id="profForm" novalidate>
+      <label>Ім'я та прізвище<input name="name" required minlength="2" value="${esc(u.name)}"></label>
+      <div class="row"><label>Місто<input name="city" value="${esc(u.city||"")}" placeholder="Київ"></label><label>Відділення НП<input name="branch" value="${esc(u.branch||"")}" placeholder="№ 12"></label></div>
+      <button class="btn ghost" type="submit">Зберегти</button>
+    </form>`;
+  foot.innerHTML = `<button class="btn ghost" id="logoutBtn">Вийти з акаунта</button>`;
+}
+async function submitAcc(form){
+  const err = $("#accErr"), phone = normPhone(form.phone.value), pw = form.pw.value, all = users();
+  const fail = m => { err.textContent = m; bump(form, "shake"); };
+  if(!phone) return fail("Введи номер у форматі +380XXXXXXXXX");
+  if(pw.length < 6) return fail("Пароль — мінімум 6 символів");
+  const h = await pwHash(phone, pw);
+  if(accTab==="reg"){
+    const name = form.name.value.trim();
+    if(name.length < 2) return fail("Вкажи ім'я");
+    if(all[phone]) return fail("Акаунт з цим номером уже є — увійди");
+    all[phone] = {name, phone, hash:h, city:"", branch:"", created:new Date().toISOString()};
+    localStorage.setItem("r2man_users", JSON.stringify(all));
+  } else if(!all[phone] || all[phone].hash !== h) return fail("Невірний телефон або пароль");
+  localStorage.setItem("r2man_user", phone);
+  toast(accTab==="reg" ? `Вітаємо в R2MAN, ${all[phone].name.split(" ")[0]}!` : `З поверненням, ${all[phone].name.split(" ")[0]}!`);
+  renderAccount();
+}
 
 // ---------- події ----------
 document.addEventListener("click", e => {
@@ -342,13 +407,16 @@ document.addEventListener("click", e => {
   else if(d.inc){ cart[d.inc].qty++; save(); renderCart(); }
   else if(d.dec){ if(--cart[d.dec].qty<1) cart.splice(d.dec,1); save(); renderCart(); }
   else if(d.del){ cart.splice(d.del,1); save(); renderCart(); }
-  else if(t.id==="openCart"){ closeProduct(); document.body.classList.add("open"); renderCart(); }
+  else if(t.id==="openCart" || t.id==="tbCart"){ closeProduct(); if(step==="account") step="cart"; document.body.classList.add("open"); renderCart(); }
+  else if(t.id==="openAcc" || t.id==="tbAcc") openAccount();
+  else if(d.acc){ if(step!=="account") step="account"; accTab = d.acc; renderAccount(); }
+  else if(t.id==="logoutBtn"){ localStorage.removeItem("r2man_user"); accTab = "login"; renderAccount(); toast("Ти вийшов з акаунта"); }
+  else if(t.id==="themeBtn"){ const dark = document.documentElement.dataset.theme !== "dark"; document.documentElement.dataset.theme = dark ? "dark" : ""; localStorage.setItem("r2man_theme", dark ? "dark" : "light"); }
   else if(d.quick){ resetFilters(); f.flags.add(d.quick); renderCatalog(); closeAll(); $("#catalog").scrollIntoView({behavior:"smooth"}); }
   else if(d.cattile){ resetFilters(); f.cats.add(d.cattile); renderCatalog(); $("#catalog").scrollIntoView({behavior:"smooth"}); }
   else if(t.id==="sgAll"){ hideSuggest(); $("#catalog").scrollIntoView({behavior:"smooth"}); }
   else if(t.id==="tbCatalog") $("#catalog").scrollIntoView({behavior:"smooth"});
   else if(t.id==="tbSearch"){ scrollTo({top:0, behavior:"smooth"}); $("#q").focus({preventScroll:true}); }
-  else if(t.id==="tbCart"){ closeProduct(); document.body.classList.add("open"); renderCart(); }
   else if(t.id==="openFavs" || t.id==="tbFavs"){ resetFilters(); f.fav = true; renderCatalog(); $("#catalog").scrollIntoView({behavior:"smooth"}); }
   else if(t.id==="openFilters") document.body.classList.add("fopen");
   else if(t.id==="gPrev") setSlide(slide-1);
@@ -383,7 +451,12 @@ document.addEventListener("input", e => {
   else if(t.id==="pFrom"){ f.min = t.value==="" ? PMIN : Math.max(0, +t.value); renderCatalog(); }
   else if(t.id==="pTo"){ f.max = t.value==="" ? PMAX : Math.max(0, +t.value); renderCatalog(); }
 });
-document.addEventListener("submit", e => { e.preventDefault(); submitOrder(e.target); });
+document.addEventListener("submit", e => {
+  e.preventDefault(); const form = e.target;
+  if(form.id==="accForm") submitAcc(form);
+  else if(form.id==="profForm"){ if(form.name.value.trim().length < 2) return form.reportValidity(); updateMe({name: form.name.value.trim(), city: form.city.value.trim(), branch: form.branch.value.trim()}); toast("Дані збережено"); renderAccount(); }
+  else submitOrder(form);
+});
 document.addEventListener("keydown", e => {
   const pm = document.body.classList.contains("pmopen");
   if(e.target.id==="q" && e.key==="Enter"){ hideSuggest(); e.target.blur(); toCatalog(); }
@@ -409,3 +482,4 @@ addEventListener("scroll", () => {
 }, {passive:true});
 
 renderCatalog(); renderCart(); renderSeen(); route();
+$("#openAcc").classList.toggle("on", !!me());
