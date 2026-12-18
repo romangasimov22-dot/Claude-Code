@@ -25,6 +25,7 @@ const CATS = uniq("cat").sort((a,b) => (CATEGORIES.indexOf(a)+1||99) - (CATEGORI
 const PRICES = PRODUCTS.length ? PRODUCTS.map(p=>p.price) : [0];
 const PMIN = Math.floor(Math.min(...PRICES)/100)*100;
 const PMAX = Math.max(Math.ceil(Math.max(...PRICES)/100)*100, PMIN + 100); // повзунку потрібен ненульовий діапазон
+const PSTEP = PMAX - PMIN >= 1000 ? 100 : 1; // дешевий каталог — крок 1 ₴, інакше повзунок має 1–2 положення
 const HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.6-4.5-9.4-9.2C1.2 7.6 3.6 4.5 7 4.5c2 0 3.7 1.1 5 2.9 1.3-1.8 3-2.9 5-2.9 3.4 0 5.8 3.1 4.4 6.8-1.8 4.7-9.4 9.2-9.4 9.2Z"/></svg>';
 const sku = id => "R2-" + String(id).padStart(4,"0"); // той самий формат, що в адмінці
 // пошук за ID: «12», «#12», «R2-0012», «r20012» → 12
@@ -33,7 +34,7 @@ console.assert(idQ("12")===12 && idQ("#12")===12 && idQ("R2-0012")===12 && idQ("
 const hit = (p, q) => `${p.brand} ${p.name} ${p.cat} ${p.color} ${sku(p.id)}`.toLowerCase().includes(q) || p.id === idQ(q);
 const sale = p => p.old ? Math.round((1-p.price/p.old)*100) : 0;
 
-const f = {q:"", cats:new Set(), brands:new Set(), sizes:new Set(), min:PMIN, max:PMAX, sort:"pop", fav:false, flags:new Set()};
+const f = {q:"", cats:new Set(), brands:new Set(), sizes:new Set(), min:null, max:null, sort:"pop", fav:false, flags:new Set()};
 let cart = JSON.parse(localStorage.getItem("r2man_cart") || "[]");
 const favs = new Set(JSON.parse(localStorage.getItem("r2man_favs") || "[]"));
 const picked = {}; // вибраний розмір для кожного товару
@@ -48,7 +49,8 @@ $("#fCats").innerHTML = checks("cats", CATS, "cat");
 $("#fBrands").innerHTML = checks("brands", BRANDS, "brand");
 $("#fSizes").innerHTML = SIZES.map(s => `<button data-fsize="${s}">${s}</button>`).join("");
 $("#brandRow").insertAdjacentHTML("beforeend", BRANDS.map(b => `<button data-brandpick="${esc(b)}">${esc(b)}</button>`).join(""));
-for (const el of [$("#pMin"), $("#pMax")]) Object.assign(el, {min:PMIN, max:PMAX, step:100});
+for (const el of [$("#pMin"), $("#pMax")]) Object.assign(el, {min:PMIN, max:PMAX, step:PSTEP});
+for(const el of [$("#pFrom"), $("#pTo")]) el.step = PSTEP;
 $("#pFrom").placeholder = PMIN; $("#pTo").placeholder = PMAX;
 
 function matches(p){
@@ -59,7 +61,7 @@ function matches(p){
     && (!f.sizes.size || p.sizes.some(s => f.sizes.has(s)))
     && (!f.fav || favs.has(p.id))
     && (!f.flags.has("new") || p.isNew) && (!f.flags.has("sale") || p.old)
-    && p.price >= f.min && (f.max >= PMAX || p.price <= f.max); // «до» за межею каталогу = без верхньої межі
+    && (f.min==null || p.price >= f.min) && (f.max==null || p.price <= f.max);
 }
 const SORTS = {
   pop: (a,b) => !!b.top - !!a.top,
@@ -75,11 +77,11 @@ function syncControls(){
   document.querySelectorAll("[data-f]").forEach(c => c.checked = f[c.dataset.f].has(c.value));
   document.querySelectorAll("[data-flag]").forEach(c => c.checked = f.flags.has(c.dataset.flag));
   document.querySelectorAll("[data-fsize]").forEach(b => b.classList.toggle("on", f.sizes.has(b.dataset.fsize)));
-  $("#pMin").value = f.min; $("#pMax").value = f.max; $("#q").value = f.q; $("#sort").value = f.sort;
+  $("#pMin").value = f.min ?? PMIN; $("#pMax").value = f.max ?? PMAX; $("#q").value = f.q; $("#sort").value = f.sort;
   // поки людина друкує в полі «від/до», не переписуємо його значення
-  if(document.activeElement !== $("#pFrom")) $("#pFrom").value = f.min!==PMIN ? f.min : "";
-  if(document.activeElement !== $("#pTo"))   $("#pTo").value   = f.max!==PMAX ? f.max : "";
-  const lo = Math.max(PMIN, Math.min(f.min, PMAX)), hi = Math.min(PMAX, Math.max(f.max, PMIN));
+  if(document.activeElement !== $("#pFrom")) $("#pFrom").value = f.min ?? "";
+  if(document.activeElement !== $("#pTo"))   $("#pTo").value   = f.max ?? "";
+  const lo = Math.max(PMIN, Math.min(f.min ?? PMIN, PMAX)), hi = Math.min(PMAX, Math.max(f.max ?? PMAX, PMIN));
   $("#pFill").style.left = (lo-PMIN)/(PMAX-PMIN)*100 + "%";
   $("#pFill").style.right = (PMAX-hi)/(PMAX-PMIN)*100 + "%";
   for(const el of [$("#favCount"), $("#favCount2")]){ el.textContent = favs.size; el.hidden = !favs.size; }
@@ -120,7 +122,7 @@ function renderCatalog(){
     ...[...f.cats].map(v => [v, "cats:"+v]),
     ...[...f.brands].map(v => [v, "brands:"+v]),
     ...[...f.sizes].map(v => [v, "sizes:"+v]),
-    ...(priceSet() ? [[`${money(f.min)} – ${money(f.max)}`, "price"]] : []),
+    ...(priceSet() ? [[f.min!=null && f.max!=null ? `${money(f.min)} – ${money(f.max)}` : f.min!=null ? `від ${money(f.min)}` : `до ${money(f.max)}`, "price"]] : []),
   ];
   $("#chips").innerHTML = chips.map(([t,k]) => `<button data-chip="${esc(k)}">${esc(t)}</button>`).join("") + (chips.length ? '<button class="clear" id="resetFilters2">Скинути все</button>' : "");
 
@@ -134,8 +136,8 @@ function renderCatalog(){
     : `<div class="nores"><b>${f.fav && !favs.size ? "В обраному поки порожньо" : "Нічого не знайдено"}</b><p>${f.fav && !favs.size ? "Натисни на сердечко на товарі, щоб зберегти його тут" : "Спробуй змінити фільтри або пошуковий запит"}</p><button class="btn" id="resetFilters3">${f.fav && !favs.size ? "До каталогу" : "Скинути фільтри"}</button></div>`;
 }
 
-const priceSet = () => f.min!==PMIN || f.max!==PMAX;
-function resetFilters(){ Object.assign(f, {q:"", min:PMIN, max:PMAX, fav:false}); f.cats.clear(); f.brands.clear(); f.sizes.clear(); f.flags.clear(); renderCatalog(); }
+const priceSet = () => f.min!=null || f.max!=null;
+function resetFilters(){ Object.assign(f, {q:"", min:null, max:null, fav:false}); f.cats.clear(); f.brands.clear(); f.sizes.clear(); f.flags.clear(); renderCatalog(); }
 const toCatalog = () => { if(scrollY < $("#catalog").offsetTop - 200) $("#catalog").scrollIntoView({behavior:"smooth"}); };
 
 // self-check фільтрації (видно в консолі браузера, якщо щось зламається)
@@ -459,7 +461,7 @@ document.addEventListener("click", e => {
   else if(d.brandpick){ resetFilters(); f.brands.add(d.brandpick); renderCatalog(); $("#catalog").scrollIntoView({behavior:"smooth"}); }
   else if(d.chip){
     const [k, v] = d.chip.split(/:(.*)/);
-    if(k==="q") f.q=""; else if(k==="fav") f.fav=false; else if(k==="price"){ f.min=PMIN; f.max=PMAX; } else f[k].delete(v);
+    if(k==="q") f.q=""; else if(k==="fav") f.fav=false; else if(k==="price"){ f.min=null; f.max=null; } else f[k].delete(v);
     renderCatalog();
   }
   else if(d.inc){ cart[d.inc].qty++; save(); renderCart(); }
@@ -499,16 +501,17 @@ document.addEventListener("change", e => {
   if(c.dataset.flag){ c.checked ? f.flags.add(c.dataset.flag) : f.flags.delete(c.dataset.flag); renderCatalog(); }
   else if(c.dataset.f){ c.checked ? f[c.dataset.f].add(c.value) : f[c.dataset.f].delete(c.value); renderCatalog(); }
   else if(c.id==="sort"){ f.sort = c.value; renderCatalog(); }
-  else if(c.id==="pFrom" || c.id==="pTo"){ if($("#pFrom").value && $("#pTo").value && f.min > f.max) [f.min, f.max] = [f.max, f.min]; c.blur(); renderCatalog(); }
+  else if(c.id==="pFrom" || c.id==="pTo"){ if(f.min!=null && f.max!=null && f.min > f.max) [f.min, f.max] = [f.max, f.min]; c.blur(); renderCatalog(); }
 });
 document.addEventListener("input", e => {
   const t = e.target;
   t.setCustomValidity?.("");
   if(t.id==="q"){ f.q = t.value; renderCatalog(); renderSuggest(); }
-  else if(t.id==="pMin"){ f.min = Math.min(+t.value, f.max); renderCatalog(); }
-  else if(t.id==="pMax"){ f.max = Math.max(+t.value, f.min); renderCatalog(); }
-  else if(t.id==="pFrom"){ f.min = t.value==="" ? PMIN : Math.max(0, +t.value); renderCatalog(); }
-  else if(t.id==="pTo"){ f.max = t.value==="" ? PMAX : Math.max(0, +t.value); renderCatalog(); }
+  // повзунок у крайньому положенні = межу знято
+  else if(t.id==="pMin"){ const v = Math.min(+t.value, f.max ?? PMAX); f.min = v <= PMIN ? null : v; renderCatalog(); }
+  else if(t.id==="pMax"){ const v = Math.max(+t.value, f.min ?? PMIN); f.max = v >= PMAX ? null : v; renderCatalog(); }
+  else if(t.id==="pFrom"){ f.min = t.value==="" ? null : Math.max(0, +t.value); renderCatalog(); }
+  else if(t.id==="pTo"){ f.max = t.value==="" ? null : Math.max(0, +t.value); renderCatalog(); }
   else if(t.name==="pw" && $("#pwRules")) $("#pwRules").querySelectorAll("li").forEach((li, i) => li.classList.toggle("ok", PW_RULES[i][1](t.value)));
 });
 document.addEventListener("submit", e => {
