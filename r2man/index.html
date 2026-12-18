@@ -58,6 +58,7 @@
   <aside class="side" id="side" aria-label="Фільтри">
     <div class="side-head"><b>Фільтри</b><button class="x" id="closeFilters" aria-label="Закрити фільтри">×</button></div>
     <div class="fgroup"><h4>Добірки</h4><div id="fFlags"><label class="check"><input type="checkbox" data-flag="new">Новинки<em id="cntNew"></em></label><label class="check"><input type="checkbox" data-flag="sale">Зі знижкою<em id="cntSale"></em></label></div></div>
+    <div class="fgroup"><h4>Для кого</h4><div id="fGender"></div></div>
     <div class="fgroup"><h4>Тип одягу</h4><div id="fCats"></div></div>
     <div class="fgroup"><h4>Бренд</h4><div id="fBrands"></div></div>
     <div class="fgroup"><h4>Розмір</h4><div class="sizepick" id="fSizes"></div></div>
@@ -110,7 +111,7 @@
     <details><summary>Як швидко ви відправляєте?</summary><p>Замовлення, оформлені до 16:00, відправляємо Новою Поштою того ж дня. Доставка по Україні займає 1–2 дні.</p></details>
     <details><summary>Як оплатити?</summary><p>Накладеним платежем при отриманні у відділенні або карткою онлайн. Перед відправкою ми зателефонуємо для підтвердження.</p></details>
     <details><summary>Можна обміняти або повернути?</summary><p>Так, протягом 14 днів після отримання, якщо річ не носили і збережені бирки. Напиши нам — підкажемо, як відправити.</p></details>
-    <details><summary>Як вибрати розмір?</summary><p>У картці кожного товару є таблиця розмірів одягу або взуття. Якщо сумніваєшся між двома розмірами — напиши нам свої заміри, допоможемо.</p></details>
+    <details><summary>Як вибрати розмір?</summary><p>Напиши нам у чат на сайті свої заміри або зріст і вагу — підкажемо, який розмір підійде.</p></details>
     <details><summary>Чи можна приміряти на пошті?</summary><p>Так, при оплаті накладеним платежем ти можеш оглянути й приміряти річ у відділенні перед оплатою.</p></details>
   </div>
 </section>
@@ -165,6 +166,16 @@
 </div>
 
 <script src="assets/icons.js"></script>
+<!-- чат з менеджером (з'являється, коли підключена спільна база) -->
+<button class="chat-fab" id="chatFab" type="button" hidden aria-label="Чат з менеджером"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Чат</span><b id="chatDot" hidden></b></button>
+<section class="chat-box" id="chatBox" hidden aria-label="Чат з менеджером">
+  <header><div><b>Чат з менеджером</b><small id="chatHours"></small></div><button type="button" id="chatX" aria-label="Закрити чат">×</button></header>
+  <div class="chat-log" id="chatLog" aria-live="polite"></div>
+  <form class="chat-form" id="chatForm">
+    <input id="chatName" maxlength="60" placeholder="Як до тебе звертатись?" autocomplete="given-name">
+    <div><textarea id="chatMsg" rows="1" maxlength="2000" placeholder="Напиши повідомлення…" aria-label="Повідомлення"></textarea><button type="submit" aria-label="Надіслати">→</button></div>
+  </form>
+</section>
 <script src="assets/products.js"></script>
 <script src="assets/config.js"></script>
 <script>/* є спільна база — спершу беремо товари з неї (чекаємо до 4 с), інакше показуємо products.js */

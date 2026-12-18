@@ -1,13 +1,15 @@
 // Спільна база (Supabase). Якщо config.js порожній — CLOUD = null і все працює локально, як раніше.
+// поля товару, яких не бачить сайт
+const R2_PRIVATE = ["supplier", "cost", "supSku"];
 const CLOUD = (() => {
   const c = window.R2_SUPABASE || {};
   if(!c.url || !c.key || !window.supabase) return null;
   // сайт завжди ходить у базу як анонімний відвідувач; вхід зберігається лише в CRM
   const sb = window.supabase.createClient(c.url, c.key, {auth: {persistSession: !!window.R2_ADMIN, storageKey: "r2man_auth"}});
   const ok = ({data, error}) => { if(error) throw error; return data; };
-  // товар у базі: data — те, що бачить сайт; private — лише для CRM (постачальник)
-  const toRow = (p, pos) => { const {supplier, ...data} = p; return {id: p.id, pos, data, private: supplier ? {supplier} : {}}; };
-  const fromRow = r => ({...r.data, id: r.id, ...(r.private?.supplier ? {supplier: r.private.supplier} : {})});
+  // товар у базі: data — те, що бачить сайт; private — лише для CRM (постачальник, закупівля, артикул постачальника)
+  const toRow = (p, pos) => { const data = {...p}, priv = {}; for(const k of R2_PRIVATE) if(k in data){ priv[k] = data[k]; delete data[k]; } return {id: p.id, pos, data, private: priv}; };
+  const fromRow = r => ({...r.data, ...(r.private || {}), id: r.id});
   let snapP = new Map(), snapO = new Map(); // що зараз лежить у базі — щоб відправляти лише змінене
   const rememberP = list => { snapP = new Map(list.map((p,i) => [p.id, JSON.stringify(toRow(p,i))])); };
   const rememberO = list => { snapO = new Map(list.map(o => [o.id, JSON.stringify(o)])); };
@@ -55,6 +57,10 @@ const CLOUD = (() => {
       rememberO(list); return changed.length + gone.length;
     },
     async setKV(key, value){ ok(await sb.from("kv").upsert({key, value})); },
+    // чат: клієнт бачить лише свою розмову (знає її uuid), працівники — усі
+    async chatRead(thread, after = 0){ return ok(await sb.rpc("chat_read", {t: thread, after})); },
+    async chatSend(thread, body, name = "", staff = false){ ok(await sb.from("chat").insert({thread, body, name: String(name).slice(0, 60), staff})); },
+    async chatAll(after = 0){ return ok(await sb.from("chat").select("*").gt("id", after).order("id").limit(1000)); },
   };
 })();
 window.R2_CLOUD = !!CLOUD;

@@ -57,6 +57,31 @@ grant select on kv to anon;
 revoke select on products from anon;
 grant select (id, pos, data, updated_at) on products to anon;
 
+-- чат клієнт ↔ менеджер. Клієнт знає лише uuid своєї розмови й читає її через chat_read
+create table if not exists chat (
+  id         bigserial primary key,
+  thread     uuid not null,
+  staff      boolean not null default false,  -- true — відповів менеджер
+  name       text not null default '',
+  body       text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists chat_thread_idx on chat (thread, id);
+alter table chat drop constraint if exists chat_size;
+alter table chat add constraint chat_size check (length(body) between 1 and 2000 and length(name) <= 60);
+alter table chat enable row level security;
+drop policy if exists "client writes chat" on chat;
+drop policy if exists "staff manages chat" on chat;
+create policy "client writes chat" on chat for insert to anon, authenticated with check (staff = false);
+create policy "staff manages chat" on chat for all to authenticated using (is_staff()) with check (is_staff());
+create or replace function chat_read(t uuid, after bigint default 0) returns setof chat
+  language sql stable security definer set search_path = public as
+$$ select * from chat where thread = t and id > after order by id limit 500 $$;
+grant insert on chat to anon;
+grant select, insert, update, delete on chat to authenticated;
+grant usage on sequence chat_id_seq to anon, authenticated;
+grant execute on function chat_read(uuid, bigint) to anon, authenticated;
+
 -- ↓↓↓ впиши свій email і email-и помічників (ті самі, що в Authentication → Users)
 insert into staff (email) values
   ('твій@email.com')

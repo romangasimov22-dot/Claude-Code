@@ -12,8 +12,6 @@ const ALL_PRODUCTS = ((!window.R2_CLOUD && JSON.parse(localStorage.getItem("r2ma
     else if(/^https?:\/\//.test(v)) el.href = v; });
 }
 const PRODUCTS = ALL_PRODUCTS.filter(p => !p.hidden);
-const SHOE_CHART = [["35","22.5"],["36","23"],["37","23.5"],["38","24.5"],["39","25"],["40","25.5"],["41","26"],["42","27"],["43","27.5"],["44","28"],["45","29"],["46","29.5"],["47","30"]];
-const SIZE_CHART = [["XXS","80–86","66–70","158–164"],["XS","86–90","70–74","164–170"],["S","90–96","74–80","170–176"],["M","96–102","80–86","176–182"],["L","102–108","86–92","182–188"],["XL","108–114","92–98","188–194"],["XXL","114–120","98–104","190–196"],["XXXL","120–128","104–112","192–198"]];
 
 const $ = s => document.querySelector(s);
 const money = n => n.toLocaleString("uk-UA") + " ₴";
@@ -34,7 +32,7 @@ console.assert(idQ("12")===12 && idQ("#12")===12 && idQ("R2-0012")===12 && idQ("
 const hit = (p, q) => `${p.brand} ${p.name} ${p.cat} ${p.sub} ${p.color} ${sku(p.id)}`.toLowerCase().includes(q) || p.id === idQ(q);
 const sale = p => p.old ? Math.round((1-p.price/p.old)*100) : 0;
 
-const f = {q:"", cats:new Set(), subs:new Set(), brands:new Set(), sizes:new Set(), min:null, max:null, sort:"pop", fav:false, flags:new Set()};
+const f = {q:"", genders:new Set(), cats:new Set(), subs:new Set(), brands:new Set(), sizes:new Set(), min:null, max:null, sort:"pop", fav:false, flags:new Set()};
 let cart = JSON.parse(localStorage.getItem("r2man_cart") || "[]");
 const favs = new Set(JSON.parse(localStorage.getItem("r2man_favs") || "[]"));
 const picked = {}; // вибраний розмір для кожного товару
@@ -60,6 +58,7 @@ const checks = (key, list, field) => list.map(v => `<label class="check"><input 
 $("#fCats").innerHTML = CATS.map(c => { const subs = (CAT_TREE[c] || []).filter(s => PRODUCTS.some(p => p.sub===s));
   return checks("cats", [c], "cat") + (subs.length ? `<div class="subs">${checks("subs", subs, "sub")}</div>` : ""); }).join("");
 $("#fBrands").innerHTML = checks("brands", BRANDS, "brand");
+$("#fGender").innerHTML = [["Чоловіче","Чоловікам"],["Жіноче","Жінкам"]].map(([v,t]) => `<label class="check"><input type="checkbox" data-f="genders" value="${v}">${t}<em>${PRODUCTS.filter(p => (p.gender || "Унісекс") === v || (p.gender || "Унісекс") === "Унісекс").length}</em></label>`).join("");
 $("#fSizes").innerHTML = SIZES.map(s => `<button data-fsize="${s}">${s}</button>`).join("");
 $("#brandRow").insertAdjacentHTML("beforeend", BRANDS.map(b => `<button data-brandpick="${esc(b)}">${esc(b)}</button>`).join(""));
 for (const el of [$("#pMin"), $("#pMax")]) Object.assign(el, {min:PMIN, max:PMAX, step:PSTEP});
@@ -70,6 +69,7 @@ function matches(p){
   const q = f.q.trim().toLowerCase();
   return (!q || hit(p, q))
     && (!f.cats.size || f.cats.has(p.cat) && (!CAT_TREE[p.cat]?.some(s => f.subs.has(s)) || f.subs.has(p.sub))) // підкатегорії звужують лише свою категорію
+    && (!f.genders.size || f.genders.has(p.gender || "Унісекс") || (p.gender || "Унісекс") === "Унісекс")
     && (!f.brands.size || f.brands.has(p.brand))
     && (!f.sizes.size || p.sizes.some(s => f.sizes.has(s)))
     && (!f.fav || favs.has(p.id))
@@ -117,7 +117,6 @@ const cardHTML = (p, i, q="") => `
         <h3><a href="#product-${p.id}">${hl(p.name,q)}</a></h3>
         <div class="cost">${money(p.price)}${p.old?`<s>${money(p.old)}</s>`:''}</div>
         <div class="meta"><span>${esc(p.color)}</span>${p.sizes[0]==="ONE SIZE" ? "<span>One size</span>" : `<span class="szs">${p.sizes.slice(0,5).map(s=>`<i class="${f.sizes.has(s)?'hit':''}">${s}</i>`).join("")}${p.sizes.length>5?`<i>+${p.sizes.length-5}</i>`:''}</span>`}</div>
-        ${p.stock<5?`<span class="note">Залишилось ${p.stock} шт</span>`:''}
       </div>
     </article>`;
 
@@ -132,6 +131,7 @@ function renderCatalog(){
     ...(f.fav ? [["Обране", "fav"]] : []),
     ...(q ? [[`«${q}»`, "q"]] : []),
     ...[...f.flags].map(v => [v==="new" ? "Новинки" : "Зі знижкою", "flags:"+v]),
+    ...[...f.genders].map(v => [v==="Чоловіче" ? "Чоловікам" : "Жінкам", "genders:"+v]),
     ...[...f.cats].map(v => [v, "cats:"+v]),
     ...[...f.subs].map(v => [v, "subs:"+v]),
     ...[...f.brands].map(v => [v, "brands:"+v]),
@@ -151,7 +151,7 @@ function renderCatalog(){
 }
 
 const priceSet = () => f.min!=null || f.max!=null;
-function resetFilters(){ Object.assign(f, {q:"", min:null, max:null, fav:false}); f.cats.clear(); f.subs.clear(); f.brands.clear(); f.sizes.clear(); f.flags.clear(); renderCatalog(); }
+function resetFilters(){ Object.assign(f, {q:"", min:null, max:null, fav:false}); f.genders.clear(); f.cats.clear(); f.subs.clear(); f.brands.clear(); f.sizes.clear(); f.flags.clear(); renderCatalog(); }
 const toCatalog = () => { if(scrollY < $("#catalog").offsetTop - 200) $("#catalog").scrollIntoView({behavior:"smooth"}); };
 
 // self-check фільтрації (видно в консолі браузера, якщо щось зламається)
@@ -174,7 +174,7 @@ $("#cntNew").textContent = PRODUCTS.filter(p => p.isNew).length;
     + (onSale ? `<button class="bx-sale" data-quick="sale"><small>Sale</small><b>−${sale(hot)}%</b><span>знижки на ${onSale} ${plural(onSale)} →</span></button>` : "")
     + `<div class="bx-st"><small>R2MAN у цифрах</small>${[
       [new Set(PRODUCTS.map(p => p.brand)).size, "брендів", '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7Z"/>'],
-      [PRODUCTS.filter(p => p.stock > 0).length, "речей в наявності", '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>'],
+      [PRODUCTS.length, "речей в наявності", '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>'],
       [14, "днів на обмін", '<path d="M4 9h13l-3-3M20 15H7l3 3"/>']
     ].map(([n, t, ic]) => `<div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ic}</svg></i><span>${t}</span><b>${n}</b></div>`).join("")}</div>`
     + fresh.map(p => bxCard(p, "sm")).join(""));
@@ -243,7 +243,7 @@ function openProduct(id){
     <h2 id="pmTitle">${esc(p.name)}</h2>
     <button class="pm-sku" data-copy="${sku(p.id)}" title="Скопіювати ID">ID <b>${sku(p.id)}</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
     <div class="prices big"><span class="price">${money(p.price)}</span>${p.old?`<span class="old">${money(p.old)}</span><span class="save">Економія ${money(p.old-p.price)}</span>`:''}</div>
-    <div class="pm-meta"><span>Колір: <b>${esc(p.color)}</b></span><span class="stockline ${p.stock<5?'low2':''}"><i></i>${p.stock<5?`Залишилось ${p.stock} шт`:'В наявності'}</span></div>
+    <div class="pm-meta"><span>Колір: <b>${esc(p.color)}</b></span><span class="stockline"><i></i>В наявності</span></div>
     <div><div class="lbl">Розмір</div><div class="sizes big">${p.sizes.map(s=>`<button class="${picked[p.id]===s?'on':''}" data-size="${s}" data-id="${p.id}">${s}</button>`).join("")}</div></div>
     <div class="pm-actions">
       <button class="btn" data-add="${p.id}">Додати в кошик <span class="arrow">→</span></button>
@@ -253,12 +253,10 @@ function openProduct(id){
     <button class="btn ghost buynow" data-add="${p.id}" data-now="1">Купити зараз</button>
     <div class="pm-perks"><span>Відправка в день замовлення</span><span>Обмін 14 днів</span><span>Оплата при отриманні</span></div>
     <details open><summary>Опис</summary><p>${esc(p.desc)}</p></details>
-    ${p.sizes.some(s => SHOE_CHART.some(r => r[0]===s)) ? `<details><summary>Таблиця розмірів взуття</summary><table><tr><th>Розмір EU</th><th>Довжина стопи, см</th></tr>${SHOE_CHART.map(r=>`<tr${p.sizes.includes(r[0])?'':' class="na"'}>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></details>` : ""}
-    ${!p.sizes.some(s => SIZE_CHART.some(r => r[0]===s)) ? "" : `<details><summary>Таблиця розмірів</summary><table><tr><th>Розмір</th><th>Груди, см</th><th>Талія, см</th><th>Зріст, см</th></tr>${SIZE_CHART.map(r=>`<tr${p.sizes.includes(r[0])?'':' class="na"'}>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></details>`}
     <details><summary>Доставка та оплата</summary><p>Новою Поштою по всій Україні, 1–2 дні. Оплата при отриманні або карткою. Обмін і повернення протягом 14 днів.</p></details>
     <div class="pm-bar"><div><b>${money(p.price)}</b><small>${esc(p.name)}</small></div><button class="btn" data-add="${p.id}">У кошик</button></div>`;
   // під фото: характеристики плитками + схожі товари (на телефоні — після кнопок покупки)
-  const specs = [["Бренд", p.brand], ["Тип", p.sub || p.cat], ["Колір", p.color], ["Склад", p.material], ["Сезон", p.season], ["Розміри", p.sizes.join(" · ")], ["ID", sku(p.id)]].filter(x => x[1]);
+  const specs = [["Бренд", p.brand], ["Для кого", p.gender], ["Тип", p.sub || p.cat], ["Колір", p.color], ["Склад", p.material], ["Сезон", p.season], ["Розміри", p.sizes.join(" · ")], ["ID", sku(p.id)]].filter(x => x[1]);
   $("#pmExtra").innerHTML = `<div class="pm-specs"><h3>Характеристики</h3><dl>${specs.map(([k,v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></div>`
     + (related.length ? `<h3 class="rel-title">Схожі товари</h3><div class="related">${related.map(r => `<a class="mini" href="#product-${r.id}"><div class="pic ${r.tone}">${art(r)}</div><span class="brand">${esc(r.brand)}</span><b>${esc(r.name)}</b><span>${money(r.price)}</span></a>`).join("")}</div>` : "");
   setSlide(0);
@@ -538,6 +536,7 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("submit", e => {
   e.preventDefault(); const form = e.target;
+  if(form.id==="chatForm") return; // чат має власний обробник
   if(form.id==="accForm") submitAcc(form);
   else if(form.id==="profForm"){
     const ph = form.phone.value.trim() ? normPhone(form.phone.value) : "";
@@ -573,3 +572,47 @@ addEventListener("scroll", () => {
 
 renderCatalog(); renderCart(); renderSeen(); route();
 $("#openAcc").classList.toggle("on", !!me());
+
+// ---------- чат з менеджером (лише зі спільною базою) ----------
+if(typeof CLOUD !== "undefined" && CLOUD){
+  const uuid = () => crypto.randomUUID ? crypto.randomUUID() : ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+  let thread = localStorage.getItem("r2man_chat"), msgs = [], last = 0, seenStaff = +localStorage.getItem("r2man_chat_seen") || 0, timer;
+  const box = $("#chatBox"), log = $("#chatLog"), ta = $("#chatMsg"), nameIn = $("#chatName");
+  const open = () => !box.hidden;
+  const time = d => new Date(d).toLocaleTimeString("uk-UA", {hour:"2-digit", minute:"2-digit"});
+  nameIn.value = localStorage.getItem("r2man_chat_name") || me()?.name || "";
+  $("#chatHours").textContent = window.R2_SETTINGS?.hours ? `Відповідаємо: ${R2_SETTINGS.hours}` : "Відповімо якнайшвидше";
+  $("#chatFab").hidden = false;
+  function draw(){
+    nameIn.hidden = !!thread;
+    log.innerHTML = `<p class="them">Привіт! Питай про розмір, наявність чи доставку — менеджер відповість тут.</p>`
+      + msgs.map(m => `<p class="${m.staff ? "them" : "me"}">${esc(m.body)}<time>${time(m.created_at)}</time></p>`).join("");
+    log.scrollTop = log.scrollHeight;
+    const lastStaff = msgs.filter(m => m.staff).at(-1)?.id || 0;
+    if(open() && lastStaff > seenStaff){ seenStaff = lastStaff; localStorage.setItem("r2man_chat_seen", seenStaff); }
+    $("#chatDot").hidden = !(lastStaff > seenStaff);
+  }
+  async function poll(){
+    clearTimeout(timer);
+    if(thread) try { const m = await CLOUD.chatRead(thread, last); if(m.length){ msgs.push(...m); last = m.at(-1).id; draw(); } } catch(e){ console.warn("Чат недоступний", e); }
+    timer = setTimeout(poll, open() ? 4000 : 30000);
+  }
+  const toggle = on => { box.hidden = !on; document.body.classList.toggle("chatopen", on); if(on){ draw(); poll(); (nameIn.hidden || nameIn.value ? ta : nameIn).focus(); } };
+  $("#chatFab").onclick = () => toggle(!open());
+  $("#chatX").onclick = () => toggle(false);
+  addEventListener("keydown", e => { if(e.key === "Escape" && open()) toggle(false); });
+  ta.addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); $("#chatForm").requestSubmit(); } });
+  $("#chatForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const body = ta.value.trim(); if(!body) return ta.focus();
+    const name = nameIn.value.trim(); localStorage.setItem("r2man_chat_name", name);
+    const t = thread || uuid(), btn = e.target.querySelector("button"); btn.disabled = true;
+    try {
+      await CLOUD.chatSend(t, body, name);
+      if(!thread){ thread = t; localStorage.setItem("r2man_chat", t); }
+      ta.value = ""; await poll();
+    } catch(err){ toast("Не вдалося надіслати — перевір інтернет і спробуй ще раз"); console.warn(err); }
+    finally { btn.disabled = false; ta.focus(); }
+  });
+  poll();
+}
