@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>r2man STORE — wear often</title>
+<link rel="icon" href="img/logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#fbf6f8;--ink:#111;--muted:#6f6368;--card:#fff;--accent:#fe9cc3;--line:#efdfe6;--r:22px;--ease:cubic-bezier(.2,.8,.2,1)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;overflow-x:hidden}
+  h1,h2,h3,.logo{font-weight:900;letter-spacing:-.04em}
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+  svg{display:block}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+
+  /* шапка */
+  header{position:sticky;top:0;z-index:20;background:rgba(251,246,248,.8);backdrop-filter:blur(14px);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s}
+  header.scrolled{border-color:var(--line);box-shadow:0 6px 30px rgba(0,0,0,.04)}
+  header .wrap{display:flex;align-items:center;justify-content:space-between;height:70px}
+  .logo{font-size:26px;line-height:1;display:flex;align-items:baseline;gap:8px}
+  .logo small{font-size:10px;font-weight:600;letter-spacing:.45em}
+  nav{display:flex;gap:30px;font-weight:500}
+  nav a{position:relative}
+  nav a::after{content:"";position:absolute;left:0;bottom:-4px;height:2px;width:100%;background:var(--accent);transform:scaleX(0);transform-origin:right;transition:transform .35s var(--ease)}
+  nav a:hover::after{transform:scaleX(1);transform-origin:left}
+  .cart-btn{display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-weight:600;transition:transform .2s}
+  .cart-btn:hover{transform:translateY(-2px)}
+  .cart-btn b{background:var(--accent);color:var(--ink);border-radius:99px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px}
+  .bump{animation:bump .5s var(--ease)}
+  @keyframes bump{30%{transform:scale(1.5)}}
+
+  /* головний екран */
+  .hero{padding:60px 0 70px}
+  .hero .wrap{display:grid;grid-template-columns:1.15fr 1fr;gap:40px;align-items:center}
+  .tag{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);padding:6px 14px;border-radius:99px;font-size:13px;font-weight:600;margin-bottom:22px}
+  .tag i{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1.6s infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(254,156,195,.25)}}
+  .hero h1{font-size:clamp(64px,11vw,150px);line-height:.85;letter-spacing:-.06em}
+  .hero h1 .line{display:block;overflow:hidden;padding-bottom:.06em}
+  .hero h1 .line span{display:inline-block;animation:rise 1s var(--ease) both}
+  .hero h1 .line:nth-child(2) span{animation-delay:.12s;color:var(--accent);text-shadow:.04em .04em 0 var(--ink)}
+  @keyframes rise{from{transform:translateY(105%)}}
+  .hero p{color:var(--muted);font-size:18px;margin:26px 0 34px;max-width:440px;animation:fade 1s .35s both}
+  .hero .cta{display:flex;gap:12px;flex-wrap:wrap;animation:fade 1s .5s both}
+  @keyframes fade{from{opacity:0;transform:translateY(20px)}}
+  .btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--ink);color:#fff;padding:16px 30px;border-radius:99px;font-weight:600;isolation:isolate;transition:color .35s}
+  .btn::before{content:"";position:absolute;inset:0;background:var(--accent);transform:translateY(101%);transition:transform .4s var(--ease);z-index:-1}
+  .btn:hover{color:var(--ink)}
+  .btn:hover::before{transform:none}
+  .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+  .arrow{transition:transform .3s}
+  .btn:hover .arrow{transform:translateX(4px)}
+  .hero-art{position:relative;aspect-ratio:1;border-radius:36px;background:var(--accent);overflow:hidden;animation:fade 1s .2s both}
+  .hero-art .tagimg{position:absolute;inset:0;background:url(img/logo.jpg) center/cover;animation:swing 4s ease-in-out infinite;transform-origin:52% 20%}
+  @keyframes swing{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2.5deg)}}
+  .badge{position:absolute;bottom:22px;left:22px;background:#fff;padding:10px 16px;border-radius:99px;font-weight:700;font-size:14px}
+  .spin{position:absolute;top:18px;right:18px;width:110px;height:110px;animation:rot 14s linear infinite}
+  .spin text{font-size:11.5px;font-weight:700;letter-spacing:3px;fill:var(--ink)}
+  @keyframes rot{to{transform:rotate(1turn)}}
+
+  /* бігучий рядок */
+  .marquee{background:var(--ink);color:var(--accent);overflow:hidden;padding:18px 0;transform:rotate(-1.5deg);margin:0 -10px}
+  .marquee div{display:flex;width:max-content;animation:run 22s linear infinite}
+  .marquee span{font-weight:900;font-size:clamp(22px,3vw,34px);letter-spacing:-.02em;padding-right:40px;white-space:nowrap;text-transform:uppercase}
+  .marquee span b{color:#fff;font-weight:900;padding-left:40px}
+  @keyframes run{to{transform:translateX(-50%)}}
+
+  /* переваги */
+  .perks{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:80px 20px 70px}
+  .perk{background:var(--card);border-radius:var(--r);padding:26px;border:1px solid var(--line);transition:transform .3s var(--ease),border-color .3s}
+  .perk:hover{transform:translateY(-4px);border-color:var(--accent)}
+  .perk em{font-style:normal;font-weight:900;font-size:13px;color:var(--accent);background:var(--ink);padding:4px 10px;border-radius:99px}
+  .perk b{display:block;font-size:19px;margin:16px 0 4px;letter-spacing:-.02em}
+  .perk span{color:var(--muted);font-size:14px}
+
+  /* каталог */
+  .head{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+  section h2{font-size:clamp(34px,5vw,60px);line-height:.95}
+  .filters{display:flex;gap:8px;flex-wrap:wrap}
+  .filters button{padding:10px 18px;border-radius:99px;border:1px solid var(--line);font-weight:500;background:var(--card);transition:all .25s}
+  .filters button:hover{border-color:var(--ink)}
+  .filters button.on{background:var(--ink);color:var(--accent);border-color:var(--ink)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:22px;padding-bottom:90px}
+
+  .card{background:var(--card);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--line);transition:transform .4s var(--ease),box-shadow .4s}
+  .card:hover{transform:translateY(-6px);box-shadow:0 24px 50px rgba(17,17,17,.1)}
+  .pic{position:relative;aspect-ratio:1/1.08;display:grid;place-items:center;overflow:hidden}
+  .pic.pink{background:var(--accent);color:var(--ink)}
+  .pic.dark{background:var(--ink);color:var(--accent)}
+  .pic.light{background:#f1eaed;color:var(--ink)}
+  .pic .ghost{position:absolute;font-weight:900;font-size:120px;letter-spacing:-.06em;opacity:.08;white-space:nowrap;transform:rotate(-12deg);transition:transform .8s var(--ease)}
+  .pic svg.cloth{width:58%;position:relative;transition:transform .6s var(--ease);filter:drop-shadow(0 14px 18px rgba(0,0,0,.12))}
+  .card:hover .pic svg.cloth{transform:scale(1.08) rotate(-4deg)}
+  .card:hover .ghost{transform:rotate(-12deg) translateX(-30px)}
+  .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s var(--ease)}
+  .card:hover .pic img{transform:scale(1.06)}
+  .labels{position:absolute;top:14px;left:14px;display:flex;gap:6px}
+  .labels span{font-size:11px;font-weight:800;padding:5px 10px;border-radius:99px;background:#fff;color:var(--ink);letter-spacing:.04em}
+  .labels .sale{background:var(--ink);color:var(--accent)}
+  .pic.dark .labels .sale{background:var(--accent);color:var(--ink)}
+  .quick{position:absolute;left:14px;right:14px;bottom:14px;background:#fff;color:var(--ink);padding:12px;border-radius:14px;font-weight:700;transform:translateY(130%);transition:transform .4s var(--ease)}
+  .card:hover .quick{transform:none}
+  .quick:hover{background:var(--ink);color:var(--accent)}
+  .info{padding:18px 18px 20px;display:flex;flex-direction:column;gap:12px;flex:1}
+  .meta{display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+  .info h3{font-size:18px;line-height:1.15;letter-spacing:-.03em}
+  .prices{display:flex;align-items:center;gap:10px}
+  .price{font-weight:900;font-size:20px;background:var(--ink);color:#fff;padding:4px 12px 4px 16px;border-radius:6px;position:relative;clip-path:polygon(10px 0,100% 0,100% 100%,10px 100%,0 50%)}
+  .old{color:var(--muted);text-decoration:line-through;font-size:14px}
+  .stock{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .stock i{width:6px;height:6px;border-radius:50%;background:#2fbf71}
+  .stock.low i{background:#ff6b3d}
+  .sizes{display:flex;gap:6px}
+  .sizes button{flex:1;height:36px;border-radius:10px;border:1px solid var(--line);font-size:13px;font-weight:600;transition:all .2s}
+  .sizes button:hover{border-color:var(--ink)}
+  .sizes button.on{background:var(--ink);color:var(--accent);border-color:var(--ink)}
+  .shake{animation:shake .4s}
+  @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .add{margin-top:auto;background:var(--bg);padding:13px;border-radius:12px;font-weight:700;transition:background .25s,color .25s}
+  .add:hover{background:var(--accent)}
+
+  /* про нас */
+  .about{background:var(--ink);color:#fff;border-radius:36px;padding:70px 50px;margin-bottom:90px;display:grid;grid-template-columns:1fr 1fr;gap:50px;position:relative;overflow:hidden}
+  .about h2{color:var(--accent);font-size:clamp(30px,4vw,48px);line-height:1}
+  .about p{color:#bbb;font-size:17px}
+  .dash{height:6px;margin:0 0 28px;background:repeating-linear-gradient(90deg,var(--accent) 0 18px,transparent 18px 32px);background-size:32px 6px;animation:dash 1.2s linear infinite}
+  @keyframes dash{to{background-position:32px 0}}
+  .barcode{height:80px;margin-top:30px;background:repeating-linear-gradient(90deg,var(--accent) 0 3px,transparent 3px 7px,var(--accent) 7px 15px,transparent 15px 19px,var(--accent) 19px 21px,transparent 21px 27px);position:relative;overflow:hidden}
+  .barcode::after{content:"";position:absolute;top:0;bottom:0;width:3px;background:#fff;box-shadow:0 0 14px 4px rgba(255,255,255,.7);animation:scan 2.6s ease-in-out infinite}
+  @keyframes scan{0%,100%{left:0}50%{left:calc(100% - 3px)}}
+  .stats{display:flex;gap:34px;margin-top:30px}
+  .stats b{display:block;font-size:34px;color:#fff;letter-spacing:-.04em}
+  .stats span{color:#999;font-size:13px}
+
+  footer{padding:50px 0 30px;color:var(--muted);font-size:14px}
+  footer .big{font-weight:900;font-size:clamp(60px,14vw,190px);letter-spacing:-.07em;line-height:.8;color:var(--ink);margin-bottom:30px}
+  footer .big span{color:var(--accent);text-shadow:.03em .03em 0 var(--ink)}
+  footer .row2{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;border-top:1px solid var(--line);padding-top:20px}
+  footer a:hover{color:var(--ink)}
+
+  /* поява при прокрутці */
+  .reveal{opacity:0;transform:translateY(40px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+  .reveal.in{opacity:1;transform:none}
+
+  /* кошик */
+  .overlay{position:fixed;inset:0;background:rgba(17,17,17,.45);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s;z-index:30}
+  .drawer{position:fixed;top:0;right:0;height:100%;width:min(440px,100%);background:var(--bg);z-index:40;transform:translateX(100%);transition:transform .45s var(--ease);display:flex;flex-direction:column}
+  .open .overlay{opacity:1;pointer-events:auto}
+  .open .drawer{transform:none}
+  .drawer-head{display:flex;justify-content:space-between;align-items:center;padding:22px;border-bottom:1px solid var(--line)}
+  .drawer-head h3{font-size:22px}
+  .x{font-size:28px;line-height:1;transition:transform .3s}
+  .x:hover{transform:rotate(90deg)}
+  .drawer-body{flex:1;overflow:auto;padding:22px}
+  .item{display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);animation:fade .4s var(--ease) both}
+  .item .thumb{width:64px;height:64px;border-radius:12px;display:grid;place-items:center;overflow:hidden}
+  .item .thumb svg{width:70%}
+  .item .thumb img{width:100%;height:100%;object-fit:cover}
+  .item small{color:var(--muted)}
+  .qty{display:flex;align-items:center;gap:8px;margin-top:4px}
+  .qty button{width:26px;height:26px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-weight:600}
+  .del{color:var(--muted);font-size:13px;text-decoration:underline}
+  .drawer-foot{padding:22px;border-top:1px solid var(--line)}
+  .total{display:flex;justify-content:space-between;font-size:18px;font-weight:700;margin-bottom:16px}
+  .drawer-foot .btn{width:100%}
+  .empty{text-align:center;color:var(--muted);padding:60px 0}
+  .empty svg{width:70px;margin:0 auto 14px;color:var(--accent)}
+
+  form{display:grid;gap:12px}
+  label{font-size:13px;font-weight:500;display:grid;gap:6px;min-width:0}
+  input,select,textarea{font:inherit;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;outline:none;width:100%;min-width:0;transition:border-color .2s,box-shadow .2s}
+  input:focus,select:focus,textarea:focus{border-color:var(--ink);box-shadow:0 0 0 4px rgba(254,156,195,.35)}
+  input:invalid:not(:placeholder-shown){border-color:#e5484d}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .back{font-size:14px;text-decoration:underline;color:var(--muted);justify-self:start}
+  .done{text-align:center;padding:40px 0}
+  .done .ok{width:80px;height:80px;border-radius:50%;background:var(--accent);display:grid;place-items:center;margin:0 auto 20px;animation:pop .6s var(--ease)}
+  .done .ok svg{width:38px}
+  .done .ok path{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .5s .3s forwards}
+  @keyframes pop{from{transform:scale(0)}}
+  @keyframes draw{to{stroke-dashoffset:0}}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,140px);background:var(--ink);color:#fff;padding:14px 22px;border-radius:99px;transition:transform .45s var(--ease);z-index:50;font-weight:500;display:flex;gap:10px;align-items:center;white-space:nowrap}
+  .toast::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
+  .toast.show{transform:translate(-50%,0)}
+
+  @media(max-width:800px){
+    nav{display:none}
+    .hero{padding-top:36px}
+    .hero .wrap,.about{grid-template-columns:1fr}
+    .perks{grid-template-columns:1fr;padding-top:60px}
+    .about{padding:44px 24px;gap:24px}
+    .spin{width:84px;height:84px}
+    .quick{transform:none}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .reveal{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+
+<header id="top">
+  <div class="wrap">
+    <a href="#" class="logo">r2man<small>STORE</small></a>
+    <nav><a href="#catalog">Каталог</a><a href="#about">Про нас</a><a href="#contacts">Контакти</a></nav>
+    <button class="cart-btn" id="openCart" aria-label="Відкрити кошик">Кошик <b id="count">0</b></button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="tag"><i></i>Нова колекція · Зима 2026</span>
+      <h1><span class="line"><span>wear</span></span><span class="line"><span>often.</span></span></h1>
+      <p>Речі, які хочеться носити щодня. Базовий одяг і стрітвір власного пошиття з доставкою по всій Україні.</p>
+      <div class="cta">
+        <a href="#catalog" class="btn">До каталогу <span class="arrow">→</span></a>
+        <a href="#about" class="btn ghost">Про бренд</a>
+      </div>
+    </div>
+    <div class="hero-art" role="img" aria-label="Логотип r2man STORE">
+      <div class="tagimg"></div>
+      <svg class="spin" viewBox="0 0 100 100" aria-hidden="true"><defs><path id="c" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0"/></defs><text><textPath href="#c">WEAR OFTEN · r2man STORE · </textPath></text></svg>
+      <span class="badge">−20% на першу покупку</span>
+    </div>
+  </div>
+</section>
+
+<div class="marquee" aria-hidden="true"><div id="marquee"></div></div>
+
+<div class="wrap perks">
+  <div class="perk reveal"><em>01</em><b>Швидка доставка</b><span>Відправляємо Новою Поштою в день замовлення</span></div>
+  <div class="perk reveal"><em>02</em><b>Обмін 14 днів</b><span>Не підійшов розмір — обміняємо без питань</span></div>
+  <div class="perk reveal"><em>03</em><b>Оплата при отриманні</b><span>Накладений платіж або картка</span></div>
+</div>
+
+<section id="catalog">
+  <div class="wrap">
+    <div class="head reveal"><h2>Каталог</h2><div class="filters" id="filters"></div></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<div class="wrap" id="about">
+  <div class="about reveal">
+    <div>
+      <div class="dash"></div>
+      <h2>Шиємо в Україні. Для тих, хто носить часто.</h2>
+      <div class="stats"><div><b data-count="1200">0</b><span>задоволених клієнтів</span></div><div><b data-count="48">0</b><span>моделей у колекції</span></div></div>
+    </div>
+    <div>
+      <p>r2man — локальний бренд одягу. Ми використовуємо щільну бавовну та якісну фурнітуру і шиємо невеликими партіями. Кожну річ ми робимо такою, щоб її хотілося вдягати знову і знову.</p>
+      <div class="barcode"></div>
+    </div>
+  </div>
+</div>
+
+<footer id="contacts">
+  <div class="wrap">
+    <div class="big reveal">wear <span>often.</span></div>
+    <div class="row2">
+      <span>© 2026 r2man STORE</span>
+      <span>+380 00 000 00 00 · <a href="#">Instagram</a> · <a href="#">TikTok</a></span>
+    </div>
+  </div>
+</footer>
+
+<!-- кошик / оформлення -->
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" aria-label="Кошик">
+  <div class="drawer-head"><h3 id="drawerTitle">Кошик</h3><button class="x" id="closeCart" aria-label="Закрити">×</button></div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot" id="drawerFoot"></div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+// Прості лінійні малюнки одягу (замість фото). Щоб поставити фото — додай товару img: "img/назва.jpg".
+const ICONS = {
+  tee:    '<path d="M35 16 20 23 8 40l13 7 7-9v46h44V38l7 9 13-7-12-17-15-7q-15 13-30 0Z"/>',
+  hoodie: '<path d="M34 24 18 31 9 72l11 3 8-29v40h44V46l8 29 11-3-9-41-16-7"/><path d="M34 24q0-16 16-16t16 16q-6 12-16 12t-16-12Z"/><path d="M39 64h22l-4 12H43Z M46 36v12 M54 36v12"/>',
+  sweat:  '<path d="M36 18 18 27 9 72l11 3 8-29v40h44V46l8 29 11-3-9-45-18-9q-14 12-28 0Z"/><path d="M28 80h44"/>',
+  pants:  '<path d="M30 10h40l7 80H56L50 40l-6 50H23Z"/><path d="M30 19h40 M50 19v16"/>',
+  jacket: '<path d="M32 16 15 26 8 72l12 3 8-29v40h44V46l8 29 12-3-7-46-17-10-18 9Z"/><path d="M28 44h44 M28 58h44 M28 72h44 M50 25v61"/>',
+  beanie: '<path d="M22 64q0-40 28-40t28 40Z"/><path d="M18 64h64v16H18Z M30 64v16 M42 64v16 M54 64v16 M66 64v16"/><circle cx="50" cy="17" r="7"/>',
+  bag:    '<path d="M22 34h56l-5 52H27Z"/><path d="M36 34q0-20 14-20t14 20"/>',
+};
+const svg = (k, cls="cloth") => `<svg class="${cls}" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICONS[k]}</svg>`;
+
+const PRODUCTS = [
+  {id:1, name:"Худі оверсайз Black",   price:1490, old:1890, cat:"Худі",      icon:"hoodie", tone:"dark",  isNew:true, stock:4},
+  {id:2, name:"Футболка базова White",  price:590,            cat:"Футболки",  icon:"tee",    tone:"light", stock:25},
+  {id:3, name:"Джинси прямі Blue",      price:1290,           cat:"Штани",     icon:"pants",  tone:"pink",  stock:12},
+  {id:4, name:"Пуховик Puffer Black",   price:3490, old:3990, cat:"Куртки",    icon:"jacket", tone:"pink",  isNew:true, stock:3},
+  {id:5, name:"Світшот Sand",           price:1190,           cat:"Худі",      icon:"sweat",  tone:"light", stock:18},
+  {id:6, name:"Футболка Pink Logo",     price:690,            cat:"Футболки",  icon:"tee",    tone:"dark",  isNew:true, stock:9},
+  {id:7, name:"Карго штани Graphite",   price:1390, old:1590, cat:"Штани",     icon:"pants",  tone:"dark",  stock:6},
+  {id:8, name:"Шапка біні r2man",       price:390,            cat:"Аксесуари", icon:"beanie", tone:"light", stock:30},
+  {id:9, name:"Шопер r2man",            price:450,            cat:"Аксесуари", icon:"bag",    tone:"pink",  stock:2},
+];
+const SIZES = ["XS","S","M","L","XL"];
+const $ = s => document.querySelector(s);
+const money = n => n.toLocaleString("uk-UA") + " ₴";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const art = p => p.img ? `<img src="${p.img}" alt="${esc(p.name)}">` : svg(p.icon);
+
+let cart = JSON.parse(localStorage.getItem("r2man_cart") || "[]");
+let filter = "Усі";
+const picked = {}; // вибраний розмір для кожного товару
+let step = "cart";
+function save(){ localStorage.setItem("r2man_cart", JSON.stringify(cart)); }
+
+// бігучий рядок: дублюємо текст, щоб петля була безшовною
+const mq = Array(4).fill('<span>wear often<b>✦</b></span><span>r2man store<b>✦</b></span><span>нова колекція<b>✦</b></span>').join("");
+$("#marquee").innerHTML = mq + mq;
+
+// поява елементів при прокрутці
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if(!e.isIntersecting) return;
+  e.target.classList.add("in"); io.unobserve(e.target);
+  e.target.querySelectorAll("[data-count]").forEach(countUp);
+}), {threshold:.15});
+const observe = root => root.querySelectorAll(".reveal:not(.in)").forEach(el => io.observe(el));
+
+function countUp(el){
+  const end = +el.dataset.count, t0 = performance.now();
+  const tick = t => { const k = Math.min((t-t0)/1400, 1); el.textContent = Math.round(end*(1-(1-k)**3)).toLocaleString("uk-UA") + (k===1?"+":""); if(k<1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+
+function renderCatalog(animate=true){
+  const cats = ["Усі", ...new Set(PRODUCTS.map(p => p.cat))];
+  $("#filters").innerHTML = cats.map(c => `<button class="${c===filter?'on':''}" data-cat="${c}">${c}</button>`).join("");
+  $("#grid").innerHTML = PRODUCTS.filter(p => filter==="Усі" || p.cat===filter).map((p,i) => `
+    <article class="card ${animate?'reveal':''}" style="transition-delay:${animate?(i%3)*.08:0}s">
+      <div class="pic ${p.tone}">
+        <span class="ghost">r2man</span>
+        ${art(p)}
+        <div class="labels">${p.isNew?'<span>NEW</span>':''}${p.old?`<span class="sale">−${Math.round((1-p.price/p.old)*100)}%</span>`:''}</div>
+        <button class="quick" data-add="${p.id}">+ Швидко в кошик</button>
+      </div>
+      <div class="info">
+        <div class="meta"><span>${p.cat}</span><span>ART. ${String(p.id).padStart(4,"0")}</span></div>
+        <h3>${p.name}</h3>
+        <div class="prices"><span class="price">${money(p.price)}</span>${p.old?`<span class="old">${money(p.old)}</span>`:''}</div>
+        <div class="stock ${p.stock<5?'low':''}"><i></i>${p.stock<5?`Залишилось ${p.stock} шт`:'В наявності'}</div>
+        <div class="sizes" id="sz${p.id}">${SIZES.map(s=>`<button class="${picked[p.id]===s?'on':''}" data-size="${s}" data-id="${p.id}">${s}</button>`).join("")}</div>
+        <button class="add" data-add="${p.id}">Додати в кошик</button>
+      </div>
+    </article>`).join("");
+  observe($("#grid"));
+}
+
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2200); }
+const total = () => cart.reduce((s,i)=>s+i.price*i.qty,0);
+function bump(el){ el.classList.remove("bump","shake"); void el.offsetWidth; el.classList.add(el===$("#count")?"bump":"shake"); }
+
+function renderCart(){
+  $("#count").textContent = cart.reduce((s,i)=>s+i.qty,0);
+  const body=$("#drawerBody"), foot=$("#drawerFoot");
+  if(step==="done") return;
+  if(step==="checkout"){ $("#drawerTitle").textContent="Оформлення"; return renderCheckout(); }
+  $("#drawerTitle").textContent="Кошик";
+  if(!cart.length){ body.innerHTML=`<div class="empty">${svg("bag","")}Кошик поки порожній</div>`; foot.innerHTML=""; return; }
+  body.innerHTML = cart.map((i,k)=>`
+    <div class="item">
+      <div class="thumb pic ${i.tone}">${art(i)}</div>
+      <div><b>${i.name}</b><br><small>Розмір ${i.size} · ${money(i.price)}</small>
+        <div class="qty"><button data-dec="${k}" aria-label="Менше">−</button>${i.qty}<button data-inc="${k}" aria-label="Більше">+</button></div></div>
+      <button class="del" data-del="${k}">Видалити</button>
+    </div>`).join("");
+  foot.innerHTML = `<div class="total"><span>Разом</span><span>${money(total())}</span></div><button class="btn" id="toCheckout">Оформити замовлення <span class="arrow">→</span></button>`;
+}
+
+function renderCheckout(){
+  $("#drawerBody").innerHTML = `
+    <form id="orderForm" novalidate>
+      <button type="button" class="back" id="back">← Назад до кошика</button>
+      <label>Ім'я та прізвище<input name="name" required minlength="3" placeholder="Іван Петренко"></label>
+      <label>Телефон<input name="phone" type="tel" required pattern="^[+\\d\\s()\\-]{10,19}$" placeholder="+380XXXXXXXXX"></label>
+      <div class="row">
+        <label>Місто<input name="city" required placeholder="Київ"></label>
+        <label>Відділення НП<input name="branch" required placeholder="№ 12"></label>
+      </div>
+      <label>Оплата<select name="pay"><option>Накладений платіж</option><option>Карткою онлайн</option></select></label>
+      <label>Коментар<textarea name="comment" rows="2" placeholder="Необов'язково"></textarea></label>
+    </form>`;
+  $("#drawerFoot").innerHTML = `<div class="total"><span>До сплати</span><span>${money(total())}</span></div><button class="btn" form="orderForm" type="submit">Підтвердити замовлення</button>`;
+}
+
+function submitOrder(form){
+  form.phone.value = form.phone.value.replace(/[\s()-]/g,"");
+  form.phone.setCustomValidity(/^\+?3?8?0\d{9}$/.test(form.phone.value) ? "" : "Введи номер у форматі +380XXXXXXXXX");
+  if(!form.checkValidity()){ form.reportValidity(); return; }
+  const order = { id: "R" + Date.now().toString().slice(-6), date:new Date().toISOString(),
+    customer:Object.fromEntries(new FormData(form)), items:cart, total:total() };
+  // shortcut: замовлення зберігається лише в браузері клієнта; для реальних продажів підключи бекенд / Telegram-бота / Google Form.
+  const orders = JSON.parse(localStorage.getItem("r2man_orders") || "[]");
+  orders.push(order); localStorage.setItem("r2man_orders", JSON.stringify(orders));
+  cart=[]; save(); step="done";
+  $("#drawerTitle").textContent="Готово";
+  $("#drawerBody").innerHTML = `<div class="done"><div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>Дякуємо, ${esc(order.customer.name.split(" ")[0])}!</h3>
+    <p style="color:var(--muted);margin-top:8px">Замовлення <b>${order.id}</b> прийнято.<br>Ми зателефонуємо на ${esc(order.customer.phone)} для підтвердження.</p></div>`;
+  $("#drawerFoot").innerHTML = `<button class="btn" id="closeDone">Продовжити покупки</button>`;
+  $("#count").textContent = 0;
+}
+
+const openCart = () => { document.body.classList.add("open"); renderCart(); };
+const closeCart = () => { document.body.classList.remove("open"); if(step==="done") step="cart"; };
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("button") || e.target, d = t.dataset;
+  if(d.cat){ filter=d.cat; renderCatalog(); }
+  else if(d.size){ picked[d.id]=d.size; document.querySelectorAll(`#sz${d.id} button`).forEach(b=>b.classList.toggle("on", b===t)); }
+  else if(d.add){
+    const p = PRODUCTS.find(x=>x.id==d.add), size = picked[p.id];
+    if(!size){ bump($("#sz"+p.id)); return toast("Спершу обери розмір"); }
+    const ex = cart.find(i=>i.id===p.id && i.size===size);
+    ex ? ex.qty++ : cart.push({...p, size, qty:1});
+    save(); renderCart(); bump($("#count")); toast(`${p.name} (${size}) у кошику`);
+  }
+  else if(d.inc){ cart[d.inc].qty++; save(); renderCart(); }
+  else if(d.dec){ if(--cart[d.dec].qty<1) cart.splice(d.dec,1); save(); renderCart(); }
+  else if(d.del){ cart.splice(d.del,1); save(); renderCart(); }
+  else if(t.id==="openCart") openCart();
+  else if(["closeCart","overlay","closeDone"].includes(t.id)) closeCart();
+  else if(t.id==="toCheckout"){ step="checkout"; renderCart(); }
+  else if(t.id==="back"){ step="cart"; renderCart(); }
+});
+document.addEventListener("submit", e => { e.preventDefault(); submitOrder(e.target); });
+document.addEventListener("input", e => e.target.setCustomValidity?.(""));
+document.addEventListener("keydown", e => { if(e.key==="Escape") closeCart(); });
+addEventListener("scroll", () => $("#top").classList.toggle("scrolled", scrollY > 10), {passive:true});
+
+renderCatalog(); renderCart(); observe(document);
+</script>
+</body>
+</html>
