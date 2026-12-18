@@ -367,3 +367,4 @@ button.osku:hover{background:var(--accent);color:#0b0b0b}
   .bar{flex-wrap:wrap}
 }
 .olx-auto{width:100%;justify-content:center;background:#23e5db;color:#002f34;border-color:#002f34}
+dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 35%,transparent) transparent}

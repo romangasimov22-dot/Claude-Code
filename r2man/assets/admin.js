@@ -42,7 +42,7 @@ function clean(p){
   const num = (v, d=0) => Math.max(0, Math.round(+v || d));
   const str = v => String(v ?? "").trim().slice(0, 2000);
   const out = {
-    id: num(p.id), brand: str(p.brand), name: str(p.name), price: num(p.price), cat: str(p.cat),
+    id: num(p.id), brand: str(p.brand), name: str(p.name), price: num(p.price), ...normCat({cat: str(p.cat), sub: str(p.sub)}),
     icon: ICONS[p.icon] ? p.icon : "tee", tone: TONES.includes(p.tone) ? p.tone : "light",
     stock: num(p.stock), sizes: (Array.isArray(p.sizes) ? p.sizes : []).filter(s => SIZES.includes(s)),
     color: str(p.color), material: str(p.material), desc: str(p.desc),
@@ -112,7 +112,7 @@ function thumb(p){ return p.imgs?.length ? `<img src="${esc(p.imgs[0])}" alt="">
 let psort = {key:"", dir:1};
 function filtered(){
   const q = $("#aq").value.trim().toLowerCase(), st = $("#aStatus").value, cat = $("#aCat").value;
-  const list = items.filter(p => (!q || `${p.brand} ${p.name} ${p.cat} ${sku(p.id)}`.toLowerCase().includes(q))
+  const list = items.filter(p => (!q || `${p.brand} ${p.name} ${p.cat} ${p.sub} ${sku(p.id)}`.toLowerCase().includes(q))
     && (!cat || p.cat===cat)
     && (st==="all" || (st==="live" && !p.hidden) || (st==="hidden" && p.hidden) || (st==="top" && p.top) || (st==="sale" && p.old)
         || (st==="low" && p.stock < 5) || (st==="out" && !p.stock) || (st==="nophoto" && !p.imgs?.length)
@@ -129,7 +129,7 @@ function renderRows(){
     const i = items.indexOf(p);
     return `<tr class="${p.hidden?'off':''}">
       <td><input type="checkbox" data-sel="${p.id}" ${sel.has(p.id)?'checked':''} aria-label="Вибрати"></td>
-      <td><div class="prod"><span class="th pic ${p.tone}">${thumb(p)}</span><div><b>${esc(p.name)}</b><small>${esc(p.brand)} · ${esc(p.cat)} · ${sku(p.id)}</small></div></div></td>
+      <td><div class="prod"><span class="th pic ${p.tone}">${thumb(p)}</span><div><b>${esc(p.name)}</b><small>${esc(p.brand)} · ${esc(p.sub || p.cat)} · ${sku(p.id)}</small></div></div></td>
       <td><button class="price-ed" data-price="${p.id}" title="Змінити ціну"><b>${money(p.price)}</b>${p.old?`<small><s>${money(p.old)}</s> −${Math.round((1-p.price/p.old)*100)}%</small>`:''}</button></td>
       <td><div class="stock"><button data-st="${p.id}:-1" aria-label="Менше">−</button><span class="${p.stock<5?'low':''}">${p.stock}</span><button data-st="${p.id}:1" aria-label="Більше">+</button></div></td>
       <td><div class="tags">
@@ -172,11 +172,18 @@ $("#pickTone").innerHTML = radios("tone", TONES, t => `<i class="pic ${t}"></i><
 $("#szpick").innerHTML = Object.entries(SIZE_GROUPS).map(([g, list]) => `
   <div class="szgroup"><div class="szhead"><b>${g}</b>${list.length>1?`<button type="button" data-szall="${g}">Усі</button><button type="button" data-sznone="${g}">Очистити</button>`:''}</div>
   <div class="chips-pick sz">${list.map(s => `<label class="opt"><input type="checkbox" name="sizes" value="${s}"><span>${s}</span></label>`).join("")}</div></div>`).join("");
+// підкатегорії залежать від вибраної категорії
+function pickSubs(sel){
+  const c = F.querySelector("[name=cat]:checked")?.value, list = CAT_TREE[c] || [];
+  $("#subWrap").hidden = !list.length; $("#pickSub").innerHTML = radios("sub", list);
+  if(sel) setRadio("sub", sel);
+}
 const pickers = () => {
   const brands = [...new Set([...items.map(x=>x.brand), ...BRANDS_BASE])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
   const cats = [...new Set([...CATEGORIES, ...items.map(x=>x.cat)])].filter(Boolean);
   $("#pickBrand").innerHTML = radios("brand", brands);
   $("#pickCat").innerHTML = radios("cat", cats, c => CAT_ICON[c] ? svg(CAT_ICON[c]) + esc(c) : esc(c));
+  pickSubs();
   $("#pickColor").innerHTML = radios("color", Object.keys(COLORS), c => `<i style="background:${COLORS[c]}"></i>${esc(c)}`);
 };
 function setRadio(name, value, otherName){
@@ -199,7 +206,7 @@ function openForm(p){
   for(const k of ["name","price","old","stock","material","desc"]) F.elements[k].value = v[k] ?? "";
   for(const k of ["isNew","top","hidden"]) F.elements[k].checked = !!v[k];
   F.querySelectorAll("[name=sizes]").forEach(c => c.checked = v.sizes.includes(c.value));
-  setRadio("brand", v.brand, "brandOther"); setRadio("cat", v.cat); setRadio("color", v.color, "colorOther");
+  setRadio("brand", v.brand, "brandOther"); setRadio("cat", v.cat); pickSubs(v.sub); setRadio("color", v.color, "colorOther");
   setRadio("icon", v.icon); setRadio("tone", v.tone); setRadio("cond", v.cond || "Нове"); setRadio("season", v.season || "");
   fphotos = [...(v.imgs||[])]; renderPhotos(); formInfo();
   $("#edit").showModal(); $(".dbody").scrollTop = 0;
@@ -215,7 +222,7 @@ function readForm(){
 F.addEventListener("submit", e => {
   e.preventDefault();
   const d = readForm();
-  const err = !d.name.trim() ? "Введи назву товару" : !d.brand ? "Вибери бренд" : !d.cat ? "Вибери категорію"
+  const err = !d.name.trim() ? "Введи назву товару" : !d.brand ? "Вибери бренд" : !d.cat ? "Вибери категорію" : CAT_TREE[d.cat] && !d.sub ? "Вибери підкатегорію"
     : !(+d.price > 0) ? "Вкажи ціну" : d.stock === "" ? "Вкажи залишок" : !d.color ? "Вибери колір"
     : !d.sizes.length ? "Вибери хоча б один розмір" : d.old && +d.old <= +d.price ? "Стара ціна має бути більшою за нову" : "";
   if(err){ $("#ferr").textContent = err; bump($("#ferr")); return; }
@@ -230,7 +237,7 @@ F.addEventListener("change", e => {
   const t = e.target;
   if(t.name==="brand") F.elements.brandOther.value = "";
   if(t.name==="color") F.elements.colorOther.value = "";
-  if(t.name==="cat" && CAT_ICON[t.value]) setRadio("icon", CAT_ICON[t.value]);
+  if(t.name==="cat"){ pickSubs(); if(CAT_ICON[t.value]) setRadio("icon", CAT_ICON[t.value]); }
   formInfo();
 });
 F.elements.brandOther.addEventListener("input", () => F.querySelectorAll("[name=brand]").forEach(r => r.checked = false));
@@ -406,7 +413,7 @@ let olxId = null;
 function openOlx(id){
   const p = items.find(x => x.id===id), f = $("#olxForm"); olxId = id;
   $("#olxTitle").textContent = `OLX · ${sku(id)}`;
-  f.title.value = `${p.brand} ${p.name}`.slice(0, 70);
+  f.title.value = p.name.slice(0, 70); // як у CRM, без розмірів і бренду
   f.desc.value = p.desc; f.url.value = typeof p.olx==="string" ? p.olx : "";
   f.size.innerHTML = p.sizes.map(s => `<option>${esc(s)}</option>`).join("");
   $("#olxLen").textContent = `${f.title.value.length}/70`; $("#olxOff").hidden = !p.olx; $("#olxPhotos").hidden = !p.imgs?.length;

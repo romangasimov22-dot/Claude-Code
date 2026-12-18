@@ -560,3 +560,7 @@ html{scrollbar-color:var(--ink) var(--bg)}
   .pm-extra{padding:0 18px 30px}
   .pm-specs dl{grid-template-columns:1fr 1fr}
 }
+/* підкатегорії у фільтрі: з'являються під відміченою категорією */
+#fCats .subs{display:none;padding:2px 0 6px 26px;border-left:2px solid var(--accent);margin-left:8px}
+#fCats .check:has(input:checked) + .subs{display:block}
+#fCats .subs .check{font-size:14px}
