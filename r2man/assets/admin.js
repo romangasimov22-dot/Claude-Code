@@ -67,6 +67,7 @@ async function enterCloud(){
   const refresh = () => { if(document.hidden || busy() || $("dialog[open]") || Date.now() - last < 15000) return; last = Date.now(); pull(); };
   addEventListener("focus", refresh); setInterval(refresh, 60000);
   chatPull(true); setInterval(() => document.hidden || chatPull(), 8000);
+  loadAccounts(); setInterval(() => document.hidden || loadAccounts(), 60000);
 }
 
 // ---------- вхід ----------
@@ -79,7 +80,8 @@ if(CLOUD){
   $("#lockHint").textContent = "Спільна CRM: увійди своїм email і паролем (акаунт створює власник у Supabase → Authentication)";
   $("#export").hidden = true; // з базою сайт бере товари напряму — файл products.js не потрібен
   $(".publish").insertAdjacentHTML("beforeend", `<span class="cloud-st" id="cloudSt" title="Усі зміни одразу зберігаються в спільну базу й видні на сайті">Спільна база</span>`);
-  CLOUD.session().then(s => s && enterCloud());
+  if(localStorage.getItem("r2man_auth")) $("#lock").classList.add("wait"); // є збережений вхід — не показуємо форму, поки перевіряємо
+  CLOUD.session().then(s => s && enterCloud()).catch(e => console.warn(e)).finally(() => $("#lock")?.classList.remove("wait"));
 }
 $("#lockForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -570,20 +572,26 @@ $("#cq").addEventListener("input", renderClients);
 addEventListener("storage", e => { if(e.key==="r2man_orders"){ orders = JSON.parse(e.newValue||"[]"); renderOrders(); } });
 
 // ---------- клієнти (збираються із замовлень за номером телефону) ----------
+let accounts = []; // акаунти покупців із сайту (лише зі спільною базою)
+async function loadAccounts(){ try { accounts = await CLOUD.customers(); if(!$("#vClients").hidden) renderClients(); } catch(e){ console.warn("Акаунти недоступні — запусти оновлений supabase.sql", e); } }
 function renderClients(){
   const map = {};
   orders.forEach(o => { const c = o.customer||{}, k = phoneKey(c.phone) || c.name; if(!k) return;
     const x = map[k] ||= {name:c.name, phone:c.phone, city:c.city, n:0, sum:0, last:o.date, srcs:new Set()};
     x.n++; if(o.status!=="Скасовано") x.sum += o.total||0; x.srcs.add(src(o));
     if(o.date >= x.last){ x.last = o.date; x.name = c.name || x.name; x.city = c.city || x.city; } });
+  for(const a of accounts){ const d = a.data || {}, k = phoneKey(d.phone) || "@" + a.login;
+    const x = map[k] ||= {name:d.name, phone:d.phone, city:d.city, n:0, sum:0, last:a.created_at, srcs:new Set()};
+    x.login = a.login; x.name ||= d.name; x.city ||= d.city; }
   const q = $("#cq").value.trim().toLowerCase();
-  const list = Object.values(map).filter(x => !q || `${x.name} ${x.phone} ${x.city}`.toLowerCase().includes(q)).sort((a,b) => b.sum - a.sum);
+  const list = Object.values(map).filter(x => !q || `${x.name} ${x.phone} ${x.city} ${x.login||""}`.toLowerCase().includes(q)).sort((a,b) => b.sum - a.sum || String(b.last).localeCompare(String(a.last)));
+  $("#cSum").textContent = `${list.length} · з акаунтом ${list.filter(x => x.login).length}`;
   $("#crows").innerHTML = list.length ? list.map(x => `<tr>
-    <td><div class="prod"><span class="ava">${esc((x.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(x.name)}</b><small><a href="tel:${esc(x.phone)}">${esc(x.phone)}</a></small></div></div></td>
+    <td><div class="prod"><span class="ava">${esc((x.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(x.name)}${x.login ? ` <span class="tag acc-tag" title="Зареєстрований на сайті">@${esc(x.login)}</span>` : ""}</b><small>${x.phone ? `<a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>` : "телефон не вказано"}</small></div></div></td>
     <td>${esc(x.city||"—")}</td><td><b>${x.n}</b>${x.n>1?' <span class="tag on">постійний</span>':''}</td><td><b>${money(x.sum)}</b></td>
     <td>${new Date(x.last).toLocaleDateString("uk-UA")}</td><td><div class="tags">${[...x.srcs].map(s => `<span class="tag">${esc(s)}</span>`).join("")}</div></td>
-    <td><button class="abtn ghost sm" data-client="${esc(phoneKey(x.phone) || x.name)}">Замовлення →</button></td></tr>`).join("")
-    : `<tr><td colspan="7" class="empty-row">Клієнтів ще немає — вони з'являться із замовлень</td></tr>`;
+    <td>${x.n ? `<button class="abtn ghost sm" data-client="${esc(phoneKey(x.phone) || x.name)}">Замовлення →</button>` : `<span class="mut">ще не купував</span>`}</td></tr>`).join("")
+    : `<tr><td colspan="7" class="empty-row">Клієнтів ще немає — вони з'являться після реєстрації на сайті або першого замовлення</td></tr>`;
 }
 
 // ---------- OLX (без сервера: готуємо текст, людина публікує сама) ----------
@@ -650,7 +658,8 @@ OF.addEventListener("submit", e => {
 
 // ---------- чат з клієнтами ----------
 let chatMsgs = [], chatSel = "", chatLast = 0;
-const chatSeen = JSON.parse(localStorage.getItem("r2man_chat_seen") || "{}"); // розмова -> останнє прочитане повідомлення
+let chatSeen = {}; // розмова -> останнє прочитане повідомлення
+try { const v = JSON.parse(localStorage.getItem("r2man_crm_chat_seen") || "{}"); if(v && typeof v === "object") chatSeen = v; } catch {}
 async function chatPull(first){
   try {
     const m = await CLOUD.chatAll(chatLast); if(!m.length) return;
@@ -664,6 +673,7 @@ function chatThreads(){
   const by = {};
   for(const m of chatMsgs) (by[m.thread] ||= []).push(m);
   return Object.entries(by).map(([id, ms]) => ({id, ms, name: ms.findLast(x => !x.staff && x.name)?.name || "Гість", last: ms.at(-1),
+    login: ms.findLast(x => !x.staff && x.login)?.login || "", phone: ms.findLast(x => !x.staff && x.phone)?.phone || "",
     unread: ms.filter(x => !x.staff && x.id > (chatSeen[id] || 0)).length})).sort((a,b) => b.last.id - a.last.id);
 }
 function renderChat(){
@@ -673,12 +683,13 @@ function renderChat(){
   if(!CLOUD){ $("#chatList").innerHTML = `<p class="hint">Підключи спільну базу (config.js), і клієнти зможуть писати тобі із сайту.</p>`; $("#chatPane").innerHTML = ""; return; }
   if(!chatSel && ts.length && innerWidth > 860) chatSel = ts[0].id;
   const t = ts.find(x => x.id === chatSel);
-  if(t && t.unread){ chatSeen[t.id] = t.last.id; localStorage.setItem("r2man_chat_seen", JSON.stringify(chatSeen)); t.unread = 0; return renderChat(); }
-  $("#chatList").innerHTML = ts.length ? ts.map(x => `<button class="ct ${x.id===chatSel?"on":""}" data-chat="${x.id}"><span class="ava">${esc(x.name[0])}</span><span><b>${esc(x.name)}</b><small>${x.last.staff ? "Ти: " : ""}${esc(x.last.body.slice(0, 60))}</small></span><em>${ago(x.last.created_at)}</em>${x.unread ? `<i>${x.unread}</i>` : ""}</button>`).join("")
+  if(t && t.unread){ chatSeen[t.id] = t.last.id; localStorage.setItem("r2man_crm_chat_seen", JSON.stringify(chatSeen)); t.unread = 0;
+    const n = ts.filter(x => x.unread).length; $("#chatCount").textContent = n; $("#chatCount").hidden = !n; }
+  $("#chatList").innerHTML = ts.length ? ts.map(x => `<button class="ct ${x.id===chatSel?"on":""}" data-chat="${x.id}"><span class="ava">${esc(x.name[0])}</span><span><b>${esc(x.name)}${x.login ? ` <u class="acc">@${esc(x.login)}</u>` : ""}</b><small>${x.last.staff ? "Ти: " : ""}${esc(x.last.body.slice(0, 60))}</small></span><em>${ago(x.last.created_at)}</em>${x.unread ? `<i>${x.unread}</i>` : ""}</button>`).join("")
     : `<p class="hint">Повідомлень ще немає. Щойно клієнт напише в чат на сайті — розмова з'явиться тут.</p>`;
   document.body.classList.toggle("chat-open", !!t);
   const draft = $("#chatReply")?.dataset.t === chatSel ? $("#chatReply textarea").value : ""; // нове повідомлення не стирає набрану відповідь
-  $("#chatPane").innerHTML = t ? `<header><button class="ct-back" data-chat="" aria-label="До списку">←</button><span class="ava">${esc(t.name[0])}</span><b>${esc(t.name)}</b></header>
+  $("#chatPane").innerHTML = t ? `<header><button class="ct-back" data-chat="" aria-label="До списку">←</button><span class="ava">${esc(t.name[0])}</span><div class="ct-who"><b>${esc(t.name)}</b><small>${[t.login ? "акаунт @" + esc(t.login) : "без акаунта", t.phone ? `<a href="tel:${esc(t.phone)}">${esc(t.phone)}</a>` : ""].filter(Boolean).join(" · ")}</small></div></header>
     <div class="ct-log">${t.ms.map(m => `<p class="${m.staff ? "me" : "them"}">${esc(m.body)}<time>${new Date(m.created_at).toLocaleString("uk-UA", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"})}</time></p>`).join("")}</div>
     <form class="ct-form" id="chatReply" data-t="${t.id}"><textarea name="body" rows="2" maxlength="2000" placeholder="Відповідь клієнту… (Enter — надіслати)"></textarea><button class="abtn" type="submit">Надіслати</button></form>`
     : `<p class="hint ct-empty">Вибери розмову зліва</p>`;

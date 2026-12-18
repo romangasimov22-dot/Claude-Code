@@ -59,7 +59,16 @@ const CLOUD = (() => {
     async setKV(key, value){ ok(await sb.from("kv").upsert({key, value})); },
     // чат: клієнт бачить лише свою розмову (знає її uuid), працівники — усі
     async chatRead(thread, after = 0){ return ok(await sb.rpc("chat_read", {t: thread, after})); },
-    async chatSend(thread, body, name = "", staff = false){ ok(await sb.from("chat").insert({thread, body, name: String(name).slice(0, 60), staff})); },
+    async chatSend(thread, body, name = "", staff = false, who = {}){
+      const row = {thread, body, name: String(name).slice(0, 60), staff, login: String(who.login || "").slice(0, 40), phone: String(who.phone || "").slice(0, 20)};
+      const r = await sb.from("chat").insert(row);
+      // база ще без колонок login/phone (не запустили новий SQL) — надсилаємо без них
+      if(r.error && /login|phone/.test(r.error.message)){ delete row.login; delete row.phone; return ok(await sb.from("chat").insert(row)); }
+      ok(r);
+    },
+    // акаунти покупців: сайт зберігає профіль (без пароля), CRM читає всі
+    async customerSave(login, token, data){ ok(await sb.rpc("customer_save", {l: login, tok: token, d: data})); },
+    async customers(){ return ok(await sb.from("customers").select("login,data,created_at").order("created_at")); },
     async chatAll(after = 0){ return ok(await sb.from("chat").select("*").gt("id", after).order("id").limit(1000)); },
   };
 })();

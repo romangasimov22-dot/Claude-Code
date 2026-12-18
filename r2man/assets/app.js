@@ -379,6 +379,23 @@ const normPhone = v => { const d = String(v).replace(/\D/g, ""); return /^(380|8
 console.assert(normPhone("050 123-45-67")==="+380501234567" && normPhone("+380501234567")==="+380501234567" && normPhone("123")==="", "normPhone");
 // ключ акаунта: логін (нові) або телефон (старі акаунти, створені до логінів)
 const me = () => { const k = localStorage.getItem("r2man_user"), u = k && users()[k]; return u ? {...u, key:k} : null; };
+const uuid = () => crypto.randomUUID ? crypto.randomUUID() : ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+const HAS_CLOUD = typeof CLOUD !== "undefined" && !!CLOUD;
+// акаунт потрапляє в базу (без пароля), щоб менеджер бачив його в CRM → «Клієнти»
+function syncMe(){
+  const u = me(); if(!HAS_CLOUD || !u) return;
+  if(!u.tok){ u.tok = uuid(); updateMe({tok: u.tok}); }
+  CLOUD.customerSave(u.key, u.tok, {name: u.name, login: u.login || "", phone: u.phone || "", city: u.city || "", branch: u.branch || "", created: u.created || ""})
+    .catch(e => console.warn("Акаунт не збережено в базі", e));
+}
+// кнопка акаунта в шапці: «Увійти» або ім'я
+function accBtn(){
+  const u = me(), first = u ? u.name.trim().split(/\s+/)[0] : "";
+  $("#openAcc").classList.toggle("on", !!u);
+  $("#openAcc").querySelector("span").textContent = u ? first : "Увійти";
+  $("#openAcc").title = u ? `Мій акаунт — ${u.name}` : "Увійти або зареєструватись";
+  $("#tbAccName").textContent = u ? first : "Увійти";
+}
 function updateMe(patch){ const all = users(), u = me(); if(!u) return; const {key, ...rest} = u; all[key] = {...rest, ...patch}; localStorage.setItem("r2man_users", JSON.stringify(all)); }
 const LOGIN_RE = /^[a-z0-9_.]{3,20}$/;
 // вимоги до пароля: [текст, перевірка]
@@ -394,7 +411,7 @@ const ORDER_ST_CLS = {"Нове":0,"Підтверджено":1,"Відправ�
 function openAccount(tab){ if(tab) accTab = tab; closeProduct(); step = "account"; document.body.classList.add("open"); renderAccount(); }
 function renderAccount(){
   const u = me(), body = $("#drawerBody"), foot = $("#drawerFoot");
-  $("#openAcc").classList.toggle("on", !!u);
+  accBtn();
   if(!u){
     $("#drawerTitle").textContent = accTab==="login" ? "Вхід" : "Реєстрація";
     body.innerHTML = `<div class="acc-tabs"><button class="${accTab==="login"?'on':''}" data-acc="login">Вхід</button><button class="${accTab==="reg"?'on':''}" data-acc="reg">Реєстрація</button></div>
@@ -446,7 +463,7 @@ async function submitAcc(form){
     key = findAcc(form.login.value);
     if(!key || !pw || all[key].hash !== await pwHash(key, pw)) return fail("Невірний логін/телефон або пароль");
   }
-  localStorage.setItem("r2man_user", key);
+  localStorage.setItem("r2man_user", key); syncMe();
   toast(accTab==="reg" ? `Вітаємо в R2MAN, ${all[key].name.split(" ")[0]}!` : `З поверненням, ${all[key].name.split(" ")[0]}!`);
   renderAccount();
 }
@@ -543,7 +560,7 @@ document.addEventListener("submit", e => {
     if(form.name.value.trim().length < 2) return toast("Вкажи ім'я");
     if(form.phone.value.trim() && !ph) return toast("Телефон у форматі +380XXXXXXXXX");
     const other = ph && findAcc(ph); if(other && other!==me().key) return toast("Цей номер уже прив'язаний до іншого акаунта");
-    updateMe({name: form.name.value.trim(), phone: ph, city: form.city.value.trim(), branch: form.branch.value.trim()}); toast("Дані збережено"); renderAccount(); }
+    updateMe({name: form.name.value.trim(), phone: ph, city: form.city.value.trim(), branch: form.branch.value.trim()}); syncMe(); toast("Дані збережено"); renderAccount(); }
   else submitOrder(form);
 });
 document.addEventListener("keydown", e => {
@@ -571,20 +588,19 @@ addEventListener("scroll", () => {
 }, {passive:true});
 
 renderCatalog(); renderCart(); renderSeen(); route();
-$("#openAcc").classList.toggle("on", !!me());
+accBtn(); syncMe();
 
 // ---------- чат з менеджером (лише зі спільною базою) ----------
-if(typeof CLOUD !== "undefined" && CLOUD){
-  const uuid = () => crypto.randomUUID ? crypto.randomUUID() : ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+if(HAS_CLOUD){
   let thread = localStorage.getItem("r2man_chat"), msgs = [], last = 0, seenStaff = +localStorage.getItem("r2man_chat_seen") || 0, timer;
   const box = $("#chatBox"), log = $("#chatLog"), ta = $("#chatMsg"), nameIn = $("#chatName");
   const open = () => !box.hidden;
   const time = d => new Date(d).toLocaleTimeString("uk-UA", {hour:"2-digit", minute:"2-digit"});
-  nameIn.value = localStorage.getItem("r2man_chat_name") || me()?.name || "";
+  nameIn.value = localStorage.getItem("r2man_chat_name") || "";
   $("#chatHours").textContent = window.R2_SETTINGS?.hours ? `Відповідаємо: ${R2_SETTINGS.hours}` : "Відповімо якнайшвидше";
   $("#chatFab").hidden = false;
   function draw(){
-    nameIn.hidden = !!thread;
+    nameIn.hidden = !!me() || (!!thread && !!nameIn.value.trim()); // увійшов в акаунт — ім'я береться звідти
     log.innerHTML = `<p class="them">Привіт! Питай про розмір, наявність чи доставку — менеджер відповість тут.</p>`
       + msgs.map(m => `<p class="${m.staff ? "them" : "me"}">${esc(m.body)}<time>${time(m.created_at)}</time></p>`).join("");
     log.scrollTop = log.scrollHeight;
@@ -605,10 +621,12 @@ if(typeof CLOUD !== "undefined" && CLOUD){
   $("#chatForm").addEventListener("submit", async e => {
     e.preventDefault();
     const body = ta.value.trim(); if(!body) return ta.focus();
-    const name = nameIn.value.trim(); localStorage.setItem("r2man_chat_name", name);
+    const u = me(), name = u ? u.name : nameIn.value.trim();
+    if(name.length < 2){ nameIn.hidden = false; nameIn.focus(); bump(nameIn, "shake"); return toast("Напиши, як до тебе звертатись"); }
+    if(!u) localStorage.setItem("r2man_chat_name", name);
     const t = thread || uuid(), btn = e.target.querySelector("button"); btn.disabled = true;
     try {
-      await CLOUD.chatSend(t, body, name);
+      await CLOUD.chatSend(t, body, name, false, {login: u?.key || "", phone: u?.phone || ""});
       if(!thread){ thread = t; localStorage.setItem("r2man_chat", t); }
       ta.value = ""; await poll();
     } catch(err){ toast("Не вдалося надіслати — перевір інтернет і спробуй ще раз"); console.warn(err); }

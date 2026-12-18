@@ -67,8 +67,10 @@ create table if not exists chat (
   created_at timestamptz not null default now()
 );
 create index if not exists chat_thread_idx on chat (thread, id);
+alter table chat add column if not exists login text not null default '';  -- акаунт на сайті, якщо клієнт увійшов
+alter table chat add column if not exists phone text not null default '';
 alter table chat drop constraint if exists chat_size;
-alter table chat add constraint chat_size check (length(body) between 1 and 2000 and length(name) <= 60);
+alter table chat add constraint chat_size check (length(body) between 1 and 2000 and length(name) <= 60 and length(login) <= 40 and length(phone) <= 20);
 alter table chat enable row level security;
 drop policy if exists "client writes chat" on chat;
 drop policy if exists "staff manages chat" on chat;
@@ -81,6 +83,29 @@ grant insert on chat to anon;
 grant select, insert, update, delete on chat to authenticated;
 grant usage on sequence chat_id_seq to anon, authenticated;
 grant execute on function chat_read(uuid, bigint) to anon, authenticated;
+
+-- акаунти покупців із сайту (без паролів), щоб CRM бачила всіх зареєстрованих.
+-- token — секрет акаунта в браузері покупця: без нього чужий профіль не перезаписати
+create table if not exists customers (
+  login      text primary key,
+  token      uuid not null,
+  data       jsonb not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table customers enable row level security;
+drop policy if exists "staff reads customers" on customers;
+create policy "staff reads customers" on customers for select to authenticated using (is_staff());
+revoke all on customers from anon;
+grant select on customers to authenticated;
+create or replace function customer_save(l text, tok uuid, d jsonb) returns void
+  language plpgsql security definer set search_path = public as
+$$ begin
+  if length(l) not between 1 and 40 or pg_column_size(d) > 4000 then raise exception 'customer too big'; end if;
+  insert into customers (login, token, data) values (l, tok, d)
+  on conflict (login) do update set data = excluded.data, updated_at = now() where customers.token = excluded.token;
+end $$;
+grant execute on function customer_save(text, uuid, jsonb) to anon, authenticated;
 
 -- ↓↓↓ впиши свій email і email-и помічників (ті самі, що в Authentication → Users)
 insert into staff (email) values

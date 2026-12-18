@@ -341,7 +341,7 @@ button.osku:hover{background:var(--accent);color:#0b0b0b}
   .atable .empty-row{grid-column:1/-1}
 }
 /* глобальне правило сайту header{position:sticky} чіпляло і заголовки адмінки */
-.ord header{position:static;z-index:auto;animation:none}
+.ord header,.chat-pane header{position:static;z-index:auto;animation:none}
 @media(max-width:860px){.atop{position:static;animation:none}}
 /* CRM: джерела, нотатки, клієнти, OLX, ручні замовлення */
 .ord header .src{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:var(--accent);color:var(--on-accent)}
@@ -741,3 +741,13 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
   body.chat-open .chat-list,body:not(.chat-open) .chat-pane{display:none}
   .ct-back{display:grid;place-items:center}
 }
+/* вхід: поки перевіряємо збережену сесію — без форми */
+.lock.wait .lock-box{visibility:hidden}
+.lock.wait::after{content:"Вхід…";position:absolute;inset:0;display:grid;place-items:center;font:700 18px var(--font-body);color:var(--mut)}
+/* акаунти й чат: хто написав */
+.acc-tag{font-size:11px;padding:2px 8px;vertical-align:middle;background:#f3e8ff;border-color:#e3cffd!important;color:#6b21a8}
+[data-theme=dark] .acc-tag{background:#2e1f3d;border-color:#4b2f66!important;color:#d8b4fe}
+.c-sum{align-self:center;white-space:nowrap;color:var(--mut);font-size:13px}
+.ct b u.acc{text-decoration:none;font-weight:600;font-size:11px;color:#7a5af5}
+.ct-who small{display:block;color:var(--mut);font-size:12px}
+.ct-who small a{color:inherit;text-decoration:underline}

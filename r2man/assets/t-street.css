@@ -599,3 +599,12 @@ body:has(.chat-fab:not([hidden])) .totop{bottom:84px}
   .chat-fab span{display:none}
   .chat-box{inset:0;width:auto;height:auto;border-radius:0;border:0}
 }
+/* кнопка акаунта: «Увійти» або ім'я */
+.acc-pill{display:flex;align-items:center;gap:8px;height:46px;padding:0 18px 0 14px;border-radius:99px;border:2px solid var(--ink);background:var(--accent);color:var(--on-accent,#0b0b0b);font:700 14px/1 var(--font-body);white-space:nowrap;flex-shrink:0;transition:transform .2s,box-shadow .2s,background .2s}
+.acc-pill svg{width:18px;height:18px;flex:none}
+.acc-pill span{max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.acc-pill:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+.acc-pill.on{background:var(--paper);color:var(--ink)}
+.acc-pill.on svg{color:var(--accent)}
+.acc-pill.on:hover{box-shadow:4px 4px 0 var(--accent)}
+.acc-pill:active{transform:translate(2px,2px);box-shadow:none}
