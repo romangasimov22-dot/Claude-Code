@@ -317,3 +317,29 @@ button.osku:hover{background:var(--accent);color:#0b0b0b}
 .stock,.stepper,.order,.rowact{border-radius:10px;overflow:hidden}
 .opt span,.th,.price-in,.toplist li::before,.otabs button b,.anav b{border-radius:8px}
 .tgl > span{border-radius:99px}.tgl > span::after{border-radius:50%}
+
+/* ---------- полірування ---------- */
+.t-street .stepper input{border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent}
+.fsec h3 i{border-radius:6px}
+.ord header{flex-wrap:wrap}
+/* телефон: рядки таблиці товарів стають картками замість горизонтальної прокрутки */
+@media(max-width:700px){
+  .table-wrap{overflow:visible;border:0;background:none}
+  .atable,.atable tbody{display:block;min-width:0}
+  .atable thead{display:none}
+  .atable tr{display:grid;grid-template-columns:26px 1fr 1fr;gap:12px 10px;align-items:center;padding:14px;margin-bottom:10px;border:2px solid var(--ink);border-radius:18px;background:var(--paper)}
+  .atable td{display:block;padding:0!important;border:0!important;background:none!important}
+  .atable td:nth-child(2){grid-column:2/4;min-width:0}
+  .atable td:nth-child(3){grid-column:2}
+  .atable td:nth-child(5){grid-column:3;justify-self:end}
+  .atable td:nth-child(4){grid-column:2;grid-row:3}
+  .atable td:nth-child(6){grid-column:3;grid-row:3;justify-self:end}
+  .atable td:nth-child(7){grid-column:1/4;justify-self:stretch}
+  .atable td:nth-child(7) .rowact{display:flex}.atable td:nth-child(7) .rowact > *{flex:1}
+  .atable td:nth-child(5) .tags{justify-content:flex-end}
+  .atable tr.off{opacity:.65}
+  .atable .empty-row{grid-column:1/-1}
+}
+/* глобальне правило сайту header{position:sticky} чіпляло і заголовки адмінки */
+.ord header{position:static;z-index:auto;animation:none}
+@media(max-width:860px){.atop{position:static;animation:none}}

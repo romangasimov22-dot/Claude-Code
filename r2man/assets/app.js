@@ -233,7 +233,7 @@ function openProduct(id){
       <button class="iconbtn fav ${favs.has(p.id)?'on':''}" data-fav="${p.id}" aria-label="В обране">${HEART}</button>
       <button class="iconbtn" data-share="${p.id}" aria-label="Скопіювати посилання"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></button>
     </div>
-    <button class="btn ghost buynow" data-add="${p.id}" data-now="1">Купити зараз — оформити за хвилину</button>
+    <button class="btn ghost buynow" data-add="${p.id}" data-now="1">Купити зараз</button>
     <div class="pm-perks"><span>Відправка в день замовлення</span><span>Обмін 14 днів</span><span>Оплата при отриманні</span></div>
     <details open><summary>Опис</summary><p>${esc(p.desc)}</p></details>
     <details><summary>Характеристики</summary><dl>

@@ -516,3 +516,16 @@ html{scrollbar-color:var(--ink) var(--bg)}
 /* горизонтальні ряди з прокруткою обрізали картки, що піднімаються при наведенні: даємо місце під підйом і тінь */
 .tiles{padding:8px 12px 14px 8px;margin:-8px -12px -14px -8px}
 .seen-row{padding-top:6px;margin-top:-6px}
+
+/* ---------- полірування: решта квадратних елементів ---------- */
+.tabbar b{border-radius:99px}
+.payopt span{border-radius:16px}
+.payopt span::before{border-radius:50%}
+.payopt input:checked + span::before{box-shadow:inset 0 0 0 3.5px var(--paper)}
+.acc-tabs{border-radius:99px;overflow:hidden;padding:4px;gap:4px;background:var(--paper)}
+.acc-tabs button{border-radius:99px;transition:background .2s,color .2s}
+.t-street .item .thumb{border-radius:14px;overflow:hidden}
+.t-street .qty button{border-radius:50%}
+.t-street .mini .pic,.rc-it .pic{border-radius:14px;overflow:hidden}
+.suggest{border-radius:20px;overflow:hidden auto}
+.suggest .pic{border-radius:10px}
