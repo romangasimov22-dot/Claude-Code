@@ -49,6 +49,7 @@ function clean(p){
     cond: COND.includes(p.cond) ? p.cond : "Нове",
   };
   if(SEASONS.includes(p.season)) out.season = p.season;
+  if(str(p.supplier)) out.supplier = str(p.supplier).slice(0, 60);
   if(num(p.old) > out.price) out.old = num(p.old);
   for(const k of ["isNew","top","hidden"]) if(p[k]) out[k] = true;
   if(p.olx) out.olx = /^https:\/\/([\w-]+\.)*olx\.ua\//.test(p.olx) ? String(p.olx).slice(0, 500) : true; // посилання на оголошення або просто «на OLX»
@@ -112,7 +113,7 @@ function thumb(p){ return p.imgs?.length ? `<img src="${esc(p.imgs[0])}" alt="">
 let psort = {key:"", dir:1};
 function filtered(){
   const q = $("#aq").value.trim().toLowerCase(), st = $("#aStatus").value, cat = $("#aCat").value;
-  const list = items.filter(p => (!q || `${p.brand} ${p.name} ${p.cat} ${p.sub} ${sku(p.id)}`.toLowerCase().includes(q))
+  const list = items.filter(p => (!q || `${p.brand} ${p.name} ${p.cat} ${p.sub} ${p.supplier||''} ${sku(p.id)}`.toLowerCase().includes(q))
     && (!cat || p.cat===cat)
     && (st==="all" || (st==="live" && !p.hidden) || (st==="hidden" && p.hidden) || (st==="top" && p.top) || (st==="sale" && p.old)
         || (st==="low" && p.stock < 5) || (st==="out" && !p.stock) || (st==="nophoto" && !p.imgs?.length)
@@ -129,7 +130,7 @@ function renderRows(){
     const i = items.indexOf(p);
     return `<tr class="${p.hidden?'off':''}">
       <td><input type="checkbox" data-sel="${p.id}" ${sel.has(p.id)?'checked':''} aria-label="Вибрати"></td>
-      <td><div class="prod"><span class="th pic ${p.tone}">${thumb(p)}</span><div><b>${esc(p.name)}</b><small>${esc(p.brand)} · ${esc(p.sub || p.cat)} · ${sku(p.id)}</small></div></div></td>
+      <td><div class="prod"><span class="th pic ${p.tone}">${thumb(p)}</span><div><b>${esc(p.name)}</b><small>${esc(p.brand)} · ${esc(p.sub || p.cat)} · ${sku(p.id)}${p.supplier?` · <span class="sup">${esc(p.supplier)}</span>`:''}</small></div></div></td>
       <td><button class="price-ed" data-price="${p.id}" title="Змінити ціну"><b>${money(p.price)}</b>${p.old?`<small><s>${money(p.old)}</s> −${Math.round((1-p.price/p.old)*100)}%</small>`:''}</button></td>
       <td><div class="stock"><button data-st="${p.id}:-1" aria-label="Менше">−</button><span class="${p.stock<5?'low':''}">${p.stock}</span><button data-st="${p.id}:1" aria-label="Більше">+</button></div></td>
       <td><div class="tags">
@@ -207,7 +208,7 @@ function openForm(p){
   for(const k of ["isNew","top","hidden"]) F.elements[k].checked = !!v[k];
   F.querySelectorAll("[name=sizes]").forEach(c => c.checked = v.sizes.includes(c.value));
   setRadio("brand", v.brand, "brandOther"); setRadio("cat", v.cat); pickSubs(v.sub); setRadio("color", v.color, "colorOther");
-  setRadio("icon", v.icon); setRadio("tone", v.tone); setRadio("cond", v.cond || "Нове"); setRadio("season", v.season || "");
+  setRadio("icon", v.icon); setRadio("tone", v.tone); setRadio("cond", v.cond || "Нове"); setRadio("season", v.season || ""); fillSupPick(v.supplier);
   fphotos = [...(v.imgs||[])]; renderPhotos(); formInfo();
   $("#edit").showModal(); $(".dbody").scrollTop = 0;
 }
@@ -280,28 +281,71 @@ let ost = "";
 const src = o => o.source || "Сайт";
 const phoneKey = ph => String(ph||"").replace(/\D/g, "").slice(-9);
 const orderText = o => { const c = o.customer||{}; return `Замовлення ${o.id}\n${c.name}, ${c.phone}\n${c.city}, НП ${c.branch}\n${c.pay}\n` + (o.items||[]).map(i => `- ${i.id ? sku(i.id)+" " : ""}${i.brand} ${i.name}, ${i.size} × ${i.qty} — ${money(i.price*i.qty)}`).join("\n") + `\nРазом: ${money(o.total)}` + (c.comment ? `\nКоментар: ${c.comment}` : "") + (o.note ? `\nНотатка: ${o.note}` : ""); };
+// ---------- замовлення: таблиця + картка вибраного ----------
+let oSel = null; // індекс вибраного замовлення в orders
+const ago = d => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 1 ? "щойно" : m < 60 ? `${m} хв` : m < 1440 ? `${Math.round(m/60)} год` : m < 2880 ? "вчора" : `${Math.round(m/1440)} дн`; };
+const ST_CLS = ["new","conf","sent","done","cancel"];
+const stPill = s => `<span class="spill s-${ST_CLS[ORDER_ST.indexOf(s)]}">${esc(s)}</span>`;
+const srcPill = s => `<span class="spill src-${{OLX:"olx",Instagram:"ig",TikTok:"tt","Сайт":"site"}[s] || "other"}">${esc(s)}</span>`;
+function filteredOrders(){
+  const q = $("#oq").value.trim().toLowerCase(), cs = $("#oSrc").value, days = +$("#oPeriod").value;
+  return orders.map((o,k) => ({o,k})).reverse().filter(({o}) =>
+    (!ost || (o.status||"Нове")===ost) && (!cs || src(o)===cs) && (!days || Date.now() - new Date(o.date) < days*864e5)
+    && (!q || `${o.id} ${o.customer?.name} ${o.customer?.phone} ${o.customer?.city} ${o.ttn||""} ${(o.items||[]).map(i => i.id ? sku(i.id) : "").join(" ")} ${o.note||""} ${src(o)}`.toLowerCase().includes(q)));
+}
 function renderOrders(){
-  const q = $("#oq").value.trim().toLowerCase(), st = ost;
   const cnt = s => orders.filter(o => (o.status||"Нове")===s).length;
   $("#oTabs").innerHTML = [["", "Усі", orders.length], ...ORDER_ST.map(s => [s, s, cnt(s)])].map(([v,t,n]) => `<button class="${v===ost?'on':''}" data-ofilter="${v}">${t}<b>${n}</b></button>`).join("");
   const srcs = [...new Set(orders.map(src))], cs = $("#oSrc").value;
   $("#oSrc").innerHTML = `<option value="">Усі джерела</option>` + srcs.map(x => `<option ${x===cs?'selected':''}>${esc(x)}</option>`).join("");
-  const list = orders.map((o,k) => ({o,k})).reverse().filter(({o}) =>
-    (!st || (o.status||"Нове")===st) && (!cs || src(o)===cs) && (!q || `${o.id} ${o.customer?.name} ${o.customer?.phone} ${o.customer?.city} ${(o.items||[]).map(i => i.id ? sku(i.id) : "").join(" ")} ${o.note||""} ${src(o)}`.toLowerCase().includes(q)));
-  $("#orders").innerHTML = list.length ? list.map(({o,k}) => {
-    const c = o.customer || {}, s = o.status || "Нове";
-    return `<article class="ord st-${ORDER_ST.indexOf(s)}">
-      <header><b>№ ${esc(o.id)}</b><em class="src">${esc(src(o))}</em><span>${new Date(o.date).toLocaleString("uk-UA")}</span>
-        <select data-ost="${k}" aria-label="Статус">${ORDER_ST.map(x => `<option ${x===s?'selected':''}>${x}</option>`).join("")}</select></header>
-      <div class="ord-body">
-        <div><b>${esc(c.name)}</b><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a><span>${esc(c.city)}${c.branch ? `, НП ${esc(c.branch)}` : ""}</span><span>${esc(c.pay)}</span>${c.comment?`<em>«${esc(c.comment)}»</em>`:''}</div>
-        <ul>${(o.items||[]).map(i => `<li>${!i.id ? "" : items.some(p => p.id==i.id) ? `<button class="osku" data-ed="${i.id}" title="Відкрити товар">${sku(i.id)}</button>` : `<span class="osku gone" title="Товар видалено">${sku(i.id)}</span>`}<span class="oname">${esc(i.brand)} ${esc(i.name)} · ${esc(i.size)} × ${i.qty}</span><b>${money(i.price*i.qty)}</b></li>`).join("")}</ul>
-      </div>
-      <textarea class="onote" data-onote="${k}" rows="1" placeholder="Нотатка менеджера: домовились, передзвонити, ТТН…">${esc(o.note||"")}</textarea>
-      <footer><span>Разом: <b>${money(o.total)}</b></span><div class="ord-act"><button data-oprint="${k}">Друк</button><button data-ocopy="${k}">Скопіювати</button><button class="danger" data-odel="${k}">Видалити</button></div></footer>
-    </article>`;}).join("") : `<p class="empty-row">Замовлень немає</p>`;
+  const list = filteredOrders();
+  if(!list.some(x => x.k===oSel)) oSel = matchMedia("(max-width:1100px)").matches ? null : list[0]?.k ?? null; // на телефоні картку відкриваємо лише по кліку
+  $("#orows").innerHTML = list.length ? list.map(({o,k}) => { const c = o.customer || {}, its = o.items || [];
+    return `<tr class="${k===oSel?'sel':''}" data-orow="${k}">
+      <td><b>${esc(o.id)}</b></td>
+      <td><div class="who"><span class="ava">${esc((c.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(c.name)}</b><small>${esc(c.phone)}${c.city ? " · " + esc(c.city) : ""}</small></div></div></td>
+      <td class="oitems">${esc(its[0] ? `${its[0].name} · ${its[0].size}` : "")}${its.length > 1 ? ` <em>+${its.length-1}</em>` : ""}</td>
+      <td>${srcPill(src(o))}</td><td>${stPill(o.status||"Нове")}</td><td><b>${money(o.total)}</b></td><td class="muted">${ago(o.date)}</td></tr>`; }).join("")
+    : `<tr><td colspan="7" class="empty-row">Замовлень немає</td></tr>`;
+  renderPanel();
   renderStats();
 }
+function renderPanel(){
+  const P = $("#opanel"), o = orders[oSel];
+  document.body.classList.toggle("opanel-open", !!o);
+  if(!o){ P.innerHTML = `<p class="empty-row">Вибери замовлення зліва</p>`; return; }
+  const k = oSel, c = o.customer || {}, s = o.status || "Нове", i = ORDER_ST.indexOf(s);
+  const mine = orders.filter(x => phoneKey(x.customer?.phone) && phoneKey(x.customer?.phone)===phoneKey(c.phone));
+  const spent = mine.filter(x => x.status!=="Скасовано").reduce((a,x) => a + (x.total||0), 0);
+  const next = i < 3 ? ORDER_ST[i+1] : null;
+  const hist = o.history?.length ? o.history : [{t:`Створено · ${src(o)}`, d:o.date}];
+  P.innerHTML = `<article class="ord printing-target">
+    <div class="op-head"><button class="op-x" data-oclose aria-label="Закрити">×</button><h2>№ ${esc(o.id)}</h2>${srcPill(src(o))}</div>
+    <div class="op-box op-client"><span class="ava big">${esc((c.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(c.name)}</b><small>${mine.length} замовл. · ${money(spent)}${mine.length > 1 ? " · постійний" : ""}</small></div><a class="abtn ghost sm" href="tel:${esc(c.phone)}">Подзвонити</a></div>
+    <div class="op-box"><ul class="op-items">${(o.items||[]).map(it => `<li>${!it.id ? "" : items.some(p => p.id==it.id) ? `<button class="osku" data-ed="${it.id}" title="Відкрити товар">${sku(it.id)}</button>` : `<span class="osku gone" title="Товар видалено">${sku(it.id)}</span>`}<span class="oname">${esc(it.brand)} ${esc(it.name)}<small>розмір ${esc(it.size)} × ${it.qty}</small></span><b>${money(it.price*it.qty)}</b></li>`).join("")}</ul>
+      <div class="op-total"><span>Разом</span><b>${money(o.total)}</b></div></div>
+    <div class="op-box"><b>Доставка</b><p class="muted">${esc(c.phone)} · ${esc(c.city||"—")}${c.branch ? `, НП ${esc(c.branch)}` : ""} · ${esc(c.pay||"")}</p>${c.comment ? `<p class="muted">«${esc(c.comment)}»</p>` : ""}
+      <form class="ttn" data-ttn="${k}"><input name="ttn" inputmode="numeric" placeholder="Номер ТТН" value="${esc(o.ttn||"")}"><button class="abtn sm" type="submit">Зберегти</button></form>
+      ${o.ttn ? `<a class="track" href="https://novaposhta.ua/tracking/?cargo_number=${encodeURIComponent(o.ttn)}" target="_blank" rel="noopener">Відстежити посилку ↗</a>` : ""}</div>
+    <div class="op-box"><b>Нотатка</b><textarea class="onote" data-onote="${k}" rows="2" placeholder="Домовились, передзвонити після 18:00…">${esc(o.note||"")}</textarea></div>
+    <div class="op-box"><b>Історія</b><ol class="tl">${hist.map(h => `<li><i></i>${esc(h.t)}<small>${new Date(h.d).toLocaleString("uk-UA",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small></li>`).join("")}${ORDER_ST.slice(i+1, 4).map(x => s==="Скасовано" ? "" : `<li class="todo"><i></i>${x}</li>`).join("")}</ol></div>
+    <div class="op-act">${next ? `<button class="abtn" data-onext="${k}">${{"Підтверджено":"Підтвердити","Відправлено":"Відправлено","Виконано":"Виконано"}[next]} →</button>` : ""}
+      <select data-ost="${k}" aria-label="Статус">${ORDER_ST.map(x => `<option ${x===s?'selected':''}>${x}</option>`).join("")}</select>
+      <button class="abtn ghost sm" data-oprint="${k}">Друк</button><button class="abtn ghost sm" data-ocopy="${k}">Копія</button><button class="abtn ghost sm danger" data-odel="${k}">Видалити</button></div>
+  </article>`;
+}
+function setStatus(k, s){
+  const o = orders[k]; if((o.status||"Нове")===s) return;
+  o.status = s; (o.history ||= [{t:`Створено · ${src(o)}`, d:o.date}]).push({t:s, d:new Date().toISOString()});
+  saveOrders(); renderOrders(); toast(`Статус: ${s}`);
+}
+// Excel відкриває CSV з крапкою з комою і BOM
+$("#oExport").onclick = () => {
+  const rows = [["№","Дата","Джерело","Статус","Клієнт","Телефон","Місто","НП","Оплата","Товари","Сума","ТТН","Нотатка"],
+    ...filteredOrders().map(({o}) => { const c = o.customer||{}; return [o.id, new Date(o.date).toLocaleString("uk-UA"), src(o), o.status||"Нове", c.name, c.phone, c.city, c.branch, c.pay,
+      (o.items||[]).map(i => `${i.brand} ${i.name} ${i.size} ×${i.qty}`).join(", "), o.total, o.ttn||"", o.note||""]; })];
+  download(`r2man-orders-${new Date().toISOString().slice(0,10)}.csv`, "\ufeff" + rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n"), "text/csv");
+};
 
 // ---------- експорт / імпорт ----------
 function download(name, text, type){
@@ -310,10 +354,10 @@ function download(name, text, type){
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 $("#export").onclick = () => {
-  download("products.js", "// Товари магазину. Згенеровано в адмінці R2MAN " + new Date().toLocaleString("uk-UA") + "\nwindow.R2_SETTINGS = " + JSON.stringify(settings, null, 1) + ";\nwindow.R2_PRODUCTS = " + JSON.stringify(items, null, 1) + ";\n", "text/javascript");
+  download("products.js", "// Товари магазину. Згенеровано в адмінці R2MAN " + new Date().toLocaleString("uk-UA") + "\nwindow.R2_SETTINGS = " + JSON.stringify(settings, null, 1) + ";\nwindow.R2_PRODUCTS = " + JSON.stringify(items.map(({supplier, ...p}) => p), null, 1) + ";\n", "text/javascript");
   toast("Заміни цим файлом assets/products.js");
 };
-$("#backup").onclick = () => download(`r2man-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify({products:items, orders, settings}, null, 1), "application/json");
+$("#backup").onclick = () => download(`r2man-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify({products:items, orders, settings, suppliers}, null, 1), "application/json");
 $("#import").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = ""; if(!f) return;
   try {
@@ -323,6 +367,7 @@ $("#import").addEventListener("change", async e => {
     items = list.map(clean);
     if(Array.isArray(d.orders) && confirm("У файлі є замовлення. Замінити й їх?")){ orders = d.orders; saveOrders(); }
     if(d.settings && typeof d.settings==="object"){ settings = cleanSettings(d.settings); store("r2man_settings", settings); }
+    if(Array.isArray(d.suppliers)){ suppliers = cleanSup(d.suppliers); store("r2man_suppliers", suppliers); }
     saveItems(); renderRows(); renderOrders(); toast("Імпортовано");
   } catch { toast("Це не схоже на файл резервної копії R2MAN"); }
 });
@@ -365,9 +410,11 @@ document.addEventListener("click", e => {
   }
   else if(d.phx){ fphotos.splice(+d.phx,1); renderPhotos(); }
   else if(d.phl){ fphotos.unshift(...fphotos.splice(+d.phl,1)); renderPhotos(); }
-  else if(d.odel){ if(confirm("Видалити замовлення?")){ orders.splice(+d.odel,1); saveOrders(); renderOrders(); } }
+  else if(d.odel){ if(confirm("Видалити замовлення?")){ orders.splice(+d.odel,1); oSel = null; saveOrders(); renderOrders(); } }
   else if(t.id==="addNew") openForm(null);
   else if(d.olx) openOlx(+d.olx);
+  else if(d.onext) setStatus(+d.onext, ORDER_ST[ORDER_ST.indexOf(orders[+d.onext].status||"Нове") + 1]);
+  else if(d.oclose !== undefined){ oSel = null; renderOrders(); }
   else if(d.olxcopy){ const v = $("#olxForm").elements[d.olxcopy].value; navigator.clipboard?.writeText(v).then(() => toast("Скопійовано"), () => prompt("Скопіюй:", v)); }
   else if(d.close !== undefined) t.closest("dialog").close();
   else if(d.client){ $("#oq").value = d.client; ost = ""; $("#oSrc").value = ""; show("orders"); }
@@ -375,6 +422,14 @@ document.addEventListener("click", e => {
   else if(t.id==="newOrd") openOrd();
   else if(t.id==="oiAdd") addOi();
 });
+// клік по рядку таблиці — відкрити картку
+document.addEventListener("click", e => { const r = e.target.closest("[data-orow]"); if(r && !e.target.closest("button, a")){ oSel = +r.dataset.orow; renderOrders(); } });
+document.addEventListener("submit", e => { const f = e.target.closest("[data-ttn]"); if(!f) return; e.preventDefault();
+  const o = orders[+f.dataset.ttn], v = f.ttn.value.replace(/\s/g, "");
+  if(v && !/^\d{10,20}$/.test(v)) return toast("ТТН — це 10–20 цифр");
+  if(v !== (o.ttn||"")){ o.ttn = v; (o.history ||= [{t:`Створено · ${src(o)}`, d:o.date}]).push({t: v ? `ТТН ${v}` : "ТТН видалено", d:new Date().toISOString()});
+    if(v && (o.status||"Нове") !== "Відправлено" && ORDER_ST.indexOf(o.status||"Нове") < 2) o.status = "Відправлено", o.history.push({t:"Відправлено", d:new Date().toISOString()});
+    saveOrders(); renderOrders(); toast(v ? "ТТН збережено, статус — Відправлено" : "ТТН видалено"); } });
 document.addEventListener("change", e => {
   const t = e.target, d = t.dataset;
   if(d.sel){ t.checked ? sel.add(+d.sel) : sel.delete(+d.sel); renderRows(); }
@@ -383,7 +438,8 @@ document.addEventListener("change", e => {
   else if(t.id==="aCat") renderRows();
   else if(d.onote !== undefined){ orders[+d.onote].note = t.value.trim().slice(0, 1000); saveOrders(); toast("Нотатку збережено"); }
   else if(t.id==="oSrc") renderOrders();
-  else if(d.ost){ orders[+d.ost].status = t.value; saveOrders(); renderOrders(); toast(`Статус: ${t.value}`); }
+  else if(d.ost) setStatus(+d.ost, t.value);
+  else if(t.id==="oPeriod") renderOrders();
 });
 $("#aq").addEventListener("input", renderRows);
 $("#oq").addEventListener("input", renderOrders);
@@ -505,7 +561,34 @@ const cleanSettings = o => Object.fromEntries(S_KEYS.map(k => {
 }));
 console.assert(cleanSettings({instagram:"javascript:alert(1)"}).instagram === "" && cleanSettings({phone:" 1 "}).phone === "1", "cleanSettings пропустив небезпечне посилання");
 let settings = cleanSettings(JSON.parse(localStorage.getItem("r2man_settings") || "null") || window.R2_SETTINGS || {});
-function fillSettings(){ for(const k of S_KEYS) $("#sform").elements[k].value = settings[k]; }
+function fillSettings(){ for(const k of S_KEYS) $("#sform").elements[k].value = settings[k]; renderSup(); }
+
+// ---------- постачальники (лише в CRM, у products.js не публікуються) ----------
+const cleanSup = a => (Array.isArray(a) ? a : []).map(x => ({name: String(x?.name ?? "").trim().slice(0, 60), contact: String(x?.contact ?? "").trim().slice(0, 120)}))
+  .filter((x, i, all) => x.name && all.findIndex(y => y.name.toLowerCase() === x.name.toLowerCase()) === i);
+console.assert(cleanSup([{name:" A "},{name:"a"},{name:""}]).length === 1, "cleanSup");
+let suppliers = cleanSup(JSON.parse(localStorage.getItem("r2man_suppliers") || "[]"));
+function fillSupPick(cur = ""){
+  const names = suppliers.map(x => x.name); if(cur && !names.includes(cur)) names.push(cur);
+  $("#pickSupplier").innerHTML = `<option value="">— Не вказано —</option>` + names.map(n => `<option ${n===cur?'selected':''}>${esc(n)}</option>`).join("");
+}
+function renderSup(){
+  $("#supList").innerHTML = suppliers.map((x, k) => { const n = items.filter(p => p.supplier === x.name).length;
+    return `<li><b>${esc(x.name)}</b><span>${esc(x.contact) || "—"}</span><small>${n} тов.</small><button type="button" class="abtn ghost danger" data-supdel="${k}">Видалити</button></li>`; }).join("")
+    || `<li class="hint">Ще немає постачальників</li>`;
+}
+$("#supform").addEventListener("submit", e => {
+  e.preventDefault(); const f = e.target, x = cleanSup([{name:f.elements.supName.value, contact:f.elements.supContact.value}])[0];
+  if(!x) return;
+  if(suppliers.some(y => y.name.toLowerCase() === x.name.toLowerCase())){ toast("Такий постачальник уже є"); return; }
+  suppliers.push(x); if(store("r2man_suppliers", suppliers)){ f.reset(); renderSup(); toast("Постачальника додано"); }
+});
+$("#supList").addEventListener("click", e => {
+  const k = e.target.closest("[data-supdel]")?.dataset.supdel; if(k == null) return;
+  const x = suppliers[k], n = items.filter(p => p.supplier === x.name).length;
+  if(!confirm(`Видалити постачальника «${x.name}»?` + (n ? ` У ${n} тов. він залишиться вказаним.` : ""))) return;
+  suppliers.splice(k, 1); store("r2man_suppliers", suppliers); renderSup();
+});
 $("#sform").addEventListener("submit", e => {
   e.preventDefault();
   const raw = Object.fromEntries(new FormData(e.target)); settings = cleanSettings(raw);
@@ -519,6 +602,28 @@ $("#pwform").addEventListener("submit", async e => {
   if(f.next.value.length < 4) return toast("Новий пароль — мінімум 4 символи");
   localStorage.setItem("r2man_admin_pass", await hash(f.next.value)); f.reset(); toast("Пароль змінено");
 });
+
+// ---------- швидкий пошук по всьому (Ctrl K) ----------
+function cmdSearch(){
+  const q = $("#cmdQ").value.trim().toLowerCase(), qd = q.replace(/\D/g, "");
+  const os = !q ? orders.map((o,k) => ({o,k})).slice(-5).reverse() : orders.map((o,k) => ({o,k})).filter(({o}) => `${o.id} ${o.customer?.name} ${o.customer?.city} ${o.ttn||""}`.toLowerCase().includes(q) || (qd.length > 3 && String(o.customer?.phone).replace(/\D/g,"").includes(qd))).reverse().slice(0, 6);
+  const ps = !q ? [] : items.filter(p => `${p.brand} ${p.name} ${p.sub} ${sku(p.id)}`.toLowerCase().includes(q) || String(p.id)===q.replace(/^r2-?0*/, "")).slice(0, 6);
+  $("#cmdRes").innerHTML = (os.length ? `<h4>${q ? "Замовлення" : "Останні замовлення"}</h4>` + os.map(({o,k}) => `<button data-cmd="o:${k}"><b>№ ${esc(o.id)}</b><span>${esc(o.customer?.name)} · ${esc(o.customer?.phone)}</span>${stPill(o.status||"Нове")}</button>`).join("") : "")
+    + (ps.length ? `<h4>Товари</h4>` + ps.map(p => `<button data-cmd="p:${p.id}"><b>${sku(p.id)}</b><span>${esc(p.brand)} ${esc(p.name)} · ${money(p.price)}</span><em>${p.stock} шт</em></button>`).join("") : "")
+    || `<p class="empty-row">Нічого не знайдено</p>`;
+}
+function openCmd(){ $("#cmdQ").value = ""; cmdSearch(); $("#cmdDlg").showModal(); $("#cmdQ").focus(); }
+$("#cmdOpen").onclick = openCmd;
+$("#cmdQ").addEventListener("input", cmdSearch);
+$("#cmdQ").addEventListener("keydown", e => { if(e.key==="Enter"){ e.preventDefault(); $("#cmdRes [data-cmd]")?.click(); } });
+$("#cmdDlg").addEventListener("click", e => {
+  if(e.target === $("#cmdDlg")) return $("#cmdDlg").close(); // клік по фону
+  const b = e.target.closest("[data-cmd]"); if(!b) return;
+  const [kind, v] = b.dataset.cmd.split(":"); $("#cmdDlg").close();
+  if(kind==="o"){ ost = ""; $("#oq").value = ""; $("#oSrc").value = ""; $("#oPeriod").value = ""; oSel = +v; show("orders"); }
+  else openForm(items.find(p => p.id==v));
+});
+document.addEventListener("keydown", e => { if((e.ctrlKey || e.metaKey) && (e.key==="k" || e.key==="л") && !$("#lock")){ e.preventDefault(); openCmd(); } });
 
 // гарячі клавіші: N — новий товар, / — пошук
 document.addEventListener("keydown", e => {

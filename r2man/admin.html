@@ -36,10 +36,11 @@
     <button data-view="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></svg>Клієнти</button>
     <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Налаштування</button>
   </nav>
+  <button class="cmd" id="cmdOpen" type="button">Пошук: клієнт, № замовлення, R2-0001… <kbd>Ctrl K</kbd></button>
   <div class="publish">
     <b>Опублікувати</b>
     <p>Зміни видно лише в цьому браузері. Вивантаж файл і заміни ним <code>assets/products.js</code>.</p>
-    <button class="abtn" id="export">Експорт products.js</button>
+    <button class="abtn" id="export" title="Зміни видно лише в цьому браузері. Вивантаж файл і заміни ним assets/products.js">Опублікувати</button>
   </div>
   <div class="aside-foot">
     <a href="index.html" target="_blank">Відкрити сайт ↗</a>
@@ -104,9 +105,14 @@
   <!-- замовлення -->
   <section id="vOrders" hidden>
     <div class="otabs" id="oTabs"></div>
-    <div class="bar"><input id="oq" type="search" placeholder="Пошук: номер, ім'я, телефон, місто…"><select id="oSrc" aria-label="Джерело"><option value="">Усі джерела</option></select><button class="abtn" id="newOrd">+ Замовлення</button></div>
+    <div class="bar"><input id="oq" type="search" placeholder="Пошук: номер, ім'я, телефон, місто, ТТН…"><select id="oSrc" aria-label="Джерело"><option value="">Усі джерела</option></select>
+      <select id="oPeriod" aria-label="Період"><option value="">За весь час</option><option value="1">Сьогодні</option><option value="7">7 днів</option><option value="30">30 днів</option></select>
+      <button class="abtn ghost" id="oExport">Експорт Excel</button><button class="abtn" id="newOrd">+ Замовлення</button></div>
+    <div class="owrap">
+      <div class="table-wrap"><table class="atable otable"><thead><tr><th>№</th><th>Клієнт</th><th>Товари</th><th>Джерело</th><th>Статус</th><th>Сума</th><th>Дата</th></tr></thead><tbody id="orows"></tbody></table></div>
+      <aside class="opanel" id="opanel"></aside>
+    </div>
     <p class="hint">Замовлення з сайту видно лише з цього браузера (без сервера). Замовлення з OLX, Instagram чи телефону додавай кнопкою «+ Замовлення» — склад зменшиться сам.</p>
-    <div id="orders"></div>
   </section>
 
   <!-- клієнти -->
@@ -130,6 +136,16 @@
       </div>
       <button class="abtn" type="submit">Зберегти налаштування</button>
     </form>
+    <form class="panel sform" id="supform">
+      <h3>Постачальники</h3>
+      <p class="hint">Вказуються в товарі й видні лише в CRM — на сайт не потрапляють.</p>
+      <div class="cols2">
+        <label class="fl">Назва<input name="supName" maxlength="60" placeholder="Склад Київ / Іван опт" required></label>
+        <label class="fl">Контакт<input name="supContact" maxlength="120" placeholder="+380… або посилання"></label>
+      </div>
+      <button class="abtn" type="submit">+ Додати постачальника</button>
+      <ul class="sup-list" id="supList"></ul>
+    </form>
     <form class="panel sform" id="pwform">
       <h3>Пароль адмінки</h3>
       <div class="cols2">
@@ -140,7 +156,7 @@
     </form>
     <div class="panel sform">
       <h3>Дані</h3>
-      <p class="hint">Резервна копія зберігає товари, замовлення й налаштування в один файл — зручно перенести на інший комп'ютер.</p>
+      <p class="hint">Резервна копія зберігає товари, замовлення, налаштування й постачальників в один файл — зручно перенести на інший комп'ютер.</p>
       <div class="io-btns">
         <button class="abtn ghost" id="backup">Резервна копія (.json)</button>
         <label class="abtn ghost">Імпорт .json<input type="file" id="import" accept=".json,application/json" hidden></label>
@@ -164,6 +180,7 @@
         <div class="fl">Категорія<div class="chips-pick" id="pickCat"></div></div>
         <div class="fl" id="subWrap">Підкатегорія<div class="chips-pick" id="pickSub"></div></div>
         <div class="fl">Сезон<div class="chips-pick" id="pickSeason"></div></div>
+        <label class="fl">Постачальник<select name="supplier" id="pickSupplier"></select><small>Видно лише в CRM. Список — у Налаштуваннях.</small></label>
       </section>
 
       <section class="fsec">
@@ -269,6 +286,11 @@
     </div>
     <div class="dfoot"><span id="oiTotal"></span><span></span><button type="button" class="abtn ghost" data-close>Скасувати</button><button type="submit" class="abtn">Створити</button></div>
   </form>
+</dialog>
+<!-- швидкий пошук (Ctrl K) -->
+<dialog id="cmdDlg" class="cmd-dlg">
+  <input id="cmdQ" type="search" placeholder="Замовлення, клієнт, телефон, товар або ID…" autocomplete="off">
+  <div id="cmdRes" class="cmd-res"></div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
