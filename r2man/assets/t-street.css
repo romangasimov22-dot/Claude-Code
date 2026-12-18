@@ -140,3 +140,110 @@
   .totop{right:14px;bottom:14px;width:42px;height:42px}
 }
 .labels .top{background:var(--ink);color:var(--accent)}
+
+/* ===== гармонізація: спокійні тони плиток, рожевий лише як акцент ===== */
+.t-street .pic.pink{background:#f8dde8;color:var(--ink)}
+.t-street .pic.light{background:#ece9e3;color:var(--ink)}
+.t-street .pic.dark{background:#dcd8d0;color:var(--ink)}
+.t-street .media.dark .card-fav{color:var(--ink)}
+.t-street .pic svg.cloth{stroke-width:1.6}
+@media(hover:hover){.t-street .media:hover .pic.main{background-color:#f3c3d7}}
+.t-street .media .pic.main{transition:background-color .4s}
+
+/* ===== навігація в шапці ===== */
+.mainnav{display:flex;gap:4px;flex-shrink:0}
+.mainnav a,.mainnav button{padding:10px 12px;font:600 14px/1 var(--font-body);position:relative}
+.mainnav a::after,.mainnav button::after{content:"";position:absolute;left:12px;right:12px;bottom:4px;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease)}
+.mainnav a:hover::after,.mainnav button:hover::after{transform:none}
+.mainnav [data-quick="sale"]{color:#d6336c}
+
+/* ===== підказки пошуку ===== */
+.suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:var(--paper);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink);max-height:70vh;overflow:auto}
+.sg-item{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;padding:8px 12px;border-bottom:1px solid #ece8e1}
+.sg-item:hover,.sg-item:focus{background:#fbeef3;outline:none}
+.sg-item .pic{width:48px;height:56px}
+.sg-item .pic svg.cloth{width:88%}
+.sg-item small{display:block;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.sg-item b{font-size:14px;font-weight:600}
+.sg-item mark{background:var(--accent);color:inherit}
+.sg-item em{font-style:normal;font-weight:800;white-space:nowrap}
+#sgAll{width:100%;padding:12px;font-weight:700;text-align:left;background:var(--ink);color:#fff}
+#sgAll:hover{background:var(--accent);color:var(--ink)}
+.sg-empty{padding:16px;color:var(--muted)}
+
+/* ===== заголовки секцій ===== */
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.sec-head h2{font-size:clamp(34px,4vw,56px);line-height:1}
+.sec-head a{font-weight:700;border-bottom:2px solid var(--accent)}
+.sec-head span{color:var(--muted)}
+
+/* ===== плитки категорій ===== */
+.cat-tiles{padding-top:34px;padding-bottom:10px}
+.tiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(140px,1fr);gap:12px;overflow-x:auto;padding:0 8px 10px 0;scrollbar-width:thin}
+.tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:1/1.05;padding:14px;border:2px solid var(--ink);text-align:left;overflow:hidden;transition:transform .25s var(--ease),box-shadow .25s,background-color .3s}
+.tile svg.cloth{position:absolute;right:-8%;bottom:-6%;width:72%;transition:transform .5s var(--ease)}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9}
+.tile span{position:relative;display:grid;gap:2px}
+.tile b{font:700 20px/1 var(--font-display);text-transform:uppercase}
+.tile small{font-size:12px;color:var(--muted);font-weight:600}
+.tile i{position:relative;align-self:flex-start;font-style:normal;width:32px;height:32px;display:grid;place-items:center;background:var(--ink);color:#fff;font-weight:700;transition:background .25s,color .25s}
+.tile:hover{transform:translate(-4px,-4px);box-shadow:6px 6px 0 var(--ink);background-color:var(--accent)}
+.tile:hover svg.cloth{transform:rotate(-8deg) scale(1.06)}
+.tile:hover i{background:#fff;color:var(--ink)}
+
+/* ===== допомога / FAQ ===== */
+.faq{padding-top:30px;padding-bottom:80px}
+.faq-list{border:2px solid var(--ink);background:var(--paper)}
+.faq-list details{border-bottom:2px solid var(--ink);padding:0}
+.faq-list details:last-child{border-bottom:0}
+.faq-list summary{padding:18px 22px;font:700 18px/1.2 var(--font-display);text-transform:uppercase;letter-spacing:.01em}
+.faq-list summary:hover{background:#fbeef3}
+.faq-list details[open] summary{background:var(--accent)}
+.faq-list p{padding:0 22px 20px;padding-top:14px;color:#3d3a36;max-width:760px;line-height:1.6}
+
+/* ===== футер ===== */
+.foot-cols{display:grid;grid-template-columns:repeat(3,1fr) 1.3fr;gap:24px;padding-bottom:40px;margin-bottom:36px;border-bottom:2px solid #333}
+.foot-cols div{display:grid;gap:10px;align-content:start}
+.foot-cols b{color:#fff;font:700 18px var(--font-display);text-transform:uppercase;margin-bottom:4px}
+.foot-cols a,.foot-cols button{color:#bbb;text-align:left;font:500 15px var(--font-body);justify-self:start;transition:color .2s}
+.foot-cols a:hover,.foot-cols button:hover{color:var(--accent)}
+.foot-note b{color:var(--accent);font-size:28px}
+.foot-note p{color:#999;line-height:1.6}
+.s-foot .row2{border-top:0}
+
+/* ===== рекомендації в кошику ===== */
+.recs{margin-top:22px;padding-top:16px;border-top:2px dashed #cfcac2}
+.recs > b{display:block;font:700 18px var(--font-display);text-transform:uppercase;margin-bottom:10px}
+.recs > div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.recs .mini .pic{border:2px solid var(--ink)}
+
+/* ===== нижнє меню (телефон) ===== */
+.tabbar{display:none}
+@media(max-width:960px){
+  .mainnav{display:none}
+}
+@media(max-width:800px){
+  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:26;background:var(--paper);border-top:2px solid var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+  .tabbar a,.tabbar button{position:relative;display:grid;justify-items:center;gap:3px;padding:8px 0 7px;font:600 11px/1 var(--font-body);color:var(--ink)}
+  .tabbar svg{width:22px;height:22px}
+  .tabbar b{position:absolute;top:4px;left:calc(50% + 6px);background:var(--accent);font-size:10px;min-width:17px;height:17px;display:grid;place-items:center;padding:0 3px;border:1.5px solid var(--ink)}
+  .tabbar a:active,.tabbar button:active{background:var(--accent)}
+  body.t-street{padding-bottom:64px}
+  .totop{display:none}
+  .toast{bottom:84px}
+  .t-street #openFavs{display:none}
+  .tiles{grid-auto-columns:42%;gap:10px}
+  .tile b{font-size:17px}
+  .foot-cols{grid-template-columns:1fr 1fr}
+  .foot-note{grid-column:1/-1}
+  .faq-list summary{font-size:16px;padding:16px}
+  .faq-list p{padding:12px 16px 16px}
+  .suggest{position:fixed;left:12px;right:12px;top:auto}
+}
+.tabbar b[hidden]{display:none}
+/* на сенсорних екранах не залишаємо «наведений» стан після дотику */
+@media(hover:none){
+  .media:hover .alt{opacity:0}
+  .media:hover .main > svg.cloth,.media:hover .main > img{transform:none}
+}
+@media(max-width:800px){.toast{width:max-content;max-width:calc(100% - 24px);white-space:normal;line-height:1.3}}

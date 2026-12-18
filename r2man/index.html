@@ -17,10 +17,17 @@
 <header id="top">
   <div class="wrap">
     <a href="#" class="logo" aria-label="R2MAN STORE — на головну"><svg class="mark" viewBox="0 0 48 60" aria-hidden="true"><g transform="rotate(-9 24 34)"><path class="mk-body" fill-rule="evenodd" d="M14 14h20l9 11v31H5V25Z M24 20.5a3.2 3.2 0 1 0 .01 0Z"/><path class="mk-code" d="M11 44v7M14 44v7M16 44v7M20 44v7M22 44v7M26 44v7M29 44v7M31 44v7M35 44v7M37 44v7" stroke-width="1.7"/><path class="mk-line" d="M11 39h26" stroke-width="1.4" stroke-dasharray="2.4 2"/></g><path class="mk-string" d="M23.5 19.5C27 8 37 3 41 7.5c4 4.5-5 12-17.5 12" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg><span class="wm"><b>R2MAN</b><small>STORE</small></span></a>
-    <label class="search" aria-label="Пошук товарів">
+    <nav class="mainnav" aria-label="Розділи">
+      <a href="#catalog">Каталог</a>
+      <button data-quick="new">Новинки</button>
+      <button data-quick="sale">Знижки</button>
+      <a href="#help">Допомога</a>
+    </nav>
+    <div class="search" role="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="Пошук: худі, Nike, футболка…" autocomplete="off">
-    </label>
+      <input id="q" type="search" placeholder="Пошук: худі, Nike, кросівки…" autocomplete="off" aria-label="Пошук товарів" aria-controls="suggest">
+      <div class="suggest" id="suggest" hidden></div>
+    </div>
     <button class="icon-btn" id="openFavs" aria-label="Обране"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.6-4.5-9.4-9.2C1.2 7.6 3.6 4.5 7 4.5c2 0 3.7 1.1 5 2.9 1.3-1.8 3-2.9 5-2.9 3.4 0 5.8 3.1 4.4 6.8-1.8 4.7-9.4 9.2-9.4 9.2Z"/></svg><b id="favCount">0</b></button>
     <button class="cart-btn" id="openCart" aria-label="Відкрити кошик">Кошик <b id="count">0</b></button>
   </div>
@@ -45,9 +52,15 @@
 
 <div class="brands" id="brands"><div class="wrap" id="brandRow"><span>Бренди</span></div></div>
 
+<section class="wrap cat-tiles reveal" aria-label="Категорії">
+  <div class="sec-head"><h2>Категорії</h2><a href="#catalog">Весь каталог →</a></div>
+  <div class="tiles" id="catTiles"></div>
+</section>
+
 <section id="catalog" class="wrap catalog">
   <aside class="side" id="side" aria-label="Фільтри">
     <div class="side-head"><b>Фільтри</b><button class="x" id="closeFilters" aria-label="Закрити фільтри">×</button></div>
+    <div class="fgroup"><h4>Добірки</h4><div id="fFlags"><label class="check"><input type="checkbox" data-flag="new">Новинки<em id="cntNew"></em></label><label class="check"><input type="checkbox" data-flag="sale">Зі знижкою<em id="cntSale"></em></label></div></div>
     <div class="fgroup"><h4>Тип одягу</h4><div id="fCats"></div></div>
     <div class="fgroup"><h4>Бренд</h4><div id="fBrands"></div></div>
     <div class="fgroup"><h4>Розмір</h4><div class="sizepick" id="fSizes"></div></div>
@@ -94,12 +107,37 @@
     </div>
   </div>
 </section>
+<section class="wrap faq reveal" id="help">
+  <div class="sec-head"><h2>Допомога</h2><span>Не знайшов відповідь — напиши нам в Instagram</span></div>
+  <div class="faq-list">
+    <details><summary>Як швидко ви відправляєте?</summary><p>Замовлення, оформлені до 16:00, відправляємо Новою Поштою того ж дня. Доставка по Україні займає 1–2 дні.</p></details>
+    <details><summary>Як оплатити?</summary><p>Накладеним платежем при отриманні у відділенні або карткою онлайн. Перед відправкою ми зателефонуємо для підтвердження.</p></details>
+    <details><summary>Можна обміняти або повернути?</summary><p>Так, протягом 14 днів після отримання, якщо річ не носили і збережені бирки. Напиши нам — підкажемо, як відправити.</p></details>
+    <details><summary>Як вибрати розмір?</summary><p>У картці кожного товару є таблиця розмірів одягу або взуття. Якщо сумніваєшся між двома розмірами — напиши нам свої заміри, допоможемо.</p></details>
+    <details><summary>Чи можна приміряти на пошті?</summary><p>Так, при оплаті накладеним платежем ти можеш оглянути й приміряти річ у відділенні перед оплатою.</p></details>
+  </div>
+</section>
+
 <footer id="contacts" class="s-foot">
   <div class="wrap">
+    <div class="foot-cols">
+      <div><b>Магазин</b><a href="#catalog">Каталог</a><button data-quick="new">Новинки</button><button data-quick="sale">Знижки</button><a href="#brands">Бренди</a></div>
+      <div><b>Покупцям</b><a href="#help">Доставка й оплата</a><a href="#help">Обмін і повернення</a><a href="#help">Таблиця розмірів</a></div>
+      <div><b>Контакти</b><a href="tel:+380000000000">+380 00 000 00 00</a><a href="#">Instagram</a><a href="#">TikTok</a></div>
+      <div class="foot-note"><b>wear often.</b><p>Мультибрендовий магазин одягу. Пн–Нд, 10:00–20:00.</p></div>
+    </div>
     <div class="s-big">R2MAN</div>
-    <div class="row2"><span>© 2026 R2MAN STORE — wear often.</span><span>+380 00 000 00 00 · <a href="#">Instagram</a> · <a href="#">TikTok</a></span></div>
+    <div class="row2"><span>© 2026 R2MAN STORE</span><span>Зроблено в Україні</span></div>
   </div>
 </footer>
+
+<nav class="tabbar" aria-label="Швидка навігація">
+  <a href="#top" data-tab-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3Z"/></svg>Головна</a>
+  <button id="tbCatalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Каталог</button>
+  <button id="tbSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Пошук</button>
+  <button id="tbFavs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.6-4.5-9.4-9.2C1.2 7.6 3.6 4.5 7 4.5c2 0 3.7 1.1 5 2.9 1.3-1.8 3-2.9 5-2.9 3.4 0 5.8 3.1 4.4 6.8-1.8 4.7-9.4 9.2-9.4 9.2Z"/></svg>Обране<b id="favCount2" hidden></b></button>
+  <button id="tbCart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8h14l-1 13H6Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Кошик<b id="count2" hidden></b></button>
+</nav>
 
 <!-- кошик / оформлення -->
 <div class="overlay" id="overlay"></div>
