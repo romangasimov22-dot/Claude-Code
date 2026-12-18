@@ -121,10 +121,10 @@ const cardHTML = (p, i, q="") => `
         <div class="qa"><p>${p.sizes[0]==="ONE SIZE" ? "Швидке додавання" : "Обери розмір і додай"}</p><div>${p.sizes.map(s=>`<button data-qadd="${p.id}" data-qsize="${s}">${s==="ONE SIZE" ? "+ Додати в кошик" : s}</button>`).join("")}</div></div>
       </div>
       <div class="info">
-        <span class="brand">${hl(p.brand,q)}<small class="sku">${sku(p.id)}</small></span>
+        <span class="brand">${hl(p.brand,q)}</span>
         <h3><a href="#product-${p.id}">${hl(p.name,q)}</a></h3>
         <div class="cost">${money(p.price)}${p.old?`<s>${money(p.old)}</s>`:''}</div>
-        <div class="meta"><span>${esc(p.color)}</span>${p.sizes[0]==="ONE SIZE" ? "<span>One size</span>" : `<span class="szs">${p.sizes.slice(0,5).map(s=>`<i class="${f.sizes.has(s)?'hit':''}">${s}</i>`).join("")}${p.sizes.length>5?`<i>+${p.sizes.length-5}</i>`:''}</span>`}</div>
+        <div class="meta">${p.sizes[0]==="ONE SIZE" ? "<span>One size</span>" : `<span class="szs">${p.sizes.slice(0,5).map(s=>`<i class="${f.sizes.has(s)?'hit':''}">${s}</i>`).join("")}${p.sizes.length>5?`<i>+${p.sizes.length-5}</i>`:''}</span>`}</div>
       </div>
     </article>`;
 
@@ -261,7 +261,6 @@ function openProduct(id){
     </div>
     <button class="btn ghost buynow" data-add="${p.id}" data-now="1">Купити зараз</button>
     ${HAS_CLOUD ? `<button class="btn ghost ask" data-ask="${p.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Питання по товару</button>` : ""}
-    <div class="pm-perks"><span>Відправка в день замовлення</span><span>Оплата при отриманні</span></div>
     ${p.desc ? `<details open><summary>Опис</summary><p>${esc(p.desc)}</p></details>` : ""}
     <details><summary>Доставка та оплата</summary><p>Новою Поштою по всій Україні, 1–2 дні. Оплата при отриманні або карткою.</p></details>
     <div class="pm-bar"><div><b>${money(p.price)}</b><small>${esc(p.name)}</small></div><button class="btn" data-add="${p.id}">У кошик</button></div>`;
