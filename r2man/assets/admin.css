@@ -786,3 +786,8 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
 .sup-chip span{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:600}
 .sup-chip:hover{background:color-mix(in srgb,#7a5af5 18%,transparent)}
 .sup-note{display:inline-flex;align-items:center;padding:4px 9px;border-radius:99px;background:var(--sf2);color:var(--mut);font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rows tr.flash td{animation:rowflash 2.4s var(--ease)}#rows tr.flash{animation:rowflash 2.4s var(--ease)}@keyframes rowflash{0%,40%{background:color-mix(in srgb,var(--accent) 45%,transparent)}100%{background:transparent}}
+
+/* клієнти: дії з акаунтом */
+.c-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
+.tag.blk{background:#d33;color:#fff;border-color:#d33}

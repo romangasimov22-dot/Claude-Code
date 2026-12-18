@@ -72,5 +72,5 @@ const COLORS = {"Чорний":"#111","Білий":"#fff","Сірий":"#9a9a9a"
 const telFix = v => { let d = v.replace(/\D/g, ""); if("380".startsWith(d)) d = ""; d = d.replace(/^(380|80)/, "").replace(/^0+/, ""); while(d.length > 9 && /^(380|0)/.test(d)) d = d.replace(/^(380|0)/, ""); return "+380" + d.slice(0, 9); };
 console.assert(telFix("0671234567")==="+380671234567" && telFix("+380 67 123 45 67")==="+380671234567" && telFix("+38")==="+380" && telFix("67")==="+38067" && telFix("+3800671112233")==="+380671112233" && telFix("+380+380631112233")==="+380631112233" && telFix("+3806")==="+3806", "telFix");
 document.addEventListener("focusin", e => { const i = e.target; if(i.matches?.("input[type=tel]") && !i.value) i.value = "+380"; });
-document.addEventListener("input", e => { const i = e.target; if(i.matches?.("input[type=tel]")) i.value = telFix(i.value); });
+document.addEventListener("input", e => { const i = e.target; if(i.matches?.("input[type=tel]")) i.value = telFix(i.value); else if(i.name === "branch") i.value = i.value.replace(/\D/g, ""); }); // № відділення НП — лише цифри
 document.addEventListener("focusout", e => { const i = e.target; if(i.matches?.("input[type=tel]") && i.value === "+380") i.value = ""; }); // порожнє поле лишається порожнім

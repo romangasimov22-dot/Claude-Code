@@ -472,7 +472,7 @@ function renderPanel(){
   P.innerHTML = `<article class="ord printing-target">
     <div class="op-head"><button class="op-x" data-oclose aria-label="Закрити">×</button><h2>№ ${esc(o.id)}</h2>${srcPill(src(o))}</div>
     <div class="op-box op-client"><span class="ava big">${esc((c.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(c.name)}</b><small>${mine.length} замовл. · ${money(spent)}${mine.length > 1 ? " · постійний" : ""}</small></div><a class="abtn ghost sm" href="tel:${esc(c.phone)}">Подзвонити</a></div>
-    <div class="op-box"><ul class="op-items">${(o.items||[]).map(it => `<li>${!it.id ? "" : items.some(p => p.id==it.id) ? `<button class="osku" data-ed="${it.id}" title="Відкрити товар">${sku(it.id)}</button>` : `<span class="osku gone" title="Товар видалено">${sku(it.id)}</span>`}<span class="oname">${esc(it.brand)} ${esc(it.name)}<small>розмір ${esc(it.size)} × ${it.qty}</small></span><b>${money(it.price*it.qty)}</b></li>`).join("")}</ul>
+    <div class="op-box"><ul class="op-items">${(o.items||[]).map(it => `<li>${!it.id ? "" : items.some(p => p.id==it.id) ? `<button class="osku" data-goprod="${it.id}" title="Показати у «Товарах»">${sku(it.id)}</button>` : `<span class="osku gone" title="Товар видалено">${sku(it.id)}</span>`}<span class="oname">${esc(it.brand)} ${esc(it.name)}<small>розмір ${esc(it.size)} × ${it.qty}</small></span><b>${money(it.price*it.qty)}</b></li>`).join("")}</ul>
       <div class="op-total"><span>Разом</span><b>${money(o.total)}</b></div></div>
     <div class="op-box"><b>Доставка</b><p class="muted">${esc(c.phone)} · ${esc(c.city||"—")}${c.branch ? `, НП ${esc(c.branch)}` : ""} · ${esc(c.pay||"")}</p>${c.comment ? `<p class="muted">«${esc(c.comment)}»</p>` : ""}
       <form class="ttn" data-ttn="${k}"><input name="ttn" inputmode="numeric" placeholder="Номер ТТН" value="${esc(o.ttn||"")}"><button class="abtn sm" type="submit">Зберегти</button></form>
@@ -544,6 +544,10 @@ document.addEventListener("click", e => {
     arg==="top" ? "Топ оновлено" : "Видимість змінено");
   else if(d.mv) move(+id, arg);
   else if(d.ed) openForm(items.find(p => p.id==d.ed));
+  else if(d.goprod){ // артикул у замовленні → вкладка «Товари», прокрутка й підсвітка рядка
+    $("#aq").value = ""; $("#aCat").value = ""; $("#aStatus").value = $("#aStatus").options[0].value; show("products"); renderRows();
+    const tr = $(`#rows [data-ed="${CSS.escape(d.goprod)}"]`)?.closest("tr"); if(!tr) return toast("Товар не знайдено");
+    tr.scrollIntoView({behavior:"smooth", block:"center"}); tr.classList.remove("flash"); void tr.offsetWidth; tr.classList.add("flash"); }
   else if(d.dup){ const p = items.find(x => x.id==d.dup), i = items.indexOf(p);
     items.splice(i+1, 0, clean({...p, id:nextId(), name:p.name+" (копія)", hidden:true, top:false}));
     saveItems(); renderRows(); toast("Копію створено (прихована)"); }
@@ -599,6 +603,18 @@ addEventListener("storage", e => { if(e.key==="r2man_orders"){ orders = JSON.par
 
 // ---------- клієнти (збираються із замовлень за номером телефону) ----------
 let accounts = []; // акаунти покупців із сайту (лише зі спільною базою)
+// блокування / видалення акаунта (сайт розлогінить людину при наступному відкритті)
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-accblock], [data-accdel]"); if(!b) return;
+  const login = b.dataset.accblock || b.dataset.accdel, block = !!b.dataset.b;
+  if(b.dataset.accdel && !confirm(`Видалити акаунт @${login} з бази?\nЛюдина вийде з акаунта на сайті й не зможе в нього увійти. Замовлення залишаться.`)) return;
+  b.disabled = true;
+  try {
+    if(b.dataset.accdel){ await CLOUD.customerDelete(login); accounts = accounts.filter(a => a.login !== login); toast(`Акаунт @${login} видалено`); }
+    else { await CLOUD.customerBlock(login, block); accounts.find(a => a.login === login).blocked = block; toast(block ? `@${login} заблоковано` : `@${login} розблоковано`); }
+    renderClients();
+  } catch(err){ console.warn(err); b.disabled = false; toast("Не вийшло — запусти оновлений update.sql у Supabase"); }
+});
 async function loadAccounts(){ try { accounts = await CLOUD.customers(); if(!$("#vClients").hidden) renderClients(); } catch(e){ console.warn("Акаунти недоступні — запусти оновлений supabase.sql", e); } }
 function renderClients(){
   const map = {};
@@ -608,15 +624,16 @@ function renderClients(){
     if(o.date >= x.last){ x.last = o.date; x.name = c.name || x.name; x.city = c.city || x.city; } });
   for(const a of accounts){ const d = a.data || {}, k = phoneKey(d.phone) || "@" + a.login;
     const x = map[k] ||= {name:d.name, phone:d.phone, city:d.city, n:0, sum:0, last:a.created_at, srcs:new Set()};
-    x.login = a.login; x.name ||= d.name; x.city ||= d.city; }
+    x.login = a.login; x.blocked = a.blocked; x.name ||= d.name; x.city ||= d.city; }
   const q = $("#cq").value.trim().toLowerCase();
   const list = Object.values(map).filter(x => !q || `${x.name} ${x.phone} ${x.city} ${x.login||""}`.toLowerCase().includes(q)).sort((a,b) => b.sum - a.sum || String(b.last).localeCompare(String(a.last)));
   $("#cSum").textContent = `${list.length} · з акаунтом ${list.filter(x => x.login).length}`;
   $("#crows").innerHTML = list.length ? list.map(x => `<tr>
-    <td><div class="prod"><span class="ava">${esc((x.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(x.name)}${x.login ? ` <span class="tag acc-tag" title="Зареєстрований на сайті">@${esc(x.login)}</span>` : ""}</b><small>${x.phone ? `<a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>` : "телефон не вказано"}</small></div></div></td>
+    <td><div class="prod"><span class="ava">${esc((x.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(x.name)}${x.login ? ` <span class="tag acc-tag" title="Зареєстрований на сайті">@${esc(x.login)}</span>${x.blocked ? ` <span class="tag blk">заблоковано</span>` : ""}` : ""}</b><small>${x.phone ? `<a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>` : "телефон не вказано"}</small></div></div></td>
     <td>${esc(x.city||"—")}</td><td><b>${x.n}</b>${x.n>1?' <span class="tag on">постійний</span>':''}</td><td><b>${money(x.sum)}</b></td>
     <td>${new Date(x.last).toLocaleDateString("uk-UA")}</td><td><div class="tags">${[...x.srcs].map(s => `<span class="tag">${esc(s)}</span>`).join("")}</div></td>
-    <td>${x.n ? `<button class="abtn ghost sm" data-client="${esc(phoneKey(x.phone) || x.name)}">Замовлення →</button>` : `<span class="mut">ще не купував</span>`}</td></tr>`).join("")
+    <td><div class="c-act">${x.n ? `<button class="abtn ghost sm" data-client="${esc(phoneKey(x.phone) || x.name)}">Замовлення →</button>` : `<span class="mut">ще не купував</span>`}
+      ${x.login ? `<button class="abtn ghost sm" data-accblock="${esc(x.login)}" data-b="${x.blocked ? "" : "1"}">${x.blocked ? "Розблокувати" : "Заблокувати"}</button><button class="abtn ghost sm danger" data-accdel="${esc(x.login)}" aria-label="Видалити акаунт">Видалити</button>` : ""}</div></td></tr>`).join("")
     : `<tr><td colspan="7" class="empty-row">Клієнтів ще немає — вони з'являться після реєстрації на сайті або першого замовлення</td></tr>`;
 }
 

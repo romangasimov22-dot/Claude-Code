@@ -324,7 +324,7 @@ function renderCheckout(){
       <label>Телефон<input name="phone" type="tel" required pattern="^\\+?[\\d\\s\\(\\)\\-]{10,19}$" placeholder="+380XXXXXXXXX"></label>
       <div class="row">
         <label>Місто<input name="city" required placeholder="Київ"></label>
-        <label>Відділення НП<input name="branch" required placeholder="№ 12"></label>
+        <label>Відділення НП<input name="branch" required inputmode="numeric" pattern="[0-9]+" maxlength="6" placeholder="12" title="Лише цифри — номер відділення"></label>
       </div>
       <div class="paypick" role="radiogroup" aria-label="Оплата"><span class="lbl">Оплата</span>
         <label class="payopt"><input type="radio" name="pay" value="Накладений платіж" checked><span><b>При отриманні</b><small>Накладений платіж на пошті, можна приміряти</small></span></label>
@@ -333,7 +333,7 @@ function renderCheckout(){
     </form>`;
   $("#drawerFoot").innerHTML = `<div class="total"><span>До сплати</span><span>${money(sub())}</span></div><button class="btn" form="orderForm" type="submit">Підтвердити замовлення</button>`;
   const u = me(), form = $("#orderForm");
-  if(u) for(const k of ["name","phone","city","branch"]) form[k].value = u[k] || "";
+  if(u) for(const k of ["name","phone","city","branch"]) form[k].value = k === "branch" ? (u[k] || "").replace(/\D/g, "") : u[k] || "";
   else $("#orderForm .back").insertAdjacentHTML("afterend", `<p class="acc-hint">Є акаунт? <button type="button" data-acc="login">Увійди</button> — дані заповняться самі.</p>`);
 }
 
@@ -393,6 +393,12 @@ function syncMe(){
   const u = me(); if(!HAS_CLOUD || !u) return;
   if(!u.tok){ u.tok = uuid(); updateMe({tok: u.tok}); }
   CLOUD.customerSave(u.key, u.tok, {name: u.name, login: u.login || "", phone: u.phone || "", city: u.city || "", branch: u.branch || "", created: u.created || ""})
+    .then(st => { // менеджер заблокував або видалив акаунт у CRM
+      if(st !== "blocked" && st !== "gone") return;
+      if(st === "gone"){ const all = users(); delete all[u.key]; localStorage.setItem("r2man_users", JSON.stringify(all)); }
+      localStorage.removeItem("r2man_user"); accBtn(); if(step === "account") renderAccount();
+      toast(st === "gone" ? "Цей акаунт видалено магазином" : "Акаунт заблоковано — напиши нам у чат, якщо це помилка");
+    })
     .catch(e => console.warn("Акаунт не збережено в базі", e));
 }
 // кнопка акаунта в шапці: «Увійти» або ім'я
@@ -445,7 +451,7 @@ function renderAccount(){
     <form id="profForm" novalidate>
       <label>Ім'я та прізвище<input name="name" required minlength="2" value="${esc(u.name)}"></label>
       <label>Телефон<input name="phone" type="tel" value="${esc(u.phone||"")}" placeholder="+380XXXXXXXXX"></label>
-      <div class="row"><label>Місто<input name="city" value="${esc(u.city||"")}" placeholder="Київ"></label><label>Відділення НП<input name="branch" value="${esc(u.branch||"")}" placeholder="№ 12"></label></div>
+      <div class="row"><label>Місто<input name="city" value="${esc(u.city||"")}" placeholder="Київ"></label><label>Відділення НП<input name="branch" value="${esc((u.branch||"").replace(/\D/g, ""))}" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="12" title="Лише цифри — номер відділення"></label></div>
       <button class="btn ghost" type="submit">Зберегти</button>
     </form>`;
   foot.innerHTML = `<button class="btn ghost" id="logoutBtn">Вийти з акаунта</button>`;

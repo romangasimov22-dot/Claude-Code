@@ -73,8 +73,10 @@ const CLOUD = (() => {
       ok(r);
     },
     // акаунти покупців: сайт зберігає профіль (без пароля), CRM читає всі
-    async customerSave(login, token, data){ ok(await sb.rpc("customer_save", {l: login, tok: token, d: data})); },
-    async customers(){ return ok(await sb.from("customers").select("login,data,created_at").order("created_at")); },
+    async customerSave(login, token, data){ return ok(await sb.rpc("customer_save", {l: login, tok: token, d: data})); }, // "ok" | "blocked" | "gone" | "other"
+    async customers(){ return ok(await sb.from("customers").select("*").order("created_at")); },
+    async customerBlock(login, b){ ok(await sb.rpc("customer_block", {l: login, b})); },
+    async customerDelete(login){ ok(await sb.rpc("customer_delete", {l: login})); },
     async chatAll(after = 0){ return ok(await sb.from("chat").select("*").gt("id", after).order("id").limit(1000)); },
   };
 })();
