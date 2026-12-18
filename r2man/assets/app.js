@@ -38,7 +38,7 @@ const favs = new Set(JSON.parse(localStorage.getItem("r2man_favs") || "[]"));
 const picked = {}; // вибраний розмір для кожного товару
 let step = "cart";
 const seen = JSON.parse(localStorage.getItem("r2man_seen") || "[]");
-let cols = +localStorage.getItem("r2man_cols") || 3;
+let cols = Math.max(4, +localStorage.getItem("r2man_cols") || 4); // старий вибір «3» → 4
 // у кошику й замовленні — лише те, що треба, без фото (фото в base64 роздували замовлення понад ліміт бази й переповнювали пам'ять браузера)
 const slim = i => ({id:i.id, brand:i.brand, name:i.name, sub:i.sub, tone:i.tone, icon:i.icon, price:i.price, size:i.size, qty:i.qty});
 const full = i => ({...PRODUCTS.find(p => p.id === i.id), ...i}); // фото для показу беремо з каталогу

@@ -700,3 +700,41 @@ body:has(.chat-fab:not([hidden])) .totop{bottom:84px}
 .pm-info details{border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
 @media(max-width:700px){.t-street .info{padding:10px 12px 12px}.t-street .info h3{font-size:13.5px}.t-street .info .cost{font-size:16px}.pm-info .prices.big .price{font-size:26px}}
 [data-theme=dark] .t-street .card{border-color:#2c2b29;box-shadow:none}
+
+/* ===== Ширший сайт, компактні оголошення, охайні фільтри ===== */
+.wrap{max-width:1600px;padding-left:clamp(16px,3vw,48px);padding-right:clamp(16px,3vw,48px)}
+@media(min-width:961px){.catalog{grid-template-columns:250px 1fr;gap:36px}}
+.t-street .grid{grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:26px 16px}
+@media(max-width:1280px){.t-street .grid{--cols:3!important}}
+.t-street .toolbar h2{font-size:clamp(32px,3.2vw,48px)}
+.t-street .sortbox,.t-street .density button{border-width:1.5px;border-radius:14px}
+.t-street .sortbox:hover,.t-street .sortbox:focus-within{box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.t-street .density button + button{margin-left:6px}
+/* вкладки категорій — пігулки */
+.t-street .tabs{gap:8px;border-bottom:0;margin:12px 0 16px;padding-bottom:2px}
+.t-street .tabs button{padding:9px 16px;border:1.5px solid color-mix(in srgb,var(--ink) 16%,transparent);border-radius:99px;background:var(--paper);font-size:12px;letter-spacing:.06em;transition:all .2s}
+.t-street .tabs button::after{content:none}
+.t-street .tabs button:hover:not(.on){border-color:var(--ink)}
+.t-street .tabs button.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.t-street .tabs button.on sup{color:var(--accent)}
+/* фільтри — м'яка панель */
+@media(min-width:961px){.t-street .side{background:var(--paper);border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);border-radius:22px;padding:6px 18px 12px;top:150px;max-height:calc(100dvh - 170px)}}
+.t-street .fgroup{border-bottom:1px dashed color-mix(in srgb,var(--ink) 16%,transparent);padding:16px 0}
+.t-street .fgroup:last-of-type{border-bottom:0}
+.t-street .fgroup h4{font-size:11px;letter-spacing:.16em;color:var(--muted);margin-bottom:8px}
+.t-street .check{margin:0 -10px;padding:7px 10px;border-radius:10px;transition:background .2s,color .2s}
+.t-street .check:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.t-street .check:has(input:checked){background:color-mix(in srgb,var(--accent) 24%,transparent)}
+.t-street .check input{width:18px;height:18px;border-width:1.5px;border-radius:6px}
+.t-street .check em{background:var(--bg);border-radius:99px;padding:1px 8px;font-size:11px;color:var(--muted)}
+.t-street .sizepick button,.t-street .pricebox input{border-width:1.5px;border-radius:10px}
+@media(max-width:800px){.t-street .grid{--cols:2!important;gap:14px 10px}.t-street .tabs{margin:10px 0 12px}}
+/* телефон: поле ≥16px — iOS не наближає сторінку при введенні */
+@media(max-width:900px){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}}
+@media(max-width:700px){
+  .t-street .media .main{aspect-ratio:1/1}
+  .t-street .toolbar h2{font-size:32px}
+  .t-street .tabs button{padding:7px 12px;font-size:11px}
+  .t-street .madd{width:36px;height:36px;border-radius:12px}
+}
+.toast{pointer-events:none}.toast .toast-act{pointer-events:auto} /* повідомлення не блокує нижнє меню */
