@@ -55,6 +55,8 @@ async function enterCloud(){
   try {
     if(!await CLOUD.isStaff()){ await CLOUD.logout(); $("#lockErr").textContent = "Цей email не має доступу до CRM — додай його в таблицю staff (supabase.sql)"; return; }
   } catch(e){ $("#lockErr").textContent = "Немає зв'язку з базою: " + (e.message || e); return; }
+  const email = (await CLOUD.session())?.user?.email || "";
+  $("#meName").textContent = email.split("@")[0] || "Працівник"; $("#meSub").textContent = "Спільна база"; $("#meAva").textContent = (email[0] || "R").toUpperCase();
   $("#lock")?.remove(); await pull(true);
   // підтягуємо зміни інших людей і нові замовлення з сайту
   let last = Date.now();
@@ -126,42 +128,81 @@ console.assert(clean({price:"100", old:"50", sizes:["M","<b>"], imgs:['x" onerro
   && !clean({imgs:['x" onerror=1']}).imgs && clean({olx:"javascript:alert(1)"}).olx === true, "clean() пропустив небезпечні дані");
 
 // ---------- статистика ----------
+// ---------- огляд («Студія») ----------
+let ovDays = 7, ovFilter = "";
+const DAY = 864e5;
+function range(days, back = 0){ const d = new Date(); d.setHours(0,0,0,0); const to = +d + DAY - back*days*DAY; return [to - days*DAY, to]; }
+const paidIn = ([a,b]) => orders.filter(o => o.status !== "Скасовано" && +new Date(o.date) >= a && +new Date(o.date) < b);
+const sum = list => list.reduce((s,o) => s + (+o.total||0), 0);
+function delta(cur, prev, label){
+  if(!prev) return cur ? `<em class="up">нове за ${label}</em>` : `<em>за ${label}</em>`;
+  const p = Math.round((cur - prev) / prev * 100);
+  return `<em class="${p >= 0 ? "up" : "dn"}">${p >= 0 ? "+" : "−"}${Math.abs(p)}% до попередніх ${label}</em>`;
+}
+function spark(values){
+  const max = Math.max(1, ...values), w = 110, h = 38, n = Math.max(1, values.length - 1);
+  const pts = values.map((v,i) => `${(i/n*w).toFixed(1)},${(h - 3 - v/max*(h-6)).toFixed(1)}`).join(" ");
+  return `<svg class="sp" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+console.assert(range(7)[1] - range(7)[0] === 7*DAY && range(7,1)[1] === range(7)[0], "range()");
+const attention = () => [
+  [orders.filter(o => (o.status||"Нове")==="Нове").length, "Передзвонити новим клієнтам", "orders:Нове", "hot"],
+  [orders.filter(o => o.status==="Підтверджено" && !o.ttn).length, "Вписати ТТН для підтверджених", "orders:Підтверджено", ""],
+  [items.filter(p => p.olx && !p.stock).length, "Зняти з OLX — товар закінчився", "products:olxout", "hot"],
+  [items.filter(p => !p.stock).length, "Товарів закінчилось", "products:out", ""],
+  [items.filter(p => p.hidden).length, "Прихованих товарів", "products:hidden", ""],
+].filter(a => a[0]);
 function renderStats(){
-  const live = items.filter(p => !p.hidden), active = orders.filter(o => (o.status||"Нове") !== "Скасовано");
-  const fresh = orders.filter(o => !o.status || o.status === "Нове").length;
+  const live = items.filter(p => !p.hidden), fresh = orders.filter(o => !o.status || o.status === "Нове").length;
   $("#newOrders").textContent = fresh; $("#newOrders").hidden = !fresh; $("#prodCount").textContent = items.length;
-  const cards = [
-    ["Товарів на сайті", live.length, `${items.length - live.length} приховано`],
-    ["У топі", items.filter(p => p.top).length, "показуються першими"],
-    ["Мало на складі", items.filter(p => p.stock < 5).length, `${items.filter(p => !p.stock).length} немає в наявності`],
-    ["Замовлення", orders.length, `${fresh} нових`],
-    ["Виручка", money(active.reduce((s,o) => s + (o.total||0), 0)), "без скасованих"],
-  ];
-  $("#stats").innerHTML = cards.map(([t,v,s]) => `<div><span>${t}</span><b>${v}</b><small>${s}</small></div>`).join("");
+  $("#mbHot").textContent = fresh; $("#mbHot").hidden = !fresh;
+  $("#olxCount").textContent = items.filter(p => p.olx).length || "";
+  const att = attention(); $("#bellDot").hidden = !att.length; $("#bell").title = att.length ? `Зробити сьогодні: ${att.length}` : "Усе зроблено";
+  const one = ovDays === 1, label = one ? "днем" : `${ovDays} днів`, title = one ? "сьогодні" : `за ${ovDays} днів`;
+  const cur = paidIn(range(ovDays)), prev = paidIn(range(ovDays, 1));
+  const n = Math.max(7, ovDays), today = range(1)[0];
+  const daily = [...Array(n)].map((_,i) => paidIn([today - (n-1-i)*DAY, today - (n-2-i)*DAY]));
+  const avg = l => l.length ? sum(l) / l.length : 0;
+  $("#stats").innerHTML = `
+    <div class="kpi dark"><small>Виручка ${title}</small><b>${money(sum(cur))}</b>${delta(sum(cur), sum(prev), label)}${spark(daily.map(sum))}</div>
+    <div class="kpi"><small>Замовлення ${title}</small><b>${cur.length}</b>${delta(cur.length, prev.length, label)}${spark(daily.map(l => l.length))}</div>
+    <div class="kpi"><small>Середній чек</small><b>${money(Math.round(avg(cur)))}</b>${delta(avg(cur), avg(prev), label)}</div>
+    <div class="kpi"><small>Товарів на сайті</small><b>${live.length}</b><em class="${items.some(p => p.stock < 5) ? "dn" : "up"}">${items.filter(p => !p.stock).length} закінчились · ${items.filter(p => p.stock && p.stock < 5).length} мало</em></div>`;
   if(!$("#vOverview").hidden) renderOverview();
 }
 const dayKey = d => { const x = new Date(d); return `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`; };
 function renderOverview(){
-  const fresh = orders.filter(o => (o.status||"Нове")==="Нове").length;
-  const att = [
-    [fresh, "нових замовлень чекають на дзвінок", "orders:Нове"],
-    [items.filter(p => !p.stock).length, "товарів закінчились", "products:out"],
-    [items.filter(p => p.stock && p.stock < 5).length, "товарів майже закінчились", "products:low"],
-    [items.filter(p => p.hidden).length, "прихованих товарів", "products:hidden"],
-    [items.filter(p => p.olx && !p.stock).length, "товарів закінчились, а оголошення на OLX ще висить", "products:olxout"],
-  ].filter(a => a[0]);
-  $("#attention").innerHTML = att.length ? att.map(([n,t,go]) => `<button class="att" data-go="${go}"><b>${n}</b><span>${t}</span><i>→</i></button>`).join("") : `<p class="ok-msg">Усе в порядку</p>`;
-  const days = [...Array(14)].map((_,i) => { const d = new Date(); d.setDate(d.getDate()-13+i); return d; });
-  const sums = days.map(d => orders.filter(o => o.status!=="Скасовано" && dayKey(o.date)===dayKey(d)).reduce((s,o) => s+(o.total||0), 0));
+  const att = attention();
+  $("#attention").innerHTML = att.length ? att.map(([n,t,go,cls]) => `<button class="att ${cls}" data-go="${go}"><b>${n}</b><span>${t}</span><i>→</i></button>`).join("") : `<p class="ok-msg">Усе зроблено</p>`;
+  const cnt = s => orders.filter(o => (o.status||"Нове")===s).length;
+  $("#ovFlt").innerHTML = [["", "Усі", orders.length], ["Нове","Нові",cnt("Нове")], ["Підтверджено","Підтверджені",cnt("Підтверджено")], ["Відправлено","Відправлені",cnt("Відправлено")]]
+    .map(([v,t,n]) => `<button class="${v===ovFilter?"on":""}" data-ovf="${v}">${t}<b>${n}</b></button>`).join("");
+  const list = orders.map((o,k) => ({o,k})).filter(({o}) => !ovFilter || (o.status||"Нове")===ovFilter).slice(-6).reverse();
+  const pic = i => { const p = items.find(x => x.id==i.id); return `<span class="pic ${p?.tone||"light"}">${p ? thumb(p) : svg("tee")}</span>`; };
+  $("#lastOrders").innerHTML = list.length ? `<table class="ovt"><thead><tr><th>Клієнт</th><th>Товари</th><th>Джерело</th><th>Статус</th><th>Сума</th><th>Коли</th></tr></thead><tbody>${list.map(({o,k}) =>
+    `<tr data-oopen="${k}"><td><div class="cl"><span class="ava">${esc((o.customer?.name||"?")[0])}</span><div><b>${esc(o.customer?.name)}</b><small>№ ${esc(o.id)} · ${esc(o.customer?.city||"")}</small></div></div></td><td><div class="pics">${(o.items||[]).slice(0,3).map(pic).join("")}</div></td><td>${srcPill(src(o))}</td><td>${stPill(o.status||"Нове")}</td><td class="num">${money(o.total)}</td><td class="mut">${ago(o.date)}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="hint">Замовлень немає</p>`;
+  const low = items.filter(p => p.stock < 5).sort((a,b) => a.stock - b.stock).slice(0,5);
+  $("#lowList").innerHTML = low.length ? low.map(p => `<button class="low-it" data-ed="${p.id}"><span class="th pic ${p.tone}">${thumb(p)}</span><span><b>${esc(p.name)}</b><small>${esc(p.brand)} · ${money(p.price)}</small></span><em class="${p.stock ? "" : "z"}">${p.stock ? p.stock + " шт" : "немає"}</em></button>`).join("") : `<p class="ok-msg">Залишків вистачає</p>`;
+  const d14 = [...Array(14)].map((_,i) => { const d = new Date(); d.setDate(d.getDate()-13+i); return d; });
+  const sums = d14.map(d => orders.filter(o => o.status!=="Скасовано" && dayKey(o.date)===dayKey(d)).reduce((s,o) => s+(o.total||0), 0));
   const max = Math.max(1, ...sums);
   $("#chartSum").textContent = money(sums.reduce((a,b)=>a+b,0));
-  $("#chart").innerHTML = days.map((d,i) => `<div class="bar-c" title="${d.toLocaleDateString("uk-UA")}: ${money(sums[i])}"><i style="height:${Math.max(sums[i]?4:0, sums[i]/max*100)}%"></i><span>${d.getDate()}</span></div>`).join("");
+  $("#chart").innerHTML = d14.map((d,i) => `<div class="bar-c" title="${d.toLocaleDateString("uk-UA")}: ${money(sums[i])}"><i style="height:${Math.max(sums[i]?4:0, sums[i]/max*100)}%"></i><span>${d.getDate()}</span></div>`).join("");
   const sold = {};
   orders.filter(o => o.status!=="Скасовано").forEach(o => (o.items||[]).forEach(i => { const k = `${i.brand} ${i.name}`; sold[k] = (sold[k]||0) + (+i.qty||0); }));
   const top = Object.entries(sold).sort((a,b) => b[1]-a[1]).slice(0,5);
   $("#topSold").innerHTML = top.length ? top.map(([n,q]) => `<li><span>${esc(n)}</span><b>${q} шт</b></li>`).join("") : `<p class="hint">Ще немає продажів</p>`;
-  $("#lastOrders").innerHTML = orders.length ? orders.slice(-4).reverse().map(o => `<div class="mini-ord"><b>№ ${esc(o.id)}</b><span>${esc(o.customer?.name)}</span><em class="st st-${ORDER_ST.indexOf(o.status||"Нове")}">${esc(o.status||"Нове")}</em><b>${money(o.total)}</b></div>`).join("") : `<p class="hint">Замовлень ще немає</p>`;
 }
+$("#ovPeriod").addEventListener("click", e => { const b = e.target.closest("[data-days]"); if(!b) return; ovDays = +b.dataset.days; $$("#ovPeriod button").forEach(x => x.classList.toggle("on", x===b)); renderStats(); });
+document.addEventListener("click", e => {
+  const f = e.target.closest("[data-ovf]"); if(f){ ovFilter = f.dataset.ovf; renderOverview(); return; }
+  const r = e.target.closest("[data-oopen]"); if(r){ ost = ""; $("#oq").value = ""; $("#oSrc").value = ""; $("#oPeriod").value = ""; oSel = +r.dataset.oopen; show("orders"); }
+});
+$("#bell").onclick = () => { show("overview"); $("#attention").closest(".panel").scrollIntoView({behavior:"smooth", block:"center"}); };
+$("#ctaOrder").onclick = $("#mbNew").onclick = () => openOrd();
+$("#mbMore").onclick = () => document.body.classList.toggle("rail-open");
+$("#railDim").onclick = () => document.body.classList.remove("rail-open");
 
 // ---------- таблиця товарів ----------
 const sel = new Set();
@@ -591,9 +632,19 @@ OF.addEventListener("submit", e => {
 // ---------- розділи ----------
 const VIEWS = {overview:"Огляд", products:"Товари", orders:"Замовлення", clients:"Клієнти", settings:"Налаштування"};
 function show(v){
-  $$(".anav button").forEach(b => b.classList.toggle("on", b.dataset.view===v));
+  $$(".anav button, .mbar button").forEach(b => b.classList.toggle("on", b.dataset.view===v));
   for(const k in VIEWS) $("#v"+k[0].toUpperCase()+k.slice(1)).hidden = k!==v;
-  $("#vTitle").textContent = VIEWS[v];
+  const h = new Date().getHours(), fresh = orders.filter(o => (o.status||"Нове")==="Нове").length;
+  $("#vTitle").textContent = v==="overview" ? (h < 12 ? "Доброго ранку" : h < 18 ? "Доброго дня" : "Доброго вечора") : VIEWS[v];
+  $("#vSub").textContent = {
+    overview: new Date().toLocaleDateString("uk-UA", {weekday:"long", day:"numeric", month:"long"}) + (fresh ? ` · нових замовлень, що чекають на дзвінок: ${fresh}` : " · нових замовлень немає"),
+    products: `${items.length} товарів · ${items.filter(p => !p.hidden).length} на сайті`,
+    orders: `${orders.length} замовлень · нових: ${fresh}`,
+    clients: "Хто купував, скільки разів і на яку суму",
+    settings: "Магазин, постачальники, пароль і резервні копії",
+  }[v];
+  $("#ovPeriod").hidden = v !== "overview";
+  document.body.classList.remove("rail-open");
   ({overview:renderStats, products:renderRows, orders:renderOrders, clients:renderClients, settings:fillSettings})[v]();
   scrollTo(0,0);
 }

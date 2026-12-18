@@ -29,42 +29,53 @@
 </div>
 
 <div class="shell">
-<aside class="aside">
-  <a class="logo" href="index.html" title="На сайт"><span class="wm"><b>R2MAN</b><small>ADMIN</small></span></a>
+<aside class="aside" id="rail">
+  <a class="logo" href="index.html" title="На сайт"><span class="wm"><b>R2MAN</b><small>CRM</small></span></a>
   <nav class="anav" aria-label="Розділи">
-    <button class="on" data-view="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h8V3H3Zm10 8h8V11h-8ZM3 21h8v-6H3Zm10-18v6h8V3Z"/></svg>Огляд</button>
-    <button data-view="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7 12 3 4 7v10l8 4 8-4Z"/><path d="m4 7 8 4 8-4M12 11v10"/></svg>Товари<b id="prodCount"></b></button>
-    <button data-view="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l1 18H5Z"/><path d="M9 7a3 3 0 0 0 6 0"/></svg>Замовлення<b id="newOrders" class="hot" hidden></b></button>
-    <button data-view="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></svg>Клієнти</button>
-    <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Налаштування</button>
+    <span class="grp">Робота</span>
+    <button class="on" data-view="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Огляд</button>
+    <button data-view="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14l-1.5 9h-11zM9 7a3 3 0 0 1 6 0"/></svg>Замовлення<b id="newOrders" class="hot" hidden></b></button>
+    <button data-view="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg>Товари<b id="prodCount"></b></button>
+    <button data-view="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 3.5 6"/></svg>Клієнти</button>
+    <span class="grp">Канали</span>
+    <button data-go="products:olx" class="olx-nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>OLX<b id="olxCount"></b></button>
+    <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Налаштування</button>
   </nav>
-  <button class="theme-tgl" id="themeBtn" type="button" aria-label="Темна / світла тема" title="Темна / світла тема"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
-    <button class="cmd" id="cmdOpen" type="button">Пошук: клієнт, № замовлення, R2-0001… <kbd>Ctrl K</kbd></button>
-  <div class="publish">
+  <div class="aside-foot">
+    <a href="index.html" target="_blank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Відкрити сайт</a>
+    <div class="me"><span class="ava" id="meAva">R</span><div><b id="meName">Власник</b><small id="meSub">Дані в цьому браузері</small></div><button id="logout" title="Вийти" aria-label="Вийти"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10"/></svg></button></div>
+  </div>
+</aside>
+<div class="rail-dim" id="railDim"></div>
+
+<main class="amain">
+  <div class="topbar">
+    <button class="cmd" id="cmdOpen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Знайти замовлення, клієнта, товар, ТТН…</span><kbd>Ctrl K</kbd></button>
+    <div class="publish">
     <b>Опублікувати</b>
     <p>Зміни видно лише в цьому браузері. Вивантаж файл і заміни ним <code>assets/products.js</code>.</p>
     <button class="abtn" id="export" title="Зміни видно лише в цьому браузері. Вивантаж файл і заміни ним assets/products.js">Опублікувати</button>
   </div>
-  <div class="aside-foot">
-    <a href="index.html" target="_blank">Відкрити сайт ↗</a>
-    <button id="logout">Вийти</button>
+    <button class="theme-tgl" id="themeBtn" type="button" aria-label="Темна / світла тема" title="Темна / світла тема"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    <button class="ib" id="bell" type="button" title="Зробити сьогодні" aria-label="Зробити сьогодні"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><i id="bellDot" hidden></i></button>
+    <button class="cta" id="ctaOrder" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Нове замовлення</span></button>
   </div>
-</aside>
-
-<main class="amain">
   <header class="atop">
-    <h1 id="vTitle">Огляд</h1>
-    <div class="atop-act"><span class="kbd-hint">N — новий товар · / — пошук</span><button class="abtn" id="addNew">+ Додати товар</button></div>
+    <div><h1 id="vTitle">Огляд</h1><p id="vSub" class="vsub"></p></div>
+    <div class="atop-act"><span class="kbd-hint">N — новий товар · / — пошук</span><div class="seg" id="ovPeriod"><button data-days="1">Сьогодні</button><button data-days="7" class="on">7 днів</button><button data-days="30">30 днів</button></div><button class="abtn" id="addNew">+ Додати товар</button></div>
   </header>
 
   <!-- огляд -->
   <section id="vOverview">
-    <div class="stats" id="stats"></div>
+    <div class="kpis" id="stats"></div>
     <div class="ov-grid">
-      <div class="panel"><h3>Потребує уваги</h3><div id="attention"></div></div>
+      <div class="panel ov-orders"><h3>Замовлення <button class="link" data-view="orders">Усі →</button></h3><div class="ov-flt" id="ovFlt"></div><div id="lastOrders"></div></div>
+      <div class="ov-side">
+        <div class="panel"><h3>Зробити сьогодні</h3><div id="attention"></div></div>
+        <div class="panel"><h3>Закінчуються <button class="link" data-go="products:low">Усі →</button></h3><div id="lowList"></div></div>
+      </div>
       <div class="panel"><h3>Продажі за 14 днів <small id="chartSum"></small></h3><div class="chart" id="chart"></div></div>
       <div class="panel"><h3>Топ продажів</h3><ol class="toplist" id="topSold"></ol></div>
-      <div class="panel"><h3>Останні замовлення <button class="link" data-view="orders">Усі →</button></h3><div id="lastOrders"></div></div>
     </div>
   </section>
 
@@ -170,6 +181,13 @@
 </main>
 </div>
 
+<nav class="mbar" aria-label="Меню">
+  <button data-view="overview" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Огляд</button>
+  <button data-view="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14l-1.5 9h-11zM9 7a3 3 0 0 1 6 0"/></svg>Замовл.<b class="mb-hot" id="mbHot" hidden></b></button>
+  <button class="fab" id="mbNew" aria-label="Нове замовлення"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-view="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg>Товари</button>
+  <button id="mbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Ще</button>
+</nav>
 <!-- форма товару -->
 <dialog id="edit">
   <form id="pform" method="dialog" novalidate>
