@@ -1,4 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('nova', {
-  onCmd: (cb) => ipcRenderer.on('cmd', (_e, cmd, arg) => cb(cmd, arg))
+  platform: process.platform,
+  onCmd: (cb) => ipcRenderer.on('cmd', (_e, cmd, arg) => cb(cmd, arg)),
+  setAdblock: (on) => ipcRenderer.send('adblock', on),
+  clearData: () => ipcRenderer.invoke('clear-data')
 });

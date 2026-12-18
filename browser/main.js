@@ -9,6 +9,10 @@ function createWindow() {
     width: 1280, height: 820, minWidth: 600, minHeight: 400,
     backgroundColor: '#111114',
     autoHideMenuBar: true,
+    icon: path.join(__dirname, 'build/icon.png'),
+    // Own tab strip in the title bar; Windows/Linux keep native min/max/close buttons drawn over it.
+    titleBarStyle: 'hidden',
+    titleBarOverlay: process.platform === 'darwin' ? true : { color: '#111114', symbolColor: '#a0a0ad', height: 42 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), webviewTag: true }
   });
   win.loadFile('index.html');
@@ -30,6 +34,8 @@ Menu.setApplicationMenu(Menu.buildFromTemplate([{
     { label: 'Оновити', accelerator: 'F5', click: send('reload'), visible: false },
     { label: 'Назад', accelerator: 'Alt+Left', click: send('back') },
     { label: 'Вперед', accelerator: 'Alt+Right', click: send('forward') },
+    { label: 'Історія', accelerator: 'CmdOrCtrl+H', click: send('history') },
+    { label: 'Налаштування', accelerator: 'CmdOrCtrl+,', click: send('settings') },
     { label: 'Закладка', accelerator: 'CmdOrCtrl+D', click: send('bookmark') },
     { label: 'Збільшити', accelerator: 'CmdOrCtrl+=', click: send('zoom-in') },
     { label: 'Зменшити', accelerator: 'CmdOrCtrl+-', click: send('zoom-out') },
@@ -50,11 +56,24 @@ app.on('web-contents-created', (_e, wc) => {
   });
 });
 
-app.whenReady().then(() => {
+// Ads + trackers blocked network-wide (also YouTube ads). Offline start = no blocking, browser still works.
+let blocker, blocking = false, wantBlock = true;
+function applyBlock() {
+  if (!blocker || blocking === wantBlock) return;
   const web = session.fromPartition('persist:web');
-  // Ads + trackers blocked network-wide (also YouTube ads). Offline start = no blocking, browser still works.
+  wantBlock ? blocker.enableBlockingInSession(web) : blocker.disableBlockingInSession(web);
+  blocking = wantBlock;
+}
+ipcMain.on('adblock', (_e, on) => { wantBlock = !!on; applyBlock(); });
+ipcMain.handle('clear-data', async () => {
+  const web = session.fromPartition('persist:web');
+  await web.clearStorageData();
+  await web.clearCache();
+});
+
+app.whenReady().then(() => {
   ElectronBlocker.fromPrebuiltAdsAndTracking(fetch)
-    .then((b) => b.enableBlockingInSession(web))
+    .then((b) => { blocker = b; applyBlock(); })
     .catch((e) => console.warn('Adblock off:', e.message));
   createWindow();
 });

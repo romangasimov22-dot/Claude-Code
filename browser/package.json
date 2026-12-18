@@ -4,12 +4,44 @@
   "description": "Мінімалістичний швидкий браузер: вкладки, пошук Google, YouTube без реклами",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dist": "electron-builder --win"
   },
   "dependencies": {
     "@ghostery/adblocker-electron": "^2.0.0"
   },
   "devDependencies": {
-    "electron": "^45.8.2"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "Nova",
+  "build": {
+    "appId": "app.nova.browser",
+    "productName": "Nova",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Nova"
+    },
+    "portable": {
+      "artifactName": "Nova-Portable-${version}.exe"
+    }
   }
 }
