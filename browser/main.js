@@ -1,9 +1,68 @@
-const { app, BrowserWindow, Menu, session, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, session, ipcMain, safeStorage } = require('electron');
 const path = require('path');
+const { pathToFileURL } = require('url');
 const fs = require('fs');
+const crypto = require('crypto');
+
+// Sandboxed preloads can't resolve paths; hand the webview preload URL to the renderer.
+ipcMain.on('wv-preload', (e) => { e.returnValue = pathToFileURL(path.join(__dirname, 'webview-preload.js')).href; });
 const { ElectronBlocker } = require('@ghostery/adblocker-electron');
 
 let win;
+
+/* ---------- password manager ----------
+ * Saved logins are encrypted at rest: Windows DPAPI via safeStorage, with a
+ * local AES-256-GCM key as fallback. Plaintext is never written to disk. */
+const pwFile = () => path.join(app.getPath('userData'), 'logins.dat');
+const keyFile = () => path.join(app.getPath('userData'), 'logins.key');
+const useSafe = (() => { try { return safeStorage.isEncryptionAvailable(); } catch { return false; } })();
+function localKey() {
+  const f = keyFile();
+  if (!fs.existsSync(f)) { fs.writeFileSync(f, crypto.randomBytes(32)); try { fs.chmodSync(f, 0o600); } catch {} }
+  return fs.readFileSync(f);
+}
+function enc(str) {
+  if (useSafe) return safeStorage.encryptString(str);
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', localKey(), iv);
+  const body = Buffer.concat([c.update(str, 'utf8'), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), body]);
+}
+function dec(buf) {
+  if (useSafe) return safeStorage.decryptString(buf);
+  const d = crypto.createDecipheriv('aes-256-gcm', localKey(), buf.subarray(0, 12));
+  d.setAuthTag(buf.subarray(12, 28));
+  return Buffer.concat([d.update(buf.subarray(28)), d.final()]).toString('utf8');
+}
+let logins = null;
+function loadLogins() {
+  if (logins) return logins;
+  try { logins = JSON.parse(dec(fs.readFileSync(pwFile()))); } catch { logins = []; }
+  return logins;
+}
+function persistLogins() { try { fs.writeFileSync(pwFile(), enc(JSON.stringify(logins))); } catch (e) { console.warn('pw save failed', e.message); } }
+
+ipcMain.handle('pw-get', (_e, origin) => loadLogins().filter(l => l.origin === origin).map(l => ({ username: l.username, password: l.password })));
+ipcMain.handle('pw-save', (_e, { origin, username, password }) => {
+  loadLogins();
+  const i = logins.findIndex(l => l.origin === origin && l.username === username);
+  if (i >= 0) logins[i].password = password; else logins.push({ origin, username, password });
+  persistLogins();
+});
+ipcMain.handle('pw-list', () => loadLogins().map((l, i) => ({ i, origin: l.origin, username: l.username })));
+ipcMain.handle('pw-reveal', (_e, i) => (loadLogins()[i] || {}).password || '');
+ipcMain.handle('pw-delete', (_e, i) => { loadLogins(); if (i >= 0 && i < logins.length) { logins.splice(i, 1); persistLogins(); } });
+ipcMain.handle('pw-clear', () => { logins = []; persistLogins(); });
+
+/* ---------- GPU ----------
+ * Some Windows GPUs paint a blank/black page inside <webview> when GPU
+ * compositing is on. Default to software compositing for reliability; the
+ * user can re-enable hardware acceleration in Settings (needs a restart). */
+const gpuFile = () => path.join(app.getPath('userData'), 'hwaccel');
+let hwAccel = false;
+try { hwAccel = fs.readFileSync(gpuFile(), 'utf8').trim() === 'on'; } catch {}
+if (!hwAccel) app.disableHardwareAcceleration();
+ipcMain.handle('get-gpu', () => hwAccel);
+ipcMain.handle('set-gpu', (_e, on) => { try { fs.writeFileSync(gpuFile(), on ? 'on' : 'off'); } catch {} });
 
 function createWindow() {
   win = new BrowserWindow({

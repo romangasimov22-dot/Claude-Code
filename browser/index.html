@@ -7,7 +7,8 @@
 <style>
   :root { color-scheme:dark; --bg:#111114; --panel:#1a1a1f; --hover:#26262d; --line:#2a2a31; --text:#ececf1; --muted:#8e8e9b; --accent:#7c6cff; }
   * { box-sizing:border-box; margin:0; padding:0; }
-  body { background:var(--bg); color:var(--text); font:13px "Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif; height:100vh; display:flex; flex-direction:column; overflow:hidden; user-select:none; }
+  body { background:var(--bg); color:var(--text); font:13.5px/1.45 "Segoe UI Variable Text","Segoe UI Variable","Segoe UI","Inter",system-ui,-apple-system,sans-serif; height:100vh; display:flex; flex-direction:column; overflow:hidden; user-select:none; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
+  .sec, .day { font-feature-settings:"ss01"; }
   button { background:none; border:0; color:var(--muted); cursor:pointer; border-radius:8px; font:inherit; transition:background .15s,color .15s; }
   button:hover { background:var(--hover); color:var(--text); }
   svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
@@ -54,6 +55,23 @@
 
   #find { display:none; position:absolute; right:16px; top:12px; z-index:5; gap:4px; padding:6px; background:var(--panel); border-radius:12px; box-shadow:0 8px 30px #000a; align-items:center; }
   #find.show { display:flex; }
+
+  #pwbar { display:none; position:absolute; left:50%; transform:translateX(-50%); top:12px; z-index:8; gap:8px; padding:10px 12px; background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:0 10px 36px #000b; align-items:center; font-size:13px; }
+  #pwbar.show { display:flex; }
+  #pwbar button { padding:6px 12px; }
+  #pwbar #pwsave { background:var(--accent); color:#fff; border-color:transparent; }
+  #pwbar #pwsave:hover { filter:brightness(1.1); }
+
+  #pwlist { padding:0 8px; }
+  #pwlist .pw { display:flex; align-items:center; gap:10px; padding:7px 8px; border-radius:8px; }
+  #pwlist .pw:hover { background:var(--hover); }
+  #pwlist .pw img { width:16px; height:16px; }
+  #pwlist .pw div { flex:1; min-width:0; }
+  #pwlist .pw b, #pwlist .pw small { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-weight:400; }
+  #pwlist .pw small { color:var(--muted); font-size:11px; }
+  #pwlist .pw button { width:26px; height:26px; display:grid; place-items:center; }
+  #pwlist .pw button svg { width:14px; height:14px; }
+  #pwlist .empty { color:var(--muted); padding:8px; font-size:12px; }
   #find input { width:200px; height:30px; padding:0 10px; border-radius:8px; border:0; background:var(--bg); outline:none; }
   #find span { color:var(--muted); min-width:44px; text-align:center; font-size:12px; }
   #find button { width:30px; height:30px; display:grid; place-items:center; }
@@ -63,8 +81,8 @@
   #start.show { display:flex; }
   #start::before { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at center, #0000 30%, #0007 100%); }
   #start > * { position:relative; }
-  #clock { font-size:min(120px,16vw); font-weight:200; letter-spacing:-2px; line-height:1; text-shadow:0 4px 30px #0005; font-variant-numeric:tabular-nums; }
-  #date { margin-top:10px; font-size:17px; color:#fffc; text-shadow:0 2px 12px #0006; }
+  #clock { font-size:min(132px,17vw); font-weight:150; letter-spacing:-4px; line-height:1; text-shadow:0 6px 40px #0006; font-variant-numeric:tabular-nums; font-family:"Segoe UI Variable Display","Segoe UI Variable","Segoe UI",sans-serif; }
+  #date { margin-top:14px; font-size:18px; font-weight:400; color:#ffffffe0; letter-spacing:.2px; text-shadow:0 2px 14px #0007; }
   #searchrow { position:relative; margin-top:38px; }
   #sq { width:min(620px,86vw); height:54px; padding:0 24px 0 54px; border-radius:27px; border:1px solid #fff2; background:#0006 no-repeat 20px center; backdrop-filter:blur(18px); font-size:16px; outline:none; transition:border-color .2s, background-color .2s; }
   #sq:focus { border-color:var(--accent); background-color:#000a; }
@@ -140,6 +158,7 @@
       <div id="quick"></div>
     </div>
     <div id="find"><input id="findq" placeholder="Знайти на сторінці"><span id="findc"></span><button id="findp"></button><button id="findn"></button><button id="findx"></button></div>
+    <div id="pwbar"><span id="pwbartext"></span><button class="btn" id="pwsave">Зберегти</button><button class="btn" id="pwno">Не зараз</button></div>
 
     <aside class="drawer" id="history">
       <header>Історія <button data-close></button></header>
@@ -160,6 +179,10 @@
           <select id="startPage"><option value="nova">Стартову Nova</option><option value="google">Google</option></select></div>
         <div class="row">Годинник із секундами <input type="checkbox" class="switch" id="seconds"></div>
         <div class="row">Швидкі посилання <input type="checkbox" class="switch" id="links"></div>
+        <div class="sec">Паролі</div>
+        <div class="note">Nova пропонує зберегти логін при вході й підставляє його наступного разу. Паролі зашифровані засобами Windows і зберігаються лише на цьому комп'ютері.</div>
+        <div id="pwlist"></div>
+        <div class="row"><button class="btn danger" id="pwClearAll">Видалити всі паролі</button></div>
         <div class="sec">Перенесення з Chrome</div>
         <div class="row"><button class="btn" id="importChrome">Імпортувати закладки</button></div>
         <div class="note" id="importNote">Закладки з Chrome, Edge чи Brave додадуться до ваших. Паролі з Chrome перенести не можна — їх захищає Windows; експортуйте їх із Chrome окремо.</div>
@@ -168,6 +191,8 @@
         <div class="sec">Приватність і швидкість</div>
         <div class="row">Блокувати рекламу й трекери <input type="checkbox" class="switch" id="adblock"></div>
         <div class="note">Якщо якийсь сайт працює неправильно — вимкніть і оновіть сторінку.</div>
+        <div class="row">Апаратне прискорення <input type="checkbox" class="switch" id="gpu"></div>
+        <div class="note">Якщо сторінки показуються чорними — тримайте вимкненим. Якщо відео гальмує, а екран нормальний — увімкніть. Потрібен перезапуск Nova.</div>
         <div class="row"><button class="btn danger" id="clearHist">Очистити історію</button><button class="btn danger" id="clearData">Видалити cookies і кеш</button></div>
         <div class="note" id="dataNote"></div>
       </div>
@@ -187,7 +212,8 @@ const P = {
   hist: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', up: '<path d="M18 15l-6-6-6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
-  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>'
 };
 const svg = (n) => `<svg viewBox="0 0 24 24">${P[n]}</svg>`;
 for (const [id, n] of Object.entries({ back:'back', fwd:'fwd', reload:'reload', home:'home', star:'star', histbtn:'hist', setbtn:'gear', newtab:'plus', sqicon:'search', findp:'up', findn:'down', findx:'x' })) $(id).innerHTML = svg(n);
@@ -214,6 +240,7 @@ let marks = store.get('marks', [
   { title: 'Drive', url: 'https://drive.google.com' },
   { title: 'Перекладач', url: 'https://translate.google.com' },
   { title: 'TikTok', url: 'https://www.tiktok.com' },
+  { title: 'OLX', url: 'https://www.olx.ua' },
   { title: 'GitHub', url: 'https://github.com' }
 ]);
 let tabs = [], cur = null, closed = [];
@@ -236,6 +263,7 @@ function newTab(url = homeUrl(), activate = true, lazy = false) {
   const wv = document.createElement('webview');
   wv.setAttribute('partition', 'persist:web');
   wv.setAttribute('allowpopups', '');
+  wv.setAttribute('preload', window.nova.webviewPreload);
   // Lazy tabs (restored at startup) stay blank until first opened — fast launch, no CPU for hidden pages.
   wv.setAttribute('src', url === START || lazy ? 'about:blank' : url);
   const el = document.createElement('div');
@@ -275,6 +303,14 @@ function newTab(url = homeUrl(), activate = true, lazy = false) {
   wv.addEventListener('enter-html-full-screen', () => document.body.classList.add('fs'));
   wv.addEventListener('leave-html-full-screen', () => document.body.classList.remove('fs'));
   wv.addEventListener('found-in-page', (e) => e.result.finalUpdate && ($('findc').textContent = `${e.result.activeMatchOrdinal}/${e.result.matches}`));
+  wv.addEventListener('ipc-message', async (e) => {
+    if (e.channel === 'nova-has-login') {
+      const creds = await window.nova.pwGet(e.args[0]);
+      if (creds.length && t === cur) wv.send('nova-fill', creds[0]);
+    } else if (e.channel === 'nova-login') {
+      offerSave(t, e.args[0]);
+    }
+  });
 
   tabs.push(t);
   if (activate || !cur) select(t);
@@ -504,7 +540,49 @@ $('url').addEventListener('focus', () => setTimeout(() => $('url').select()));
 $('url').onblur = syncBar;
 document.addEventListener('keydown', (e) => e.key === 'Escape' && document.querySelectorAll('.drawer').forEach(x => x.classList.remove('show')));
 
-renderMarks(); applyCfg();
+/* ---------- passwords ---------- */
+let pwPending = null;
+async function offerSave(t, cred) {
+  if (!cred.password || t !== cur) return;
+  let origin; try { origin = new URL(t.url).origin; } catch { return; }
+  const saved = await window.nova.pwGet(origin);
+  if (saved.some(c => c.username === cred.username && c.password === cred.password)) return; // unchanged
+  pwPending = { origin, username: cred.username, password: cred.password };
+  const known = saved.some(c => c.username === cred.username);
+  $('pwbartext').textContent = `${known ? 'Оновити' : 'Зберегти'} пароль для ${host(origin)}?`;
+  $('pwbar').classList.add('show');
+}
+$('pwsave').onclick = async () => { if (pwPending) { await window.nova.pwSave(pwPending); pwPending = null; renderPwList(); } $('pwbar').classList.remove('show'); };
+$('pwno').onclick = () => { pwPending = null; $('pwbar').classList.remove('show'); };
+
+async function renderPwList() {
+  const list = await window.nova.pwList();
+  const box = $('pwlist'); box.innerHTML = '';
+  if (!list.length) { box.innerHTML = '<div class="empty">Збережених паролів ще немає.</div>'; return; }
+  for (const it of list) {
+    const row = document.createElement('div'); row.className = 'pw';
+    row.innerHTML = `<img src="${favicon(it.origin)}"><div><b></b><small></small></div><button title="Показати">${svg('eye')}</button><button title="Видалити">${svg('x')}</button>`;
+    row.querySelector('b').textContent = it.username || '(без логіна)';
+    row.querySelector('small').textContent = host(it.origin);
+    const [eye, del] = row.querySelectorAll('button');
+    eye.onclick = async () => { const p = await window.nova.pwReveal(it.i); row.querySelector('small').textContent = `${host(it.origin)} · ${p}`; };
+    del.onclick = async () => { await window.nova.pwDelete(it.i); renderPwList(); };
+    box.appendChild(row);
+  }
+}
+$('pwClearAll').onclick = async () => { if (confirm('Видалити всі збережені паролі?')) { await window.nova.pwClear(); renderPwList(); } };
+
+/* ---------- hardware acceleration toggle ---------- */
+window.nova.getGpu().then(on => { $('gpu').checked = on; });
+$('gpu').onchange = async () => { await window.nova.setGpu($('gpu').checked); $('dataNote').textContent = 'Перезапустіть Nova, щоб застосувати.'; };
+
+// One-time: add OLX to existing users' bookmarks too.
+if (!store.get('olxAdded', false)) {
+  if (!marks.some(m => /olx\.ua/.test(m.url))) { marks.push({ title: 'OLX', url: 'https://www.olx.ua' }); store.set('marks', marks); }
+  store.set('olxAdded', true);
+}
+
+renderMarks(); applyCfg(); renderPwList();
 const s = store.get('session', null);
 if (s && s.urls && s.urls.length) { s.urls.forEach((u, i) => newTab(u, false, i !== s.active)); select(tabs[s.active] || tabs[0]); }
 else newTab();
