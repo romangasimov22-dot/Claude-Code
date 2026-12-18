@@ -1,6 +1,6 @@
 // Товари: зі спільної бази (index.html підставляє їх у R2_PRODUCTS), інакше — assets/products.js
 // або правки з адмінки в цьому ж браузері (лише без бази).
-const ALL_PRODUCTS = ((!window.R2_CLOUD && JSON.parse(localStorage.getItem("r2man_products") || "null")) || window.R2_PRODUCTS).map(p => ({...p, ...normCat(p)}));
+const ALL_PRODUCTS = ((!window.R2_CLOUD && JSON.parse(localStorage.getItem("r2man_products") || "null")) || window.R2_PRODUCTS).map(p => ({...p, ...normCat(p), isNew: isFresh(p)}));
 // налаштування з адмінки (локальні) або з products.js; посилання вже перевірені адмінкою, але тут ще раз — це межа довіри
 {
   const S = {...window.R2_SETTINGS, ...(!window.R2_CLOUD && JSON.parse(localStorage.getItem("r2man_settings") || "null"))};
@@ -17,7 +17,7 @@ const $ = s => document.querySelector(s);
 const money = n => n.toLocaleString("uk-UA") + " ₴";
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const photos = p => p.imgs?.length ? p.imgs : p.img ? [p.img] : [];
-const art = p => photos(p).length ? `<img src="${photos(p)[0]}" alt="${esc(p.brand+' '+p.name)}" draggable="false">` : svg(p.icon);
+const art = p => photos(p).length ? `<img src="${photos(p)[0]}" alt="${esc(p.brand+' '+p.name)}" loading="lazy" decoding="async" draggable="false">` : svg(p.icon);
 const uniq = key => [...new Set(PRODUCTS.flatMap(p => p[key]))];
 const CATS = uniq("cat").sort((a,b) => (CATEGORIES.indexOf(a)+1||99) - (CATEGORIES.indexOf(b)+1||99)), BRANDS = uniq("brand").sort(), SIZES = ALL_SIZES.filter(s => PRODUCTS.some(p => p.sizes.includes(s)));
 const PRICES = PRODUCTS.length ? PRODUCTS.map(p=>p.price) : [0];
@@ -39,7 +39,10 @@ const picked = {}; // вибраний розмір для кожного тов
 let step = "cart";
 const seen = JSON.parse(localStorage.getItem("r2man_seen") || "[]");
 let cols = +localStorage.getItem("r2man_cols") || 3;
-function save(){ localStorage.setItem("r2man_cart", JSON.stringify(cart)); }
+// у кошику й замовленні — лише те, що треба, без фото (фото в base64 роздували замовлення понад ліміт бази й переповнювали пам'ять браузера)
+const slim = i => ({id:i.id, brand:i.brand, name:i.name, sub:i.sub, tone:i.tone, icon:i.icon, price:i.price, size:i.size, qty:i.qty});
+const full = i => ({...PRODUCTS.find(p => p.id === i.id), ...i}); // фото для показу беремо з каталогу
+function save(){ localStorage.setItem("r2man_cart", JSON.stringify(cart.map(slim))); }
 // товари, які в адмінці видалили або приховали, прибираємо з кошика, обраного й переглянутих; ціну й назву беремо актуальні
 {
   const byId = new Map(PRODUCTS.map(p => [p.id, p])), n = cart.length + favs.size;
@@ -102,7 +105,7 @@ function syncControls(){
   $("#openFilters").dataset.n = (f.cats.size + f.brands.size + f.sizes.size + f.flags.size + (priceSet() ? 1 : 0)) || "";
 }
 
-const altView = p => photos(p)[1] ? `<img class="alt" src="${photos(p)[1]}" alt="" draggable="false">` : `<span class="pic alt zoom ${p.tone}">${svg(p.icon)}</span>`;
+const altView = p => photos(p)[1] ? `<img class="alt" src="${photos(p)[1]}" alt="" loading="lazy" decoding="async" draggable="false">` : `<span class="pic alt zoom ${p.tone}">${svg(p.icon)}</span>`;
 const cardHTML = (p, i, q="") => `
     <article class="card" style="animation-delay:${Math.min(i,8)*.05}s">
       <div class="media ${p.tone}">
@@ -160,13 +163,13 @@ console.assert(PRODUCTS.filter(matches).length === PRODUCTS.length, "без фі
 // ---------- плитки категорій ----------
 $("#catTiles").innerHTML = CATS.map(c => {
   const list = PRODUCTS.filter(p => p.cat===c), p = list[0];
-  return `<button class="tile ${p.tone}" data-cattile="${esc(c)}">${photos(p).length ? `<img src="${photos(p)[0]}" alt="">` : svg(p.icon)}<span><b>${esc(c)}</b><small>${list.length} ${plural(list.length)}</small></span><i>→</i></button>`;
+  return `<button class="tile ${p.tone}${photos(p).length ? " ph" : ""}" data-cattile="${esc(c)}">${photos(p).length ? `<img src="${photos(p)[0]}" alt="" loading="lazy" decoding="async">` : svg(p.icon)}<span><b>${esc(c)}</b><small>${list.length} ${plural(list.length)}</small></span><i>→</i></button>`;
 }).join("");
 $("#cntNew").textContent = PRODUCTS.filter(p => p.isNew).length;
 // банер (bento): найбільша знижка, плитка знижок, цифри магазину і дві новинки — все з каталогу
 {
-  const bxCard = (p, cls) => `<a class="bx-p ${cls} ${p.tone}" href="#product-${p.id}"><span class="bx-art">${art(p)}</span>
-    <span class="bx-cap"><small>${esc(p.brand)}</small><b>${esc(p.name)}</b><em>${money(p.price)}${p.old ? `<s>${money(p.old)}</s>` : ""}</em></span><i>${p.old ? `−${sale(p)}%` : "NEW"}</i></a>`;
+  const bxCard = (p, cls) => `<a class="bx-p ${cls} ${p.tone}${photos(p).length ? " ph" : ""}" href="#product-${p.id}"><span class="bx-art">${art(p)}</span>
+    <span class="bx-cap"><small>${esc(p.brand)}</small><b>${esc(p.name)}</b><em>${money(p.price)}${p.old ? `<s>${money(p.old)}</s>` : ""}</em>${cls === "big" ? "<u>Дивитись →</u>" : ""}</span><i>${p.old ? `−${sale(p)}%` : "NEW"}</i></a>`;
   const hot = [...PRODUCTS].sort((x, y) => sale(y) - sale(x))[0];
   const fresh = PRODUCTS.filter(p => p.isNew && p !== hot).slice(0, 2);
   const onSale = PRODUCTS.filter(p => p.old).length;
@@ -175,7 +178,7 @@ $("#cntNew").textContent = PRODUCTS.filter(p => p.isNew).length;
     + `<div class="bx-st"><small>R2MAN у цифрах</small>${[
       [new Set(PRODUCTS.map(p => p.brand)).size, "брендів", '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7Z"/>'],
       [PRODUCTS.length, "речей в наявності", '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>'],
-      [14, "днів на обмін", '<path d="M4 9h13l-3-3M20 15H7l3 3"/>']
+      [CATS.length, "категорій одягу", '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>']
     ].map(([n, t, ic]) => `<div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ic}</svg></i><span>${t}</span><b>${n}</b></div>`).join("")}</div>`
     + fresh.map(p => bxCard(p, "sm")).join(""));
 }
@@ -221,7 +224,7 @@ function toggleFav(id){
 let slide = 0, slides = 0;
 function views(p){
   const ph = photos(p);
-  if(ph.length) return ph.map(src => `<img src="${src}" alt="${esc(p.brand+' '+p.name)}" draggable="false">`);
+  if(ph.length) return ph.map((src, k) => `<img src="${src}" alt="${esc(p.brand+' '+p.name)}" ${k ? 'loading="lazy" ' : ""}decoding="async" draggable="false">`);
   const t = [p.tone, ...["pink","dark","light"].filter(x => x!==p.tone)];
   return [`<div class="pic ${t[0]}">${svg(p.icon)}</div>`, `<div class="pic ${t[1]}">${svg(p.icon)}</div>`, `<div class="pic ${t[0]} zoom">${svg(p.icon)}</div>`, `<div class="pic ${t[2]}">${svg(p.icon)}</div>`];
 }
@@ -251,9 +254,10 @@ function openProduct(id){
       <button class="iconbtn" data-share="${p.id}" aria-label="Скопіювати посилання"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></button>
     </div>
     <button class="btn ghost buynow" data-add="${p.id}" data-now="1">Купити зараз</button>
-    <div class="pm-perks"><span>Відправка в день замовлення</span><span>Обмін 14 днів</span><span>Оплата при отриманні</span></div>
-    <details open><summary>Опис</summary><p>${esc(p.desc)}</p></details>
-    <details><summary>Доставка та оплата</summary><p>Новою Поштою по всій Україні, 1–2 дні. Оплата при отриманні або карткою. Обмін і повернення протягом 14 днів.</p></details>
+    ${HAS_CLOUD ? `<button class="btn ghost ask" data-ask="${p.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Питання по товару</button>` : ""}
+    <div class="pm-perks"><span>Відправка в день замовлення</span><span>Оплата при отриманні</span></div>
+    ${p.desc ? `<details open><summary>Опис</summary><p>${esc(p.desc)}</p></details>` : ""}
+    <details><summary>Доставка та оплата</summary><p>Новою Поштою по всій Україні, 1–2 дні. Оплата при отриманні або карткою.</p></details>
     <div class="pm-bar"><div><b>${money(p.price)}</b><small>${esc(p.name)}</small></div><button class="btn" data-add="${p.id}">У кошик</button></div>`;
   // під фото: характеристики плитками + схожі товари (на телефоні — після кнопок покупки)
   const specs = [["Бренд", p.brand], ["Для кого", p.gender], ["Тип", p.sub || p.cat], ["Колір", p.color], ["Склад", p.material], ["Сезон", p.season], ["Розміри", p.sizes.join(" · ")], ["ID", sku(p.id)]].filter(x => x[1]);
@@ -276,6 +280,9 @@ addEventListener("hashchange", route);
 let sx = null;
 $("#pmMain").addEventListener("pointerdown", e => sx = e.clientX);
 $("#pmMain").addEventListener("pointerup", e => { if(sx!==null && Math.abs(e.clientX-sx) > 40) setSlide(slide + (e.clientX<sx ? 1 : -1)); sx = null; });
+let wheelAt = 0;
+$("#pmMain").addEventListener("wheel", e => { if(Math.abs(e.deltaX) < 20 || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return; e.preventDefault();
+  if(Date.now() - wheelAt > 450){ wheelAt = Date.now(); setSlide(slide + (e.deltaX > 0 ? 1 : -1)); } }, {passive:false});
 
 // ---------- анімація появи при прокрутці ----------
 const io = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }), {threshold:.15});
@@ -335,7 +342,7 @@ async function submitOrder(form){
   form.phone.setCustomValidity(/^\+?3?8?0\d{9}$/.test(form.phone.value) ? "" : "Введи номер у форматі +380XXXXXXXXX");
   if(!form.checkValidity()){ form.reportValidity(); return; }
   const order = { id: "R" + Date.now().toString().slice(-6), date:new Date().toISOString(),
-    customer:Object.fromEntries(new FormData(form)), items:cart, total:sub(), user: me()?.key };
+    customer:Object.fromEntries(new FormData(form)), items:cart.map(slim), total:sub(), user: me()?.key };
   if(window.R2_CLOUD){ // спершу надсилаємо в базу; якщо не вийшло — кошик лишається, клієнт пробує ще раз
     const btn = document.querySelector("[form=orderForm][type=submit]") || {}; btn.disabled = true;
     try { await CLOUD.addOrder(order).catch(e => { if(e.code !== "23505") throw e; order.id = "R" + String(Math.random()).slice(2, 8); return CLOUD.addOrder(order); }); }
@@ -354,7 +361,7 @@ async function submitOrder(form){
     <p>Замовлення прийнято. Скоро зателефонуємо, щоб підтвердити.</p>
     <div class="rcpt">
       <div class="rc-top"><span>Замовлення</span><b>${order.id}</b><small>${new Date(order.date).toLocaleString("uk-UA",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}</small></div>
-      <div class="rc-items">${order.items.map(i => `<div class="rc-it"><span class="pic ${i.tone}">${art(i)}</span><span><small>${esc(i.brand)}</small><b>${esc(i.name)}</b><em>Розмір ${esc(i.size)} · ${i.qty} шт.</em></span><strong>${money(i.price*i.qty)}</strong></div>`).join("")}</div>
+      <div class="rc-items">${order.items.map(i => `<div class="rc-it"><span class="pic ${i.tone}">${art(full(i))}</span><span><small>${esc(i.brand)}</small><b>${esc(i.name)}</b><em>Розмір ${esc(i.size)} · ${i.qty} шт.</em></span><strong>${money(i.price*i.qty)}</strong></div>`).join("")}</div>
       <dl class="rc-info"><div><dt>Отримувач</dt><dd>${esc(c.name)}<br>${esc(c.phone)}</dd></div><div><dt>Доставка</dt><dd>Нова пошта, ${esc(c.city)}<br>відділення ${esc(c.branch)}</dd></div><div><dt>Оплата</dt><dd>${esc(c.pay || "")}</dd></div></dl>
       <div class="rc-total"><span>Разом · ${n} ${plural(n)}</span><b>${money(order.total)}</b></div>
     </div>
@@ -596,13 +603,19 @@ if(HAS_CLOUD){
   const box = $("#chatBox"), log = $("#chatLog"), ta = $("#chatMsg"), nameIn = $("#chatName");
   const open = () => !box.hidden;
   const time = d => new Date(d).toLocaleTimeString("uk-UA", {hour:"2-digit", minute:"2-digit"});
+  let ask = null; // товар, про який питають (кнопка «Питання по товару»)
+  const ref = $("#chatRef");
+  const setAsk = p => { ask = p; ref.hidden = !p; if(p) ref.querySelector("span").innerHTML = `<i class="pic ${p.tone}">${art(p)}</i><span><small>${sku(p.id)} · ${esc(p.brand)}</small><b>${esc(p.name)}</b></span>`; };
+  ref.querySelector("button").onclick = () => setAsk(null);
+  // перший рядок «🛍 R2-0012 · …» — посилання на товар
+  const fmt = b => esc(b).replace(/^🛍 R2-0*(\d+)(.*)$/m, (m, id) => `<a class="ref" href="#product-${id}">${m}</a>`);
   nameIn.value = localStorage.getItem("r2man_chat_name") || "";
   $("#chatHours").textContent = window.R2_SETTINGS?.hours ? `Відповідаємо: ${R2_SETTINGS.hours}` : "Відповімо якнайшвидше";
   $("#chatFab").hidden = false;
   function draw(){
     nameIn.hidden = !!me() || (!!thread && !!nameIn.value.trim()); // увійшов в акаунт — ім'я береться звідти
     log.innerHTML = `<p class="them">Привіт! Питай про розмір, наявність чи доставку — менеджер відповість тут.</p>`
-      + msgs.map(m => `<p class="${m.staff ? "them" : "me"}">${esc(m.body)}<time>${time(m.created_at)}</time></p>`).join("");
+      + msgs.map(m => `<p class="${m.staff ? "them" : "me"}">${fmt(m.body)}<time>${time(m.created_at)}</time></p>`).join("");
     log.scrollTop = log.scrollHeight;
     const lastStaff = msgs.filter(m => m.staff).at(-1)?.id || 0;
     if(open() && lastStaff > seenStaff){ seenStaff = lastStaff; localStorage.setItem("r2man_chat_seen", seenStaff); }
@@ -616,11 +629,14 @@ if(HAS_CLOUD){
   const toggle = on => { box.hidden = !on; document.body.classList.toggle("chatopen", on); if(on){ draw(); poll(); (nameIn.hidden || nameIn.value ? ta : nameIn).focus(); } };
   $("#chatFab").onclick = () => toggle(!open());
   $("#chatX").onclick = () => toggle(false);
+  document.addEventListener("click", e => { const b = e.target.closest("[data-ask]"); if(!b) return;
+    setAsk(PRODUCTS.find(p => p.id === +b.dataset.ask)); toggle(true); ta.focus(); });
   addEventListener("keydown", e => { if(e.key === "Escape" && open()) toggle(false); });
   ta.addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); $("#chatForm").requestSubmit(); } });
   $("#chatForm").addEventListener("submit", async e => {
     e.preventDefault();
-    const body = ta.value.trim(); if(!body) return ta.focus();
+    const text = ta.value.trim(); if(!text) return ta.focus();
+    const body = (ask ? `🛍 ${sku(ask.id)} · ${ask.brand} ${ask.name}\n` : "") + text;
     const u = me(), name = u ? u.name : nameIn.value.trim();
     if(name.length < 2){ nameIn.hidden = false; nameIn.focus(); bump(nameIn, "shake"); return toast("Напиши, як до тебе звертатись"); }
     if(!u) localStorage.setItem("r2man_chat_name", name);
@@ -628,7 +644,7 @@ if(HAS_CLOUD){
     try {
       await CLOUD.chatSend(t, body, name, false, {login: u?.key || "", phone: u?.phone || ""});
       if(!thread){ thread = t; localStorage.setItem("r2man_chat", t); }
-      ta.value = ""; await poll();
+      ta.value = ""; setAsk(null); await poll();
     } catch(err){ toast("Не вдалося надіслати — перевір інтернет і спробуй ще раз"); console.warn(err); }
     finally { btn.disabled = false; ta.focus(); }
   });

@@ -128,7 +128,7 @@ svg.cloth{stroke-width:2.2px}svg.cloth *{vector-effect:non-scaling-stroke}:is(.m
 .mainnav [data-quick="sale"]{color:#d6336c}
 
 /* ===== підказки пошуку ===== */
-.suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:var(--paper);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink);max-height:70vh;overflow:auto}
+.suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:var(--paper);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink);max-height:70dvh;overflow:auto}
 .sg-item{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;padding:8px 12px;border-bottom:1px solid #ece8e1}
 .sg-item:hover,.sg-item:focus{background:#fbeef3;outline:none}
 .sg-item .pic{width:48px;height:56px}
@@ -578,7 +578,7 @@ html{scrollbar-color:var(--ink) var(--bg)}
 .chat-fab b{position:absolute;top:-3px;right:-3px;width:14px;height:14px;border-radius:50%;background:var(--accent);border:2px solid var(--paper)}
 .chat-fab b[hidden],.chat-fab[hidden],.chat-box[hidden]{display:none}
 body:has(.chat-fab:not([hidden])) .totop{bottom:84px}
-.chat-box{position:fixed;right:20px;bottom:88px;z-index:60;width:min(380px,calc(100vw - 24px));height:min(540px,calc(100vh - 120px));display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.3);overflow:hidden;animation:fade .25s var(--ease)}
+.chat-box{position:fixed;right:20px;bottom:88px;z-index:60;width:min(380px,calc(100vw - 24px));height:min(540px,calc(100dvh - 120px));display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.3);overflow:hidden;animation:fade .25s var(--ease)}
 .chat-box header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:var(--ink);color:var(--paper)}
 .chat-box header b{display:block;font:700 18px/1.1 var(--font-display);text-transform:uppercase}
 .chat-box header small{opacity:.7;font-size:12px}
@@ -608,3 +608,61 @@ body:has(.chat-fab:not([hidden])) .totop{bottom:84px}
 .acc-pill.on svg{color:var(--accent)}
 .acc-pill.on:hover{box-shadow:4px 4px 0 var(--accent)}
 .acc-pill:active{transform:translate(2px,2px);box-shadow:none}
+/* банер і плитки з фото: фото на всю картку, текст на темному градієнті — не зливається */
+.bx-p.ph .bx-art{position:absolute;inset:0;padding:0}
+.bx-p.ph .bx-art img{width:100%;height:100%;max-height:none;object-fit:cover}
+.bx-p.ph::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.82),rgba(0,0,0,.35) 38%,transparent 62%);pointer-events:none}
+.bx-p.ph .bx-cap{position:relative;z-index:1;margin-top:auto;color:#fff;padding-top:120px}
+.bx-p.ph .bx-cap small{opacity:.8}
+.bx-p.ph i{z-index:2;background:var(--accent);color:#0b0b0b}
+.bx-p.ph:hover .bx-art img{transform:scale(1.05)}
+.bx-p.sm.ph{flex-direction:column;align-items:stretch;min-height:190px}
+.bx-p.sm.ph .bx-cap{padding:70px 20px 18px}
+.bx-p.big .bx-cap b{font-size:28px}
+.bx-cap u{justify-self:start;margin-top:10px;text-decoration:none;font:700 14px/1 var(--font-body);padding:11px 16px;border-radius:99px!important;background:#0b0b0b;color:#fff;transition:background .25s,color .25s}
+.bx-p.ph .bx-cap u{background:#fff;color:#0b0b0b}
+.bx-p:hover .bx-cap u{background:var(--accent);color:#0b0b0b}
+.tile.ph{border-color:var(--ink)}
+.tile.ph img{opacity:1;transition:transform .5s var(--ease)}
+.tile.ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.72),rgba(0,0,0,.2) 45%,transparent 60%,rgba(0,0,0,.35));pointer-events:none}
+.tile.ph span,.tile.ph i{z-index:1}
+.tile.ph b{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.4)}
+.tile.ph small{color:rgba(255,255,255,.8)}
+.tile.ph i{background:#fff;color:#0b0b0b}
+.tile.ph:hover img{transform:scale(1.06)}
+/* сторінка товару: видима стилізована смуга прокрутки */
+.pm-box{scrollbar-width:thin!important;scrollbar-color:var(--accent) transparent}
+.pm-box::-webkit-scrollbar{display:block!important;width:10px}
+.pm-box::-webkit-scrollbar-track{background:transparent;margin:24px 0}
+.pm-box::-webkit-scrollbar-thumb{background:var(--accent);border-radius:99px;border:3px solid var(--bg)}
+.pm-info .ask{width:100%;margin-top:-6px;gap:10px}
+.pm-info .ask svg{width:18px;height:18px}
+/* чат: товар, про який питають */
+.chat-ref{display:flex;align-items:center;gap:10px;padding:8px;border:1.5px solid var(--accent);border-radius:14px;background:color-mix(in srgb,var(--accent) 14%,var(--paper))}
+.chat-ref[hidden]{display:none}
+.chat-ref>span{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+.chat-ref .pic{flex:none;width:42px;height:42px;border-radius:10px;overflow:hidden;display:grid;place-items:center}
+.chat-ref .pic img,.chat-ref .pic svg{width:100%;height:100%;object-fit:cover}
+.chat-ref span span{display:grid;min-width:0}
+.chat-ref small{font-size:11px;color:var(--muted);font-weight:600}
+.chat-ref b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-form .chat-ref button{width:30px;height:30px;border-radius:50%;font-size:18px;background:transparent;color:var(--ink)}
+.chat-log a.ref{display:block;font-weight:700;text-decoration:underline;text-underline-offset:3px;color:inherit}
+@media(max-width:860px){
+  .bx-p.big.ph{min-height:400px}
+  .bx-p.big .bx-cap b{font-size:22px}
+}
+/* телефон: товар на весь екран, хрестик завжди видно */
+@media(max-width:800px){
+  .t-street .pm-box{height:100%;max-height:none;border-radius:0;border:0;box-shadow:none}
+  .pm-close{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:50;width:42px;height:42px;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+  .bx-main h1{font-size:19vw}
+  .pm-box::-webkit-scrollbar{width:0}
+}
+/* фільтри на комп'ютері: каталог не коротший за екран (інакше при 2–3 товарах панель обрізалась), а довгу панель видно, що можна прокрутити */
+@media(min-width:801px){
+  .catalog{min-height:calc(100dvh - 40px)}
+  .t-street .side{scrollbar-width:thin;scrollbar-color:var(--accent) transparent;padding-right:6px}
+  .t-street .side::-webkit-scrollbar{display:block;width:6px}
+  .t-street .side::-webkit-scrollbar-thumb{background:var(--accent);border-radius:99px}
+}

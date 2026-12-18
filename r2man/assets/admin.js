@@ -114,12 +114,16 @@ function clean(p){
     cond: COND.includes(p.cond) ? p.cond : "Нове",
   };
   if(SEASONS.includes(p.season)) out.season = p.season;
-  if(str(p.supplier)) out.supplier = str(p.supplier).slice(0, 60);
+  // кілька постачальників: [{s: назва, sku: артикул}]; старий формат supplier/supSku переносимо сюди
+  const sups = (Array.isArray(p.sups) ? p.sups : [{s: p.supplier, sku: p.supSku}])
+    .map(x => ({s: str(x?.s).slice(0, 60), sku: str(x?.sku).slice(0, 60)})).filter(x => x.s || x.sku).slice(0, 20);
+  if(sups.length) out.sups = sups;
+  if(str(p.note)) out.note = str(p.note).slice(0, 1000);
   if(num(p.cost)) out.cost = num(p.cost);
-  if(str(p.supSku)) out.supSku = str(p.supSku).slice(0, 60);
   if(GENDERS.includes(p.gender)) out.gender = p.gender;
   if(num(p.old) > out.price) out.old = num(p.old);
-  for(const k of ["isNew","top","hidden"]) if(p[k]) out[k] = true;
+  if(num(p.added)) out.added = num(p.added); // дата додавання — від неї 3 дні позначки NEW
+  for(const k of ["top","hidden"]) if(p[k]) out[k] = true;
   if(p.olx) out.olx = /^https:\/\/([\w-]+\.)*olx\.ua\//.test(p.olx) ? String(p.olx).slice(0, 500) : true; // посилання на оголошення або просто «на OLX»
   const imgs = (Array.isArray(p.imgs) ? p.imgs : p.img ? [p.img] : []).map(String)
     .filter(u => /^(data:image\/(png|jpe?g|webp|gif);base64,|https?:\/\/|img\/|\.?\/?[\w-]+\/)[^"'<>\s]*$/i.test(u));
@@ -133,6 +137,7 @@ const saveItems = () => store("r2man_products", items);
 const saveOrders = () => store("r2man_orders", orders);
 const nextId = () => Math.max(0, ...items.map(p => p.id)) + 1;
 
+console.assert(clean({supplier:"A", supSku:"X1"}).sups[0].sku === "X1" && !clean({sups:[{s:"",sku:""}]}).sups, "clean() sups");
 console.assert(clean({price:"100", old:"50", sizes:["M","<b>"], imgs:['x" onerror=1']}).old === undefined
   && clean({sizes:["M","<b>"]}).sizes.join() === "M"
   && !clean({imgs:['x" onerror=1']}).imgs && clean({olx:"javascript:alert(1)"}).olx === true, "clean() пропустив небезпечні дані");
@@ -217,11 +222,11 @@ $("#railDim").onclick = () => document.body.classList.remove("rail-open");
 
 // ---------- таблиця товарів ----------
 const sel = new Set();
-function thumb(p){ return p.imgs?.length ? `<img src="${esc(p.imgs[0])}" alt="">` : svg(p.icon); }
+function thumb(p){ return p.imgs?.length ? `<img src="${esc(p.imgs[0])}" alt="" loading="lazy" decoding="async">` : svg(p.icon); }
 let psort = {key:"", dir:1};
 function filtered(){
   const q = $("#aq").value.trim().toLowerCase(), st = $("#aStatus").value, cat = $("#aCat").value;
-  const list = items.filter(p => (!q || `${p.brand} ${p.name} ${p.cat} ${p.sub} ${p.supplier||''} ${p.supSku||''} ${sku(p.id)}`.toLowerCase().includes(q))
+  const list = items.filter(p => (!q || `${p.brand} ${p.name} ${p.cat} ${p.sub} ${(p.sups||[]).map(x => x.s+' '+x.sku).join(' ')} ${p.note||''} ${sku(p.id)}`.toLowerCase().includes(q))
     && (!cat || p.cat===cat)
     && (st==="all" || (st==="live" && !p.hidden) || (st==="hidden" && p.hidden) || (st==="top" && p.top) || (st==="sale" && p.old)
         || (st==="nocost" && !p.cost) || (st==="nophoto" && !p.imgs?.length)
@@ -238,14 +243,14 @@ function renderRows(){
     const i = items.indexOf(p);
     return `<tr class="${p.hidden?'off':''}">
       <td><input type="checkbox" data-sel="${p.id}" ${sel.has(p.id)?'checked':''} aria-label="Вибрати"></td>
-      <td><div class="prod"><span class="th pic ${p.tone}">${thumb(p)}</span><div><b>${esc(p.name)}</b><small>${esc(p.brand)} · ${esc(p.sub || p.cat)} · ${sku(p.id)}${p.supplier?` · <span class="sup">${esc(p.supplier)}${p.supSku?` (${esc(p.supSku)})`:''}</span>`:p.supSku?` · <span class="sup">${esc(p.supSku)}</span>`:''}</small></div></div></td>
+      <td><div class="prod"><span class="th pic ${p.tone}">${thumb(p)}</span><div><b>${esc(p.name)}</b><small>${esc(p.brand)} · ${esc(p.sub || p.cat)} · ${sku(p.id)}</small>${p.sups || p.note ? `<div class="sups">${(p.sups||[]).map(x => `<button type="button" class="sup-chip" data-skucopy="${esc(x.sku)}" title="${x.sku ? "Скопіювати артикул" : ""}"><b>${esc(x.s || "Постачальник?")}</b>${x.sku ? `<span>${esc(x.sku)}</span>` : ""}</button>`).join("")}${p.note ? `<span class="sup-note" title="${esc(p.note)}">📝 ${esc(p.note.length > 60 ? p.note.slice(0, 60) + "…" : p.note)}</span>` : ""}</div>` : ""}</div></div></td>
       <td><button class="price-ed" data-price="${p.id}" title="Змінити ціну"><b>${money(p.price)}</b>${p.old?`<small><s>${money(p.old)}</s> −${Math.round((1-p.price/p.old)*100)}%</small>`:''}</button></td>
       <td>${margin(p) == null ? `<span class="mg none" title="Вкажи закупівлю в товарі">—</span>` : `<span class="mg ${margin(p) > 0 ? "" : "neg"}"><b>${money(margin(p))}</b><small>${Math.round(margin(p)/p.price*100)}% · закуп. ${money(p.cost)}</small></span>`}</td>
       <td><div class="tags">
         <button class="tag ${p.hidden?'':'on'}" data-tog="${p.id}:hidden" title="Показати / приховати">${p.hidden?'Приховано':'На сайті'}</button>
         <button class="tag top ${p.top?'on':''}" data-tog="${p.id}:top" title="Підняти в топ">${p.top?'★ TOP':'☆ У топ'}</button>
         <button class="tag olx ${p.olx?'on':''}" data-olx="${p.id}" title="Оголошення OLX">OLX</button>
-        ${p.isNew?'<span class="tag">NEW</span>':''}</div></td>
+        ${isFresh(p)?'<span class="tag">NEW</span>':''}</div></td>
       <td><div class="order"><button data-mv="${p.id}:first" title="На самий верх" ${i?'':'disabled'}>⤒</button><button data-mv="${p.id}:-1" title="Вище" ${i?'':'disabled'}>↑</button><button data-mv="${p.id}:1" title="Нижче" ${i<items.length-1?'':'disabled'}>↓</button></div></td>
       <td><div class="rowact"><button data-ed="${p.id}">Змінити</button><button data-dup="${p.id}">Копія</button><a href="index.html#product-${p.id}" target="_blank" title="Подивитись на сайті">↗</a><button class="danger" data-del="${p.id}" aria-label="Видалити">✕</button></div></td>
     </tr>`;}).join("") : `<tr><td colspan="7" class="empty-row">Нічого не знайдено</td></tr>`;
@@ -300,9 +305,9 @@ function setRadio(name, value, otherName){
   if(r) r.checked = true; else if(otherName) F.elements[otherName].value = value || "";
 }
 function formInfo(){
-  const pr = +F.elements.price.value, old = +F.elements.old.value;
+  const dc = +F.elements.disc.value, old = dc ? +F.elements.price.value : 0, pr = dc || +F.elements.price.value;
   const cost = +F.elements.cost.value, m = pr && cost ? pr - cost : null;
-  $("#calc").innerHTML = [pr && old > pr ? `Знижка <b>−${Math.round((1-pr/old)*100)}%</b> · економія ${money(old-pr)}` : old && old <= pr ? `<span class="danger">Стара ціна має бути більшою за нову</span>` : "",
+  $("#calc").innerHTML = [pr && old > pr ? `Знижка <b>−${Math.round((1-pr/old)*100)}%</b> · економія ${money(old-pr)}` : old && old <= pr ? `<span class="danger">Ціна зі знижкою має бути меншою за звичайну</span>` : "",
     m == null ? "" : `Маржа <b class="${m > 0 ? "" : "danger"}">${money(m)}</b> · ${Math.round(m/pr*100)}% від ціни`].filter(Boolean).join(" &nbsp;·&nbsp; ");
   $("#szCount").textContent = `вибрано ${F.querySelectorAll('[name=sizes]:checked').length}`;
 }
@@ -314,11 +319,12 @@ function openForm(p){
   $("#ftitle").textContent = p ? `Редагування · ${sku(p.id)}` : "Новий товар";
   $("#fdel").hidden = !p;
   const v = p || {tone:"light", icon:"tee", sizes:[]};
-  for(const k of ["name","price","old","cost","supSku","material","desc"]) F.elements[k].value = v[k] ?? "";
-  for(const k of ["isNew","top","hidden"]) F.elements[k].checked = !!v[k];
+  for(const k of ["name","price","cost","note","material","desc"]) F.elements[k].value = v[k] ?? "";
+  if(v.old){ F.elements.price.value = v.old; F.elements.disc.value = v.price; }
+  for(const k of ["top","hidden"]) F.elements[k].checked = !!v[k];
   F.querySelectorAll("[name=sizes]").forEach(c => c.checked = v.sizes.includes(c.value));
   setRadio("brand", v.brand, "brandOther"); setRadio("cat", v.cat); pickSubs(v.sub); setRadio("color", v.color, "colorOther");
-  setRadio("icon", v.icon); setRadio("tone", v.tone); setRadio("cond", v.cond || "Нове"); setRadio("season", v.season || ""); setRadio("gender", v.gender || "Унісекс"); fillSupPick(v.supplier);
+  setRadio("icon", v.icon); setRadio("tone", v.tone); setRadio("cond", v.cond || "Нове"); setRadio("season", v.season || ""); setRadio("gender", v.gender || "Унісекс"); supRows(v.sups);
   fphotos = [...(v.imgs||[])]; renderPhotos(); formInfo();
   F._snap = JSON.stringify(readForm()); // щоб попередити, якщо закривають із незбереженими змінами
   $("#edit").showModal(); $(".dbody").scrollTop = 0;
@@ -327,21 +333,23 @@ function readForm(){
   const fd = new FormData(F), d = Object.fromEntries(fd);
   d.brand = d.brandOther.trim() || d.brand || ""; d.color = d.colorOther.trim() || d.color || "";
   d.sizes = fd.getAll("sizes");
-  for(const k of ["isNew","top","hidden"]) d[k] = !!d[k];
+  for(const k of ["top","hidden"]) d[k] = !!d[k];
   d.imgs = fphotos;
+  d.sups = [...F.querySelectorAll(".sup-row")].map(r => ({s: r.querySelector("select").value, sku: r.querySelector("input").value.trim()})).filter(x => x.s || x.sku);
+  if(+d.disc){ d.old = d.price; d.price = d.disc; } else d.old = "";
   return d;
 }
 F.addEventListener("submit", e => {
   e.preventDefault();
   const d = readForm();
   const bad = [[!d.name.trim(), "Введи назву товару", "name"], [!d.brand, "Вибери бренд", "brand"], [!d.cat, "Вибери категорію", "cat"],
-    [CAT_TREE[d.cat] && !d.sub, "Вибери підкатегорію", "sub"], [!(+d.price > 0), "Вкажи ціну", "price"],
+    [CAT_TREE[d.cat] && !d.sub, "Вибери підкатегорію", "sub"], [!(+d.price > 0) || +d.disc > 0 && !(+d.old > 0), "Вкажи ціну", "price"],
     [!d.color, "Вибери колір", "color"], [!d.sizes.length, "Вибери хоча б один розмір", "sizes"],
-    [d.old && +d.old <= +d.price, "Стара ціна має бути більшою за нову", "old"]].find(c => c[0]);
+    [d.old && +d.old <= +d.price, "Ціна зі знижкою має бути меншою за звичайну", "disc"]].find(c => c[0]);
   if(bad) return fail(F, $("#ferr"), bad[1], bad[2]);
   if(d.sizes.includes("ONE SIZE") && d.sizes.length > 1) d.sizes = ["ONE SIZE"];
-  if(editing === null){ items.unshift(clean({...d, id:nextId()})); }
-  else { const i = items.findIndex(p => p.id===editing); items[i] = clean({...d, id:editing}); }
+  if(editing === null){ items.unshift(clean({...d, id:nextId(), added:Date.now()})); }
+  else { const i = items.findIndex(p => p.id===editing); items[i] = clean({...d, id:editing, added:items[i].added}); }
   if(saveItems()){ $("#edit").close(); renderRows(); toast(editing === null ? "Товар додано" : "Зміни збережено"); }
 });
 // показує, що саме не заповнено: повідомлення, прокрутка до поля і червона рамка
@@ -391,10 +399,27 @@ function shrink(file){
     img.src = url;
   });
 }
+// з базою фото йде у сховище; не вийшло (немає сховища чи інтернету) — лишається в товарі, як раніше
+const toStore = async d => { if(!cloudOn || !d.startsWith("data:")) return d; try { return await CLOUD.uploadPhoto(d); } catch(e){ console.warn("Фото не завантажено в сховище", e); return d; } };
 $("#photoFile").addEventListener("change", async e => {
-  for(const f of e.target.files){ try { fphotos.push(await shrink(f)); } catch { toast(`Не вдалося відкрити ${f.name}`); } }
-  e.target.value = ""; renderPhotos();
+  const files = [...e.target.files]; e.target.value = "";
+  for(const f of files){ try { fphotos.push(await toStore(await shrink(f))); renderPhotos(); } catch { toast(`Не вдалося відкрити ${f.name}`); } }
+  renderPhotos();
 });
+// старі товари: фото, вбудовані в товар, переносимо у сховище — сайт відкривається швидше
+$("#photoMigrate").onclick = async e => {
+  if(!cloudOn) return toast("Потрібна спільна база");
+  const todo = items.filter(p => p.imgs?.some(u => u.startsWith("data:")));
+  if(!todo.length) return toast("Усі фото вже у сховищі");
+  const b = e.currentTarget; b.disabled = true; let moved = 0, failed = 0;
+  for(const p of todo){
+    const imgs = [];
+    for(const u of p.imgs){ const n = await toStore(u); n === u && u.startsWith("data:") ? failed++ : moved++; imgs.push(n); b.textContent = `Переношу… ${moved}`; }
+    p.imgs = imgs;
+  }
+  saveItems(); renderRows(); b.disabled = false; b.textContent = "Перенести фото у сховище";
+  toast(failed ? `Перенесено ${moved}, не вдалося ${failed} — запусти update.sql у Supabase` : `Готово: ${moved} фото у сховищі, сайт стане швидшим`);
+};
 $("#photoUrlAdd").onclick = () => {
   const u = $("#photoUrl").value.trim();
   if(!clean({imgs:[u]}).imgs) return toast("Невірне посилання на фото");
@@ -482,7 +507,7 @@ $("#export").onclick = () => {
   download("products.js", "// Товари магазину. Згенеровано в адмінці R2MAN " + new Date().toLocaleString("uk-UA") + "\nwindow.R2_SETTINGS = " + JSON.stringify(settings, null, 1) + ";\nwindow.R2_PRODUCTS = " + JSON.stringify(items.map(p => { p = {...p}; R2_PRIVATE.forEach(k => delete p[k]); return p; }), null, 1) + ";\n", "text/javascript");
   toast("Заміни цим файлом assets/products.js");
 };
-$("#backup").onclick = () => download(`r2man-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify({products:items, orders, settings, suppliers}, null, 1), "application/json");
+$("#backup").onclick = () => download(`r2man-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify({app:"R2MAN", exported:new Date().toISOString(), products:items, orders, settings, suppliers, chat:chatMsgs, customers:accounts}, null, 1), "application/json");
 $("#import").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = ""; if(!f) return;
   try {
@@ -539,6 +564,7 @@ document.addEventListener("click", e => {
   else if(d.olx) openOlx(+d.olx);
   else if(d.onext) setStatus(+d.onext, ORDER_ST[ORDER_ST.indexOf(orders[+d.onext].status||"Нове") + 1]);
   else if(d.oclose !== undefined){ oSel = null; renderOrders(); }
+  else if(d.skucopy){ navigator.clipboard?.writeText(d.skucopy).then(() => toast(`Артикул ${d.skucopy} скопійовано`), () => prompt("Скопіюй:", d.skucopy)); }
   else if(d.olxcopy){ const v = $("#olxForm").elements[d.olxcopy].value; navigator.clipboard?.writeText(v).then(() => toast("Скопійовано"), () => prompt("Скопіюй:", v)); }
   else if(d.close !== undefined) t.closest("dialog").close();
   else if(d.client){ $("#oq").value = d.client; ost = ""; $("#oSrc").value = ""; show("orders"); }
@@ -690,7 +716,7 @@ function renderChat(){
   document.body.classList.toggle("chat-open", !!t);
   const draft = $("#chatReply")?.dataset.t === chatSel ? $("#chatReply textarea").value : ""; // нове повідомлення не стирає набрану відповідь
   $("#chatPane").innerHTML = t ? `<header><button class="ct-back" data-chat="" aria-label="До списку">←</button><span class="ava">${esc(t.name[0])}</span><div class="ct-who"><b>${esc(t.name)}</b><small>${[t.login ? "акаунт @" + esc(t.login) : "без акаунта", t.phone ? `<a href="tel:${esc(t.phone)}">${esc(t.phone)}</a>` : ""].filter(Boolean).join(" · ")}</small></div></header>
-    <div class="ct-log">${t.ms.map(m => `<p class="${m.staff ? "me" : "them"}">${esc(m.body)}<time>${new Date(m.created_at).toLocaleString("uk-UA", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"})}</time></p>`).join("")}</div>
+    <div class="ct-log">${t.ms.map(m => `<p class="${m.staff ? "me" : "them"}">${esc(m.body).replace(/^🛍 .*$/m, "<b class=\"ref\">$&</b>")}<time>${new Date(m.created_at).toLocaleString("uk-UA", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"})}</time></p>`).join("")}</div>
     <form class="ct-form" id="chatReply" data-t="${t.id}"><textarea name="body" rows="2" maxlength="2000" placeholder="Відповідь клієнту… (Enter — надіслати)"></textarea><button class="abtn" type="submit">Надіслати</button></form>`
     : `<p class="hint ct-empty">Вибери розмову зліва</p>`;
   const log = $("#chatPane .ct-log"); if(log) log.scrollTop = log.scrollHeight;
@@ -757,12 +783,19 @@ const cleanSup = a => (Array.isArray(a) ? a : []).map(x => ({name: String(x?.nam
   .filter((x, i, all) => x.name && all.findIndex(y => y.name.toLowerCase() === x.name.toLowerCase()) === i);
 console.assert(cleanSup([{name:" A "},{name:"a"},{name:""}]).length === 1, "cleanSup");
 let suppliers = cleanSup(JSON.parse(localStorage.getItem("r2man_suppliers") || "[]"));
-function fillSupPick(cur = ""){
-  const names = suppliers.map(x => x.name); if(cur && !names.includes(cur)) names.push(cur);
-  $("#pickSupplier").innerHTML = `<option value="">— Не вказано —</option>` + names.map(n => `<option ${n===cur?'selected':''}>${esc(n)}</option>`).join("");
+// рядки «постачальник + артикул» у формі товару
+function supRow(x = {}){
+  const names = suppliers.map(y => y.name); if(x.s && !names.includes(x.s)) names.push(x.s);
+  return `<div class="sup-row"><select aria-label="Постачальник"><option value="">— Постачальник —</option>${names.map(n => `<option ${n===x.s?'selected':''}>${esc(n)}</option>`).join("")}</select>`
+    + `<input maxlength="60" placeholder="Артикул, напр. NK-4471-BLK" aria-label="Артикул постачальника" value="${esc(x.sku || "")}"><button type="button" class="sup-x" aria-label="Прибрати">✕</button></div>`;
 }
+function supRows(list){ $("#supRows").innerHTML = (list?.length ? list : [{}]).map(supRow).join(""); }
+$("#supAdd").onclick = () => { $("#supRows").insertAdjacentHTML("beforeend", supRow()); $("#supRows .sup-row:last-child select").focus(); };
+$("#supRows").addEventListener("click", e => { const r = e.target.closest(".sup-x")?.closest(".sup-row"); if(!r) return;
+  if($("#supRows").children.length > 1) r.remove(); else { r.querySelector("select").value = ""; r.querySelector("input").value = ""; } F.dispatchEvent(new Event("input")); });
+const supCount = name => items.filter(p => p.sups?.some(x => x.s === name)).length;
 function renderSup(){
-  $("#supList").innerHTML = suppliers.map((x, k) => { const n = items.filter(p => p.supplier === x.name).length;
+  $("#supList").innerHTML = suppliers.map((x, k) => { const n = supCount(x.name);
     return `<li><b>${esc(x.name)}</b><span>${esc(x.contact) || "—"}</span><small>${n} тов.</small><button type="button" class="abtn ghost danger" data-supdel="${k}">Видалити</button></li>`; }).join("")
     || `<li class="hint">Ще немає постачальників</li>`;
 }
@@ -774,7 +807,7 @@ $("#supform").addEventListener("submit", e => {
 });
 $("#supList").addEventListener("click", e => {
   const k = e.target.closest("[data-supdel]")?.dataset.supdel; if(k == null) return;
-  const x = suppliers[k], n = items.filter(p => p.supplier === x.name).length;
+  const x = suppliers[k], n = supCount(x.name);
   if(!confirm(`Видалити постачальника «${x.name}»?` + (n ? ` У ${n} тов. він залишиться вказаним.` : ""))) return;
   suppliers.splice(k, 1); store("r2man_suppliers", suppliers); renderSup();
 });

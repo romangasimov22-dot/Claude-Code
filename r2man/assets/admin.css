@@ -12,8 +12,8 @@
 
 /* каркас: бокова панель + робоча зона */
 .adm{padding:0}
-.shell{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
-.aside{position:sticky;top:0;height:100vh;background:var(--ink);color:var(--inv);display:flex;flex-direction:column;gap:22px;padding:22px 16px;overflow-y:auto}
+.shell{display:grid;grid-template-columns:248px 1fr;min-height:100dvh}
+.aside{position:sticky;top:0;height:100dvh;background:var(--ink);color:var(--inv);display:flex;flex-direction:column;gap:22px;padding:22px 16px;overflow-y:auto}
 .aside .logo{color:var(--inv)}
 .aside .logo .wm b{color:var(--inv)}
 .aside .logo .wm small{letter-spacing:.42em;color:var(--ink)}
@@ -159,9 +159,9 @@
 .io-btns{display:flex;gap:8px;flex-wrap:wrap}
 
 /* форма товару */
-dialog{margin:auto;border:2px solid var(--ink);box-shadow:10px 10px 0 var(--accent);padding:0;width:min(760px,calc(100% - 24px));max-height:calc(100vh - 40px);background:var(--bg);color:var(--ink)}
+dialog{margin:auto;border:2px solid var(--ink);box-shadow:10px 10px 0 var(--accent);padding:0;width:min(760px,calc(100% - 24px));max-height:calc(100dvh - 40px);background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:rgba(10,10,10,.55);backdrop-filter:blur(3px)}
-#pform{display:flex;flex-direction:column;max-height:calc(100vh - 44px)}
+#pform{display:flex;flex-direction:column;max-height:calc(100dvh - 44px)}
 .dhead{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:2px solid var(--ink);background:var(--paper)}
 .dhead h2{font:700 26px/1 var(--font-display);text-transform:uppercase}
 .dbody{padding:0;overflow:auto;display:grid;gap:0}
@@ -351,7 +351,7 @@ button.osku:hover{background:var(--accent);color:#0b0b0b}
 .ctable .ava{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--accent);font:700 18px var(--font-display);flex:none}
 .ctable td a{color:inherit}
 .abtn.sm{padding:8px 14px;font-size:12px;white-space:nowrap}
-#olxForm,#ordForm{display:flex;flex-direction:column;max-height:calc(100vh - 44px)}
+#olxForm,#ordForm{display:flex;flex-direction:column;max-height:calc(100dvh - 44px)}
 #olxDlg .dbody,#ordDlg .dbody{padding:20px 22px;gap:14px}
 #olxDlg .io-btns,#ordDlg .io-btns{display:flex;flex-wrap:wrap;gap:8px}
 .fl select{font:500 15px var(--font-body);letter-spacing:0;text-transform:none;color:var(--ink);padding:12px 14px;border:2px solid var(--ink);background:var(--paper);border-radius:14px;width:100%}
@@ -420,7 +420,7 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
 .spill{display:inline-block;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
 .s-new{background:var(--accent);color:#0b0b0b}.s-conf{background:#fff2c2;color:#7a5a00}.s-sent{background:#dbeaff;color:#1a4fa0}.s-done{background:#d9f7e6;color:#0c6b3a}.s-cancel{background:#ffe0e0;color:#a11}
 .src-site{background:var(--ink);color:var(--inv)}.src-olx{background:#23e5db;color:#002f34}.src-ig{background:#f6d1ff;color:#5b1470}.src-tt{background:var(--ln);color:var(--ink)}.src-other{background:var(--sf2);color:var(--mut)}
-.opanel{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto;scrollbar-width:thin;background:var(--sf);border:1px solid var(--line2);border-radius:22px;padding:18px;transition:transform .3s var(--ease)}
+.opanel{position:sticky;top:84px;max-height:calc(100dvh - 100px);overflow:auto;scrollbar-width:thin;background:var(--sf);border:1px solid var(--line2);border-radius:22px;padding:18px;transition:transform .3s var(--ease)}
 .opanel .ord{border:0!important;background:none;display:grid;gap:12px}
 .op-head{display:flex;align-items:center;gap:10px}
 .op-head h2{font:700 28px/1 var(--font-display);text-transform:uppercase;margin-right:auto}
@@ -452,9 +452,9 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
 .abtn.sm{padding:8px 13px;font-size:12px}
 
 /* Ctrl K */
-.cmd-dlg{width:min(620px,calc(100% - 24px));margin:12vh auto auto;padding:0;border-radius:20px!important}
+.cmd-dlg{width:min(620px,calc(100% - 24px));margin:12dvh auto auto;padding:0;border-radius:20px!important}
 .cmd-dlg #cmdQ{width:100%;border:0;border-bottom:1px solid var(--line2);padding:18px 20px;font:500 17px var(--font-body);outline:none;background:var(--sf)}
-.cmd-res{max-height:55vh;overflow:auto;padding:8px;background:var(--sf)}
+.cmd-res{max-height:55dvh;overflow:auto;padding:8px;background:var(--sf)}
 .cmd-res h4{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:10px 12px 4px}
 .cmd-res button{display:flex;gap:12px;align-items:center;width:100%;padding:10px 12px;border-radius:12px;text-align:left;font-size:14px}
 .cmd-res button span{margin-right:auto;color:var(--muted)}
@@ -539,8 +539,8 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
 .st.st-0,.ctable .ava,.ava,.aside .logo .wm small,.s-new,.chart-head small,.cbadge{color:var(--on-accent)}
 #chartSum{color:var(--on-accent)}
 /* ===================== Варіант «Студія» ===================== */
-.adm .shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
-.adm .aside{position:sticky;top:0;height:100vh;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;padding:22px 14px 16px;background:#111;color:#bbb;border:0;overflow-y:auto;scrollbar-width:none}
+.adm .shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100dvh}
+.adm .aside{position:sticky;top:0;height:100dvh;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;padding:22px 14px 16px;background:#111;color:#bbb;border:0;overflow-y:auto;scrollbar-width:none}
 .adm .aside .logo{padding:0 10px 14px}
 .adm .aside .logo .wm b{color:#fff}
 .adm .anav{display:flex;flex-direction:column;gap:2px;background:none;padding:0;border-radius:0}
@@ -716,7 +716,7 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
 .priv::before{content:"🔒 "}
 .calc .danger{color:#c62828}
 /* чат з клієнтами */
-.chat-wrap{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;height:calc(100vh - 190px);min-height:420px}
+.chat-wrap{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;height:calc(100dvh - 190px);min-height:420px}
 .adm .chat-wrap .panel{border:0!important;box-shadow:0 1px 0 var(--ln)!important;border-radius:18px;margin:0;padding:8px;overflow:auto}
 .ct{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;width:100%;padding:10px;border-radius:12px;text-align:left;position:relative}
 .ct:hover{background:var(--sf2)}
@@ -737,7 +737,7 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
 .ct-form textarea{flex:1;resize:none;padding:10px 12px;font:inherit}
 .ct-empty{margin:auto;padding:40px}
 @media(max-width:860px){
-  .chat-wrap{grid-template-columns:1fr;height:calc(100vh - 250px)}
+  .chat-wrap{grid-template-columns:1fr;height:calc(100dvh - 250px)}
   body.chat-open .chat-list,body:not(.chat-open) .chat-pane{display:none}
   .ct-back{display:grid;place-items:center}
 }
@@ -751,3 +751,38 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
 .ct b u.acc{text-decoration:none;font-weight:600;font-size:11px;color:#7a5af5}
 .ct-who small{display:block;color:var(--mut);font-size:12px}
 .ct-who small a{color:inherit;text-decoration:underline}
+.ct-log p b.ref{display:block;margin-bottom:4px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--accent) 30%,transparent);font-size:13px}
+/* телефон: компактна картка товару, фільтри замовлень в один рядок, кнопки форми в один ряд */
+@media(max-width:700px){
+  .adm .atable tr{grid-template-columns:24px 1fr auto;gap:10px;padding:12px;border-width:1px;border-color:var(--ln)}
+  .adm .atable td:nth-child(2){grid-column:2/4}
+  .adm .atable td:nth-child(3){grid-column:2;grid-row:2}
+  .adm .atable td:nth-child(4){grid-column:3;grid-row:2;justify-self:end;text-align:right}
+  .adm .atable td:nth-child(5){grid-column:1/4;grid-row:3;justify-self:stretch}
+  .adm .atable td:nth-child(5) .tags{justify-content:flex-start;flex-wrap:wrap}
+  .adm .atable td:nth-child(6){display:none}
+  .adm .atable td:nth-child(7){grid-row:4}
+  .adm .atable .rowact > *{padding:9px 6px;font-size:13px}
+  .adm .otabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-14px;padding-inline:14px}
+  .adm .otabs::-webkit-scrollbar{display:none}
+  .adm .otabs > *{flex:none}
+  .adm #vOrders .bar > input{flex:1 1 100%}
+  .adm #vOrders .bar > *{flex:1 1 40%;min-width:0}
+  .adm .dfoot{flex-wrap:nowrap;gap:8px}
+  .adm .dfoot .abtn{flex:1;padding:12px 8px;font-size:14px}
+  .adm .dfoot [type=submit]{flex:1.6;flex-basis:auto;order:3;padding:12px 8px}
+}
+/* кілька постачальників у товарі */
+.sup-rows{display:grid;gap:8px}
+.sup-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 40px;gap:8px}
+.sup-row .sup-x{border:1px solid var(--line2,var(--ln));border-radius:12px;background:var(--sf,transparent);color:var(--mut);font-size:15px}
+.sup-row .sup-x:hover{color:#d33;border-color:#d33}
+.sup-add{justify-self:start;width:max-content;margin-top:8px;padding:9px 14px;font-size:13px}
+@media(max-width:600px){.sup-row{grid-template-columns:1fr 40px}.sup-row input{grid-column:1;grid-row:2}.sup-row .sup-x{grid-row:1/3;grid-column:2}}
+/* постачальники в рядку товару: плашка «назва + артикул», клік копіює артикул */
+.adm .prod .sups{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.sup-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:99px;border:1px solid color-mix(in srgb,#7a5af5 35%,transparent);background:color-mix(in srgb,#7a5af5 9%,transparent);color:inherit;font:500 12px/1.2 var(--font-body);cursor:pointer}
+.sup-chip b{font-weight:700;color:#7a5af5}
+.sup-chip span{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:600}
+.sup-chip:hover{background:color-mix(in srgb,#7a5af5 18%,transparent)}
+.sup-note{display:inline-flex;align-items:center;padding:4px 9px;border-radius:99px;background:var(--sf2);color:var(--mut);font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

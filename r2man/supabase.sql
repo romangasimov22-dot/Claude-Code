@@ -111,3 +111,12 @@ grant execute on function customer_save(text, uuid, jsonb) to anon, authenticate
 insert into staff (email) values
   ('твій@email.com')
 on conflict do nothing;
+
+-- ---------- сховище фото товарів (публічне читання, завантажує лише персонал) ----------
+insert into storage.buckets (id, name, public) values ('photos', 'photos', true) on conflict (id) do update set public = true;
+drop policy if exists "staff uploads photos" on storage.objects;
+drop policy if exists "staff changes photos" on storage.objects;
+drop policy if exists "staff deletes photos" on storage.objects;
+create policy "staff uploads photos" on storage.objects for insert to authenticated with check (bucket_id = 'photos' and is_staff());
+create policy "staff changes photos" on storage.objects for update to authenticated using (bucket_id = 'photos' and is_staff());
+create policy "staff deletes photos" on storage.objects for delete to authenticated using (bucket_id = 'photos' and is_staff());

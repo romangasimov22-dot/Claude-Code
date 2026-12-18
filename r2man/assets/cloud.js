@@ -1,6 +1,6 @@
 // Спільна база (Supabase). Якщо config.js порожній — CLOUD = null і все працює локально, як раніше.
 // поля товару, яких не бачить сайт
-const R2_PRIVATE = ["supplier", "cost", "supSku"];
+const R2_PRIVATE = ["sups", "note", "cost", "supplier", "supSku"]; // supplier/supSku — старий формат (до кількох постачальників)
 const CLOUD = (() => {
   const c = window.R2_SUPABASE || {};
   if(!c.url || !c.key || !window.supabase) return null;
@@ -22,6 +22,12 @@ const CLOUD = (() => {
         sb.from("kv").select("value").eq("key", "settings").maybeSingle().then(ok),
       ]);
       return {products: ps.map(fromRow), settings: kv?.value || null};
+    },
+    // фото товарів — у сховищі (bucket «photos»), у товарі лишається коротке посилання; кеш у браузері на рік
+    async uploadPhoto(dataUrl){
+      const blob = await (await fetch(dataUrl)).blob(), path = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.jpg`;
+      ok(await sb.storage.from("photos").upload(path, blob, {contentType: "image/jpeg", cacheControl: "31536000"}));
+      return sb.storage.from("photos").getPublicUrl(path).data.publicUrl;
     },
     async addOrder(o){ ok(await sb.from("orders").insert({id: o.id, data: o})); },
     // CRM

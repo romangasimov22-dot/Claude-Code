@@ -14,7 +14,7 @@
 </head>
 <body class="t-street">
 
-<div class="announce" id="announce"><span>Відправка в день замовлення</span> <i>/</i> <span>Оплата при отриманні</span> <i>/</i> <span>Обмін 14 днів</span></div>
+<div class="announce" id="announce"><span>Відправка в день замовлення</span> <i>/</i> <span>Оплата при отриманні</span></div>
 <header id="top">
   <div class="wrap">
     <a href="#" class="logo" aria-label="R2MAN STORE — на головну"><svg class="mark" viewBox="0 0 48 60" aria-hidden="true"><g transform="rotate(-9 24 34)"><path class="mk-body" fill-rule="evenodd" d="M14 14h20l9 11v31H5V25Z M24 20.5a3.2 3.2 0 1 0 .01 0Z"/><path class="mk-code" d="M11 44v7M14 44v7M16 44v7M20 44v7M22 44v7M26 44v7M29 44v7M31 44v7M35 44v7M37 44v7" stroke-width="1.7"/><path class="mk-line" d="M11 39h26" stroke-width="1.4" stroke-dasharray="2.4 2"/></g><path class="mk-string" d="M23.5 19.5C27 8 37 3 41 7.5c4 4.5-5 12-17.5 12" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg><span class="wm"><b>R2MAN</b><small>STORE</small></span></a>
@@ -101,7 +101,7 @@
     <div class="s-points">
       <div><b>01</b><p>Перевіряємо кожну річ перед відправкою</p></div>
       <div><b>02</b><p>Відправляємо Новою Поштою в день замовлення</p></div>
-      <div><b>03</b><p>Не підійшов розмір — обміняємо за 14 днів</p></div>
+      <div><b>03</b><p>Оплата при отриманні — спершу оглядаєш, потім платиш</p></div>
     </div>
   </div>
 </section>
@@ -110,7 +110,6 @@
   <div class="faq-list">
     <details><summary>Як швидко ви відправляєте?</summary><p>Замовлення, оформлені до 16:00, відправляємо Новою Поштою того ж дня. Доставка по Україні займає 1–2 дні.</p></details>
     <details><summary>Як оплатити?</summary><p>Накладеним платежем при отриманні у відділенні або карткою онлайн. Перед відправкою ми зателефонуємо для підтвердження.</p></details>
-    <details><summary>Можна обміняти або повернути?</summary><p>Так, протягом 14 днів після отримання, якщо річ не носили і збережені бирки. Напиши нам — підкажемо, як відправити.</p></details>
     <details><summary>Як вибрати розмір?</summary><p>Напиши нам у чат на сайті свої заміри або зріст і вагу — підкажемо, який розмір підійде.</p></details>
     <details><summary>Чи можна приміряти на пошті?</summary><p>Так, при оплаті накладеним платежем ти можеш оглянути й приміряти річ у відділенні перед оплатою.</p></details>
   </div>
@@ -120,7 +119,7 @@
   <div class="wrap">
     <div class="foot-cols">
       <div><b>Магазин</b><a href="#catalog">Каталог</a><button data-quick="new">Новинки</button><button data-quick="sale">Знижки</button><a href="#brands">Бренди</a></div>
-      <div><b>Покупцям</b><a href="#help">Доставка й оплата</a><a href="#help">Обмін і повернення</a><a href="#help">Таблиця розмірів</a></div>
+      <div><b>Покупцям</b><a href="#help">Доставка й оплата</a><a href="#help">Таблиця розмірів</a></div>
       <div><b>Контакти</b><a href="tel:+380000000000" data-s="phone">+380 00 000 00 00</a><a href="#" data-s="instagram" target="_blank" rel="noopener">Instagram</a><a href="#" data-s="tiktok" target="_blank" rel="noopener">TikTok</a></div>
       <div class="foot-note"><b>wear often.</b><p>Мультибрендовий магазин одягу. <span data-s="hours">Пн–Нд, 10:00–20:00</span>.</p></div>
     </div>
@@ -172,6 +171,7 @@
   <header><div><b>Чат з менеджером</b><small id="chatHours"></small></div><button type="button" id="chatX" aria-label="Закрити чат">×</button></header>
   <div class="chat-log" id="chatLog" aria-live="polite"></div>
   <form class="chat-form" id="chatForm">
+    <div class="chat-ref" id="chatRef" hidden><span></span><button type="button" aria-label="Прибрати товар">×</button></div>
     <input id="chatName" maxlength="60" placeholder="Як до тебе звертатись?" autocomplete="given-name">
     <div><textarea id="chatMsg" rows="1" maxlength="2000" placeholder="Напиши повідомлення…" aria-label="Повідомлення"></textarea><button type="submit" aria-label="Надіслати">→</button></div>
   </form>
