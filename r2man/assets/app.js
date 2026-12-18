@@ -5,7 +5,7 @@ const ALL_PRODUCTS = JSON.parse(localStorage.getItem("r2man_products") || "null"
 {
   const S = {...window.R2_SETTINGS, ...JSON.parse(localStorage.getItem("r2man_settings") || "null")};
   const ann = document.getElementById("announce");
-  if(ann && S.announce){ ann.textContent = ""; S.announce.split(" / ").forEach((t,i) => { if(i) ann.append(" ", Object.assign(document.createElement("i"), {textContent:"/"}), " "); ann.append(t); }); }
+  if(ann && S.announce){ ann.textContent = ""; S.announce.split(" / ").forEach((t,i) => { if(i) ann.append(" ", Object.assign(document.createElement("i"), {textContent:"/"}), " "); ann.append(Object.assign(document.createElement("span"), {textContent:t})); }); }
   document.querySelectorAll("[data-s]").forEach(el => { const k = el.dataset.s, v = S[k]; if(!v) return;
     if(k==="phone"){ el.textContent = v; el.href = "tel:" + v.replace(/[^+\d]/g, ""); }
     else if(k==="hours") el.textContent = v;
@@ -24,7 +24,7 @@ const uniq = key => [...new Set(PRODUCTS.flatMap(p => p[key]))];
 const CATS = uniq("cat").sort((a,b) => (CATEGORIES.indexOf(a)+1||99) - (CATEGORIES.indexOf(b)+1||99)), BRANDS = uniq("brand").sort(), SIZES = ALL_SIZES.filter(s => PRODUCTS.some(p => p.sizes.includes(s)));
 const PRICES = PRODUCTS.length ? PRODUCTS.map(p=>p.price) : [0];
 const PMIN = Math.floor(Math.min(...PRICES)/100)*100;
-const PMAX = Math.ceil(Math.max(...PRICES)/100)*100 || 100;
+const PMAX = Math.max(Math.ceil(Math.max(...PRICES)/100)*100, PMIN + 100); // повзунку потрібен ненульовий діапазон
 const HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.6-4.5-9.4-9.2C1.2 7.6 3.6 4.5 7 4.5c2 0 3.7 1.1 5 2.9 1.3-1.8 3-2.9 5-2.9 3.4 0 5.8 3.1 4.4 6.8-1.8 4.7-9.4 9.2-9.4 9.2Z"/></svg>';
 const sku = id => "R2-" + String(id).padStart(4,"0"); // той самий формат, що в адмінці
 // пошук за ID: «12», «#12», «R2-0012», «r20012» → 12
@@ -59,7 +59,7 @@ function matches(p){
     && (!f.sizes.size || p.sizes.some(s => f.sizes.has(s)))
     && (!f.fav || favs.has(p.id))
     && (!f.flags.has("new") || p.isNew) && (!f.flags.has("sale") || p.old)
-    && p.price >= f.min && p.price <= f.max;
+    && p.price >= f.min && (f.max >= PMAX || p.price <= f.max); // «до» за межею каталогу = без верхньої межі
 }
 const SORTS = {
   pop: (a,b) => !!b.top - !!a.top,
@@ -77,14 +77,14 @@ function syncControls(){
   document.querySelectorAll("[data-fsize]").forEach(b => b.classList.toggle("on", f.sizes.has(b.dataset.fsize)));
   $("#pMin").value = f.min; $("#pMax").value = f.max; $("#q").value = f.q; $("#sort").value = f.sort;
   // поки людина друкує в полі «від/до», не переписуємо його значення
-  if(document.activeElement !== $("#pFrom")) $("#pFrom").value = f.min>PMIN ? f.min : "";
-  if(document.activeElement !== $("#pTo"))   $("#pTo").value   = f.max<PMAX ? f.max : "";
+  if(document.activeElement !== $("#pFrom")) $("#pFrom").value = f.min!==PMIN ? f.min : "";
+  if(document.activeElement !== $("#pTo"))   $("#pTo").value   = f.max!==PMAX ? f.max : "";
   const lo = Math.max(PMIN, Math.min(f.min, PMAX)), hi = Math.min(PMAX, Math.max(f.max, PMIN));
   $("#pFill").style.left = (lo-PMIN)/(PMAX-PMIN)*100 + "%";
   $("#pFill").style.right = (PMAX-hi)/(PMAX-PMIN)*100 + "%";
   for(const el of [$("#favCount"), $("#favCount2")]){ el.textContent = favs.size; el.hidden = !favs.size; }
   $("#openFavs").classList.toggle("on", f.fav);
-  $("#openFilters").dataset.n = (f.cats.size + f.brands.size + f.sizes.size + f.flags.size + (f.min>PMIN || f.max<PMAX ? 1 : 0)) || "";
+  $("#openFilters").dataset.n = (f.cats.size + f.brands.size + f.sizes.size + f.flags.size + (priceSet() ? 1 : 0)) || "";
 }
 
 const altView = p => photos(p)[1] ? `<img class="alt" src="${photos(p)[1]}" alt="" draggable="false">` : `<span class="pic alt zoom ${p.tone}">${svg(p.icon)}</span>`;
@@ -120,7 +120,7 @@ function renderCatalog(){
     ...[...f.cats].map(v => [v, "cats:"+v]),
     ...[...f.brands].map(v => [v, "brands:"+v]),
     ...[...f.sizes].map(v => [v, "sizes:"+v]),
-    ...(f.min>PMIN || f.max<PMAX ? [[`${money(f.min)} – ${money(f.max)}`, "price"]] : []),
+    ...(priceSet() ? [[`${money(f.min)} – ${money(f.max)}`, "price"]] : []),
   ];
   $("#chips").innerHTML = chips.map(([t,k]) => `<button data-chip="${esc(k)}">${esc(t)}</button>`).join("") + (chips.length ? '<button class="clear" id="resetFilters2">Скинути все</button>' : "");
 
@@ -134,6 +134,7 @@ function renderCatalog(){
     : `<div class="nores"><b>${f.fav && !favs.size ? "В обраному поки порожньо" : "Нічого не знайдено"}</b><p>${f.fav && !favs.size ? "Натисни на сердечко на товарі, щоб зберегти його тут" : "Спробуй змінити фільтри або пошуковий запит"}</p><button class="btn" id="resetFilters3">${f.fav && !favs.size ? "До каталогу" : "Скинути фільтри"}</button></div>`;
 }
 
+const priceSet = () => f.min!==PMIN || f.max!==PMAX;
 function resetFilters(){ Object.assign(f, {q:"", min:PMIN, max:PMAX, fav:false}); f.cats.clear(); f.brands.clear(); f.sizes.clear(); f.flags.clear(); renderCatalog(); }
 const toCatalog = () => { if(scrollY < $("#catalog").offsetTop - 200) $("#catalog").scrollIntoView({behavior:"smooth"}); };
 
@@ -319,8 +320,8 @@ function submitOrder(form){
   form.phone.setCustomValidity(/^\+?3?8?0\d{9}$/.test(form.phone.value) ? "" : "Введи номер у форматі +380XXXXXXXXX");
   if(!form.checkValidity()){ form.reportValidity(); return; }
   const order = { id: "R" + Date.now().toString().slice(-6), date:new Date().toISOString(),
-    customer:Object.fromEntries(new FormData(form)), items:cart, total:sub(), user: me()?.phone };
-  if(me()) updateMe({city: order.customer.city, branch: order.customer.branch}); // наступного разу не вводити адресу знову
+    customer:Object.fromEntries(new FormData(form)), items:cart, total:sub(), user: me()?.key };
+  if(me()) updateMe({city: order.customer.city, branch: order.customer.branch, ...(me().phone ? {} : {phone: normPhone(order.customer.phone)})}); // наступного разу не вводити адресу знову
   // shortcut: замовлення зберігається лише в браузері клієнта; для реальних продажів підключи бекенд / Telegram-бота / Google Form.
   const orders = JSON.parse(localStorage.getItem("r2man_orders") || "[]");
   orders.push(order); localStorage.setItem("r2man_orders", JSON.stringify(orders));
@@ -356,8 +357,17 @@ const closeAll = () => { document.body.classList.remove("open","fopen"); if(step
 const users = () => JSON.parse(localStorage.getItem("r2man_users") || "{}");
 const normPhone = v => { const d = String(v).replace(/\D/g, ""); return /^(380|80|0)?\d{9}$/.test(d) ? "+380" + d.slice(-9) : ""; };
 console.assert(normPhone("050 123-45-67")==="+380501234567" && normPhone("+380501234567")==="+380501234567" && normPhone("123")==="", "normPhone");
-const me = () => users()[localStorage.getItem("r2man_user")] || null;
-function updateMe(patch){ const all = users(), u = me(); if(!u) return; all[u.phone] = {...u, ...patch}; localStorage.setItem("r2man_users", JSON.stringify(all)); }
+// ключ акаунта: логін (нові) або телефон (старі акаунти, створені до логінів)
+const me = () => { const k = localStorage.getItem("r2man_user"), u = k && users()[k]; return u ? {...u, key:k} : null; };
+function updateMe(patch){ const all = users(), u = me(); if(!u) return; const {key, ...rest} = u; all[key] = {...rest, ...patch}; localStorage.setItem("r2man_users", JSON.stringify(all)); }
+const LOGIN_RE = /^[a-z0-9_.]{3,20}$/;
+// вимоги до пароля: [текст, перевірка]
+const PW_RULES = [["Мінімум 8 символів", pw => pw.length >= 8], ["Є літера", pw => /\p{L}/u.test(pw)], ["Є цифра", pw => /\d/.test(pw)], ["Без пробілів", pw => pw && !/\s/.test(pw)]];
+console.assert(PW_RULES.every(([, t]) => t("abc12345")) && !PW_RULES.every(([, t]) => t("12345678")) && !PW_RULES.every(([, t]) => t("abc 1234")), "PW_RULES");
+// пошук акаунта за логіном або телефоном → ключ
+function findAcc(v){ const all = users(), l = v.trim().toLowerCase(), ph = normPhone(v);
+  if(all[l]) return l; if(ph && all[ph]) return ph;
+  return ph ? Object.keys(all).find(k => all[k].phone===ph) : undefined; }
 async function pwHash(phone, pw){ const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`r2man-user:${phone}:${pw}`)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,"0")).join(""); }
 let accTab = "login";
 const ORDER_ST_CLS = {"Нове":0,"Підтверджено":1,"Відправлено":2,"Виконано":3,"Скасовано":4};
@@ -370,8 +380,10 @@ function renderAccount(){
     body.innerHTML = `<div class="acc-tabs"><button class="${accTab==="login"?'on':''}" data-acc="login">Вхід</button><button class="${accTab==="reg"?'on':''}" data-acc="reg">Реєстрація</button></div>
       <form id="accForm" novalidate>
         ${accTab==="reg" ? `<label>Ім'я та прізвище<input name="name" required minlength="2" autocomplete="name" placeholder="Іван Петренко"></label>` : ""}
-        <label>Телефон<input name="phone" type="tel" required autocomplete="tel" placeholder="+380XXXXXXXXX"></label>
-        <label>Пароль<input name="pw" type="password" required minlength="6" autocomplete="${accTab==="reg"?'new-password':'current-password'}" placeholder="${accTab==="reg"?'Мінімум 6 символів':''}"></label>
+        <label>${accTab==="reg" ? "Логін" : "Логін або телефон"}<input name="login" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${accTab==="reg" ? "ivan_2007" : "ivan_2007 або +380…"}"></label>
+        ${accTab==="reg" ? `<label>Телефон <small class="opt">для замовлень, можна пізніше</small><input name="phone" type="tel" autocomplete="tel" placeholder="+380XXXXXXXXX"></label>` : ""}
+        <label>Пароль<span class="pw"><input name="pw" type="password" required autocomplete="${accTab==="reg"?'new-password':'current-password'}"><button type="button" class="pw-eye" data-eye aria-label="Показати пароль"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+        ${accTab==="reg" ? `<ul class="pw-rules" id="pwRules">${PW_RULES.map(([t]) => `<li>${t}</li>`).join("")}</ul>` : ""}
         <p class="acc-err" id="accErr" role="alert"></p>
       </form>
       <ul class="acc-perks"><li>Замовлення в один клік — адреса заповнюється сама</li><li>Історія і статуси замовлень</li><li>Обране завжди під рукою</li></ul>`;
@@ -379,35 +391,43 @@ function renderAccount(){
     return;
   }
   const all = JSON.parse(localStorage.getItem("r2man_orders") || "[]");
-  const mine = all.filter(o => o.user===u.phone || normPhone(o.customer?.phone)===u.phone).reverse();
+  const mine = all.filter(o => o.user===u.key || (u.phone && normPhone(o.customer?.phone)===u.phone)).reverse();
   $("#drawerTitle").textContent = "Мій акаунт";
-  body.innerHTML = `<div class="acc-head"><span class="ava">${esc(u.name.trim()[0]||"R").toUpperCase()}</span><div><b>${esc(u.name)}</b><small>${esc(u.phone)}</small></div></div>
+  body.innerHTML = `<div class="acc-head"><span class="ava">${esc(u.name.trim()[0]||"R").toUpperCase()}</span><div><b>${esc(u.name)}</b><small>${esc([u.login && "@"+u.login, u.phone].filter(Boolean).join(" · "))}</small></div></div>
     <div class="acc-stats"><div><b>${mine.length}</b><span>замовлень</span></div><div><b>${money(mine.filter(o=>o.status!=="Скасовано").reduce((s,o)=>s+o.total,0))}</b><span>витрачено</span></div><div><b>${favs.size}</b><span>в обраному</span></div></div>
     <h4 class="acc-h">Мої замовлення</h4>
     ${mine.length ? mine.map(o => `<div class="acc-ord"><div><b>№ ${esc(o.id)}</b><small>${new Date(o.date).toLocaleDateString("uk-UA")} · ${o.items.reduce((n,i)=>n+i.qty,0)} шт</small></div><em class="ost s${ORDER_ST_CLS[o.status||"Нове"]}">${esc(o.status||"Нове")}</em><b>${money(o.total)}</b></div>`).join("") : `<p class="acc-empty">Замовлень ще немає — саме час щось обрати.</p>`}
     <h4 class="acc-h">Дані для доставки</h4>
     <form id="profForm" novalidate>
       <label>Ім'я та прізвище<input name="name" required minlength="2" value="${esc(u.name)}"></label>
+      <label>Телефон<input name="phone" type="tel" value="${esc(u.phone||"")}" placeholder="+380XXXXXXXXX"></label>
       <div class="row"><label>Місто<input name="city" value="${esc(u.city||"")}" placeholder="Київ"></label><label>Відділення НП<input name="branch" value="${esc(u.branch||"")}" placeholder="№ 12"></label></div>
       <button class="btn ghost" type="submit">Зберегти</button>
     </form>`;
   foot.innerHTML = `<button class="btn ghost" id="logoutBtn">Вийти з акаунта</button>`;
 }
 async function submitAcc(form){
-  const err = $("#accErr"), phone = normPhone(form.phone.value), pw = form.pw.value, all = users();
+  const err = $("#accErr"), pw = form.pw.value, all = users();
   const fail = m => { err.textContent = m; bump(form, "shake"); };
-  if(!phone) return fail("Введи номер у форматі +380XXXXXXXXX");
-  if(pw.length < 6) return fail("Пароль — мінімум 6 символів");
-  const h = await pwHash(phone, pw);
+  let key;
   if(accTab==="reg"){
-    const name = form.name.value.trim();
+    const login = form.login.value.trim().toLowerCase(), name = form.name.value.trim(), phone = form.phone.value.trim() ? normPhone(form.phone.value) : "";
     if(name.length < 2) return fail("Вкажи ім'я");
-    if(all[phone]) return fail("Акаунт з цим номером уже є — увійди");
-    all[phone] = {name, phone, hash:h, city:"", branch:"", created:new Date().toISOString()};
+    if(!LOGIN_RE.test(login)) return fail("Логін: 3–20 латинських літер, цифр, «_» або «.»");
+    if(all[login] || normPhone(login)) return fail(normPhone(login) ? "Логін не може бути номером телефону" : "Такий логін уже зайнятий");
+    if(form.phone.value.trim() && !phone) return fail("Телефон у форматі +380XXXXXXXXX або залиш порожнім");
+    if(phone && findAcc(phone)) return fail("Акаунт з цим номером уже є — увійди");
+    const bad = PW_RULES.find(([, t]) => !t(pw)); if(bad) return fail("Пароль: " + bad[0].toLowerCase());
+    if(pw.toLowerCase().includes(login)) return fail("Пароль не повинен містити логін");
+    key = login;
+    all[key] = {name, login, phone, hash: await pwHash(key, pw), city:"", branch:"", created:new Date().toISOString()};
     localStorage.setItem("r2man_users", JSON.stringify(all));
-  } else if(!all[phone] || all[phone].hash !== h) return fail("Невірний телефон або пароль");
-  localStorage.setItem("r2man_user", phone);
-  toast(accTab==="reg" ? `Вітаємо в R2MAN, ${all[phone].name.split(" ")[0]}!` : `З поверненням, ${all[phone].name.split(" ")[0]}!`);
+  } else {
+    key = findAcc(form.login.value);
+    if(!key || !pw || all[key].hash !== await pwHash(key, pw)) return fail("Невірний логін/телефон або пароль");
+  }
+  localStorage.setItem("r2man_user", key);
+  toast(accTab==="reg" ? `Вітаємо в R2MAN, ${all[key].name.split(" ")[0]}!` : `З поверненням, ${all[key].name.split(" ")[0]}!`);
   renderAccount();
 }
 
@@ -447,6 +467,7 @@ document.addEventListener("click", e => {
   else if(d.del){ cart.splice(d.del,1); save(); renderCart(); }
   else if(t.id==="openCart" || t.id==="tbCart"){ closeProduct(); if(step==="account") step="cart"; document.body.classList.add("open"); renderCart(); }
   else if(t.id==="openAcc" || t.id==="tbAcc") openAccount();
+  else if(d.eye !== undefined){ const i = t.previousElementSibling; i.type = i.type==="password" ? "text" : "password"; t.classList.toggle("on", i.type==="text"); t.setAttribute("aria-label", i.type==="text" ? "Сховати пароль" : "Показати пароль"); }
   else if(d.acc){ if(step!=="account") step="account"; accTab = d.acc; renderAccount(); }
   else if(t.id==="logoutBtn"){ localStorage.removeItem("r2man_user"); accTab = "login"; renderAccount(); toast("Ти вийшов з акаунта"); }
   else if(t.id==="themeBtn"){ const dark = document.documentElement.dataset.theme !== "dark"; document.documentElement.dataset.theme = dark ? "dark" : ""; localStorage.setItem("r2man_theme", dark ? "dark" : "light"); }
@@ -478,7 +499,7 @@ document.addEventListener("change", e => {
   if(c.dataset.flag){ c.checked ? f.flags.add(c.dataset.flag) : f.flags.delete(c.dataset.flag); renderCatalog(); }
   else if(c.dataset.f){ c.checked ? f[c.dataset.f].add(c.value) : f[c.dataset.f].delete(c.value); renderCatalog(); }
   else if(c.id==="sort"){ f.sort = c.value; renderCatalog(); }
-  else if(c.id==="pFrom" || c.id==="pTo"){ if(f.min > f.max) [f.min, f.max] = [f.max, f.min]; c.blur(); renderCatalog(); }
+  else if(c.id==="pFrom" || c.id==="pTo"){ if($("#pFrom").value && $("#pTo").value && f.min > f.max) [f.min, f.max] = [f.max, f.min]; c.blur(); renderCatalog(); }
 });
 document.addEventListener("input", e => {
   const t = e.target;
@@ -488,11 +509,17 @@ document.addEventListener("input", e => {
   else if(t.id==="pMax"){ f.max = Math.max(+t.value, f.min); renderCatalog(); }
   else if(t.id==="pFrom"){ f.min = t.value==="" ? PMIN : Math.max(0, +t.value); renderCatalog(); }
   else if(t.id==="pTo"){ f.max = t.value==="" ? PMAX : Math.max(0, +t.value); renderCatalog(); }
+  else if(t.name==="pw" && $("#pwRules")) $("#pwRules").querySelectorAll("li").forEach((li, i) => li.classList.toggle("ok", PW_RULES[i][1](t.value)));
 });
 document.addEventListener("submit", e => {
   e.preventDefault(); const form = e.target;
   if(form.id==="accForm") submitAcc(form);
-  else if(form.id==="profForm"){ if(form.name.value.trim().length < 2) return form.reportValidity(); updateMe({name: form.name.value.trim(), city: form.city.value.trim(), branch: form.branch.value.trim()}); toast("Дані збережено"); renderAccount(); }
+  else if(form.id==="profForm"){
+    const ph = form.phone.value.trim() ? normPhone(form.phone.value) : "";
+    if(form.name.value.trim().length < 2) return toast("Вкажи ім'я");
+    if(form.phone.value.trim() && !ph) return toast("Телефон у форматі +380XXXXXXXXX");
+    const other = ph && findAcc(ph); if(other && other!==me().key) return toast("Цей номер уже прив'язаний до іншого акаунта");
+    updateMe({name: form.name.value.trim(), phone: ph, city: form.city.value.trim(), branch: form.branch.value.trim()}); toast("Дані збережено"); renderAccount(); }
   else submitOrder(form);
 });
 document.addEventListener("keydown", e => {

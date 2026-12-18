@@ -61,7 +61,8 @@
   .s-points{grid-template-columns:1fr}
   .s-points div{border-right:0;border-bottom:2px solid var(--ink)}
   .announce i{margin:0 6px}
-  .announce{font-size:10px;letter-spacing:.08em}
+  .announce{font-size:10px;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media(max-width:480px){.announce>:nth-child(n+2):nth-last-child(n+3){display:none}} /* лише перший і останній пункт */
 }
 
 /* ---------- картки товарів ---------- */
@@ -529,3 +530,15 @@ html{scrollbar-color:var(--ink) var(--bg)}
 .t-street .mini .pic,.rc-it .pic{border-radius:14px;overflow:hidden}
 .suggest{border-radius:20px;overflow:hidden auto}
 .suggest .pic{border-radius:10px}
+/* акаунт: логін, пароль з вимогами */
+.t-street .opt{font-weight:500;color:var(--muted);font-size:12px;text-transform:none;letter-spacing:0}
+.pw{position:relative;display:block}
+.t-street .pw input{padding-right:52px;width:100%}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center;background:none;border:0;color:var(--muted);cursor:pointer;border-radius:10px}
+.pw-eye.on,.pw-eye:hover{color:var(--ink)}
+.pw-rules{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:-4px 0 0;font-size:13px;color:var(--muted)}
+.pw-rules li{display:flex;align-items:center;gap:8px;transition:color .2s}
+.pw-rules li::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid currentColor;flex:none;transition:.2s}
+.pw-rules li.ok{color:#1f9d55;font-weight:700}
+.pw-rules li.ok::before{background:currentColor;box-shadow:inset 0 0 0 2px var(--paper,#fff)}
+[data-theme=dark] .pw-rules li.ok{color:#5fd38d}
