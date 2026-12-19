@@ -825,3 +825,5 @@ body.open .toast.show{transform:translate(-50%,0)}
 .s-foot .row2{padding-right:110px}
 @media(max-width:800px){.s-foot .row2{padding-right:64px}}
 .check[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{overflow-x:clip}

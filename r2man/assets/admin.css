@@ -877,3 +877,8 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
 .ic-copy:hover{border-color:var(--ink)}
 .ic-note{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;background:color-mix(in srgb,#f5c518 14%,transparent);padding:10px 12px;border-radius:12px}
 @media(max-width:860px){.ir{grid-template-columns:1fr;gap:4px}.ic-money b{font-size:16px}}
+
+/* статичний екран на телефоні: без автозуму, без зсуву вбік, без «роздування» шрифту */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{overflow-x:clip;max-width:100%}
+@media(max-width:900px){.adm input:not([type=checkbox]):not([type=radio]):not([type=range]),.adm select,.adm textarea,dialog input:not([type=checkbox]):not([type=radio]),dialog select,dialog textarea{font-size:16px!important}}
