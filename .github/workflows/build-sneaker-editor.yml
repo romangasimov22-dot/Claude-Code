@@ -1,0 +1,25 @@
+name: Build Sneaker Editor (Windows)
+
+on:
+  push:
+    paths: ["sneaker-editor/**", ".github/workflows/build-sneaker-editor.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: sneaker-editor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt pyinstaller
+      - run: python test_engine.py
+      - run: python -m PyInstaller --noconfirm --onefile --windowed --name SneakerEditor --add-data "fonts;fonts" --collect-data imageio_ffmpeg app.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SneakerEditor-windows
+          path: sneaker-editor/dist/SneakerEditor.exe
