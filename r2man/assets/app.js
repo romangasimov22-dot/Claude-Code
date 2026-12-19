@@ -154,9 +154,11 @@ function renderCatalog(){
     const on = c==="Усі" ? !f.cats.size : f.cats.size===1 && f.cats.has(c);
     return `<button class="${on?'on':''}" data-tab="${esc(c)}">${esc(c)}<sup>${c==="Усі" ? PRODUCTS.length : PRODUCTS.filter(p=>p.cat===c).length}</sup></button>`;
   }).join("");
-  $("#grid").style.setProperty("--cols", cols);
+  $("#grid").style.setProperty("--cols", cols); $("#grid").removeAttribute("aria-busy");
   document.querySelectorAll("[data-cols]").forEach(b => b.classList.toggle("on", +b.dataset.cols===cols));
   $("#grid").innerHTML = list.length ? list.map((p,i) => cardHTML(p,i,q)).join("")
+    : window.R2_OFFLINE ? `<div class="nores"><b>Не вдалося завантажити товари</b><p>Схоже, слабкий інтернет. Перевір з'єднання і спробуй ще раз</p><button class="btn" id="reloadShop">Спробувати ще раз</button></div>`
+    : !PRODUCTS.length ? `<div class="nores"><b>Товари скоро з'являться</b><p>Ми саме оновлюємо каталог — заглянь трохи пізніше</p></div>`
     : `<div class="nores"><b>${f.fav && !favs.size ? "В обраному поки порожньо" : "Нічого не знайдено"}</b><p>${f.fav && !favs.size ? "Натисни на сердечко на товарі, щоб зберегти його тут" : "Спробуй змінити фільтри або пошуковий запит"}</p><button class="btn" id="resetFilters3">${f.fav && !favs.size ? "До каталогу" : "Скинути фільтри"}</button></div>`;
 }
 
@@ -543,6 +545,7 @@ document.addEventListener("click", e => {
   else if(t.id==="closeProduct" || t.id==="pm") closeProduct();
   else if(["closeCart","overlay","closeDone","closeFilters","closeFilters2"].includes(t.id)) closeAll();
   else if(/^resetFilters/.test(t.id)) resetFilters();
+  else if(t.id==="reloadShop") location.reload();
   else if(t.id==="toCheckout"){ step="checkout"; renderCart(); }
   else if(t.id==="back"){ step="cart"; renderCart(); }
 });

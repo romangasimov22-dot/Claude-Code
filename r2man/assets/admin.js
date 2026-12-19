@@ -168,6 +168,7 @@ const attention = () => [
   [orders.filter(o => (o.status||"Нове")==="Нове").length, "Передзвонити новим клієнтам", "orders:Нове", "hot"],
   [orders.filter(o => o.status==="Підтверджено" && !o.ttn).length, "Вписати ТТН для підтверджених", "orders:Підтверджено", ""],
   [items.filter(p => !p.hidden && !p.cost).length, "Вказати ціну закупівлі (для маржі)", "products:nocost", ""],
+  [cloudOn ? items.filter(p => p.imgs?.some(u => u.startsWith("data:"))).length : 0, "Товарів з фото поза сховищем — сайт вантажиться повільно. Перенести", "migrate", "hot"],
   [items.filter(p => p.hidden).length, "Прихованих товарів", "products:hidden", ""],
 ].filter(a => a[0]);
 // маржа замовлень: рахуємо за поточною закупівлею товарів; товари без закупівлі не враховуються
@@ -418,7 +419,7 @@ function shrink(file){
   });
 }
 // з базою фото йде у сховище; не вийшло (немає сховища чи інтернету) — лишається в товарі, як раніше
-const toStore = async d => { if(!cloudOn || !d.startsWith("data:")) return d; try { return await CLOUD.uploadPhoto(d); } catch(e){ console.warn("Фото не завантажено в сховище", e); return d; } };
+const toStore = async d => { if(!cloudOn || !d.startsWith("data:")) return d; try { return await CLOUD.uploadPhoto(d); } catch(e){ console.warn("Фото не завантажено в сховище", e); toast("Фото не потрапило у сховище — воно сповільнить сайт. Спробуй ще раз пізніше"); return d; } };
 $("#photoFile").addEventListener("change", async e => {
   const files = [...e.target.files]; e.target.value = "";
   for(const f of files){ try { fphotos.push(await toStore(await shrink(f))); renderPhotos(); } catch { toast(`Не вдалося відкрити ${f.name}`); } }
@@ -559,6 +560,7 @@ document.addEventListener("click", e => {
   const t = e.target.closest("button"); if(!t) return;
   const d = t.dataset, [id, arg] = (d.st||d.tog||d.mv||"").split(":");
   if(d.view) show(d.view);
+  else if(d.go==="migrate") $("#photoMigrate").click();
   else if(d.go){ const [v, f] = d.go.split(":"); if(v==="orders") ost = f; else { $("#aStatus").value = f; $("#aCat").value = ""; $("#aq").value = ""; } show(v); }
   else if(d.sort){ psort = {key:d.sort, dir: psort.key===d.sort ? -psort.dir : 1}; renderRows(); }
   else if(d.price) editPrice(t, +d.price);

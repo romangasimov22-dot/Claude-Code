@@ -741,7 +741,7 @@ body:has(.chat-fab:not([hidden])) .totop{bottom:84px}
 
 /* ===== Сучасний єдиний стиль: м'які рамки, тіні замість чорних обведень ===== */
 .t-street{--hair:color-mix(in srgb,var(--ink) 12%,transparent)}
-.t-street header{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid var(--hair)}
+.t-street #top{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid var(--hair)}
 .t-street .search input{border:1.5px solid var(--hair)}
 .t-street .search input:focus{border-color:var(--ink);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 35%,transparent)}
 /* бренди */
@@ -777,3 +777,19 @@ body:has(.chat-fab:not([hidden])) .totop{bottom:84px}
 @keyframes stockPulse{to{transform:scale(2.6);opacity:0}}
 @media(prefers-reduced-motion:reduce){.stockline i::after{animation:none}}
 @media(max-width:700px){.t-street .info .cost{font-size:18px}.pm-info .prices.big .price{font-size:32px}}
+
+/* ===== Чат на телефоні: сторінка не гортається; шапка чату завжди чорна ===== */
+.t-street .chat-box header{background:#0b0b0b;color:#fff}
+.chat-log{overscroll-behavior:contain}
+body.chatopen::before{display:none}
+@media(max-width:800px){
+  body.chatopen,html:has(body.chatopen){overflow:hidden;overscroll-behavior:none}
+  body::before{display:none} /* смуга прокрутки мигала, коли браузер ховає адресний рядок */
+}
+
+/* ===== Заглушки карток, поки вантажаться товари; кнопка «Каталог оновився» ===== */
+.grid .sk{aspect-ratio:4/6.2;border-radius:20px;background:linear-gradient(100deg,var(--paper) 30%,color-mix(in srgb,var(--ink) 6%,var(--paper)) 50%,var(--paper) 70%) 0 0/300% 100%;border:1px solid var(--hair);animation:sk 1.3s linear infinite}
+@keyframes sk{to{background-position:-150% 0}}
+@media(max-width:700px){.grid .sk{aspect-ratio:1/1.55}}
+@media(prefers-reduced-motion:reduce){.grid .sk{animation:none}}
+.upd-btn{position:fixed;left:50%;top:84px;z-index:65;transform:translateX(-50%);padding:11px 18px;border-radius:99px;background:var(--ink);color:var(--on-ink);font:600 14px var(--font-body);box-shadow:0 10px 30px rgba(0,0,0,.25);animation:fade .4s var(--ease)}
