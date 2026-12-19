@@ -669,11 +669,36 @@ function renderClients(){
 
 // ---------- OLX (без сервера: готуємо текст, людина публікує сама) ----------
 let olxId = null;
+// розміри: цифрові підряд — «37-41», інакше списком «S, M, L»
+const olxSizes = l => { const n = l.map(Number);
+  if(l.length > 1 && n.every(Number.isInteger) && n.every((v,i) => !i || v === n[i-1] + 1)) return `${n[0]}-${n.at(-1)}`;
+  return l.join(", "); };
+// опис для OLX: «Кросівки Salomon XT-6 Gore-Tex / Розміри / Матеріал / Колір / звертайтесь в особисті»
+function olxDesc(p){
+  const sub = (p.sub || "").trim(), name = p.name.trim(), low = s => s.toLowerCase(), lc1 = s => s.charAt(0).toLowerCase() + s.slice(1);
+  // назва вже починається з типу («Пуховик Nuptse» при підкатегорії «Пуховики») — тип беремо з назви
+  const first = name.split(/\s+/)[0], own = sub && low(first).slice(0, 4) === low(sub).slice(0, 4);
+  const type = own ? first : sub, rest = own ? name.slice(first.length).trim() : name;
+  const brand = p.brand && !low(rest).includes(low(p.brand)) ? p.brand + " " : "";
+  const sizes = (p.sizes || []).filter(Boolean);
+  return [
+    `${type ? type + " " : ""}${brand}${rest}`.trim(),
+    sizes.length && `${sizes.length > 1 ? "Розміри" : "Розмір"}: ${olxSizes(sizes)}.`,
+    p.material && `Матеріал: ${lc1(p.material.trim())}`,
+    p.color && `Колір: ${lc1(p.color.trim())}`,
+    "За додатковими питаннями звертайтесь в особисті повідомлення.",
+  ].filter(Boolean).join("\n");
+}
+console.assert(olxDesc({sub:"Кросівки", brand:"Salomon", name:"XT-6 Gore-Tex", sizes:["37","38","39","40","41"], material:"текстиль", color:"Коричневий"})
+  === "Кросівки Salomon XT-6 Gore-Tex\nРозміри: 37-41.\nМатеріал: текстиль\nКолір: коричневий\nЗа додатковими питаннями звертайтесь в особисті повідомлення.", "olxDesc");
+console.assert(olxDesc({sub:"Худі", brand:"Nike", name:"Худі Club Fleece", sizes:["S","M","L"], color:"Чорний"}).startsWith("Худі Nike Club Fleece\nРозміри: S, M, L.\nКолір: чорний"), "olxDesc letters");
+console.assert(olxDesc({sub:"Пуховики", brand:"The North Face", name:"Пуховик Nuptse", sizes:["M"], material:"Нейлон"}).startsWith("Пуховик The North Face Nuptse\nРозмір: M.\nМатеріал: нейлон"), "olxDesc own type");
+console.assert(olxSizes(["38","40","41"]) === "38, 40, 41" && olxSizes(["42"]) === "42", "olxSizes");
 function openOlx(id){
   const p = items.find(x => x.id===id), f = $("#olxForm"); olxId = id;
   $("#olxTitle").textContent = `OLX · ${sku(id)}`;
   f.title.value = p.name.slice(0, 70); // як у CRM, без розмірів і бренду
-  f.desc.value = p.desc; f.url.value = typeof p.olx==="string" ? p.olx : "";
+  f.desc.value = olxDesc(p); f.url.value = typeof p.olx==="string" ? p.olx : "";
   f.size.innerHTML = p.sizes.map(s => `<option>${esc(s)}</option>`).join("");
   $("#olxLen").textContent = `${f.title.value.length}/70`; $("#olxOff").hidden = !p.olx; $("#olxPhotos").hidden = !p.imgs?.length;
   const ext = document.documentElement.dataset.r2olx; // ставить розширення r2man/olx-extension
