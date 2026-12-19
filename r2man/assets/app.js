@@ -643,8 +643,9 @@ if(HAS_CLOUD){
   $("#chatFab").hidden = false;
   function draw(){
     nameIn.hidden = !!me() || (!!thread && !!nameIn.value.trim()); // увійшов в акаунт — ім'я береться звідти
-    log.innerHTML = `<p class="them">Привіт! Питай про розмір, наявність чи доставку — менеджер відповість тут.</p>`
-      + msgs.map(m => `<p class="${m.staff ? "them" : "me"}">${fmt(m.body)}<time>${time(m.created_at)}</time></p>`).join("");
+    const who = `<b class="who">Менеджер R2MAN STORE</b>`; // підпис над відповідями магазину
+    log.innerHTML = `<p class="them">${who}Привіт! Питай про розмір, наявність чи доставку — менеджер відповість тут.</p>`
+      + msgs.map(m => `<p class="${m.staff ? "them" : "me"}">${m.staff ? who : ""}${fmt(m.body)}<time>${time(m.created_at)}</time></p>`).join("");
     log.scrollTop = log.scrollHeight;
     const lastStaff = msgs.filter(m => m.staff).at(-1)?.id || 0;
     if(open() && lastStaff > seenStaff){ seenStaff = lastStaff; localStorage.setItem("r2man_chat_seen", seenStaff); }

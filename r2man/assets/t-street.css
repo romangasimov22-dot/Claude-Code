@@ -827,3 +827,4 @@ body.open .toast.show{transform:translate(-50%,0)}
 .check[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{overflow-x:clip}
+.chat-log .who{display:block;margin-bottom:3px;font:700 11px/1.2 var(--font-body);letter-spacing:.04em;opacity:.6}
