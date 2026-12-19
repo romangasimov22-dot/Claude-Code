@@ -852,3 +852,6 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
   #addNew{display:none!important} /* на телефоні є рожевий «+» у нижньому меню */
 }
 @media(min-width:861px) and (max-width:1500px){.otable th:nth-child(4),.otable td:nth-child(4){display:none}} /* «Джерело» ховаємо, щоб влізли сума й дата */
+
+/* номер оголошення поруч із галочкою */
+.rn{display:inline-flex;align-items:center;gap:8px;cursor:pointer}.rn span{min-width:22px;font:700 13px/1 var(--font-display,inherit);font-variant-numeric:tabular-nums;color:var(--muted)}
