@@ -828,3 +828,16 @@ body.open .toast.show{transform:translate(-50%,0)}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{overflow-x:clip}
 .chat-log .who{display:block;margin-bottom:3px;font:700 11px/1.2 var(--font-body);letter-spacing:.04em;opacity:.6}
+
+/* шапка: без плитки «Sale» (немає знижок) блок «у цифрах» займає всю висоту, а остання плитка на телефоні — весь рядок */
+@media(min-width:861px){
+  .bx:not(:has(.bx-sale))>.bx-st{grid-row:1/3;align-content:space-evenly}
+  .bx:not(:has(.bx-sale))>.bx-st div{padding-block:14px}
+  /* категорії заповнюють увесь рядок */
+  .tiles{grid-auto-columns:minmax(180px,1fr)}
+  .tile{aspect-ratio:4/3}
+}
+@media(max-width:860px){.bx:not(:has(.bx-sale))>.bx-p.sm:last-child{grid-column:1/-1}}
+/* довгі назви та бренди в плитках шапки не розтягують плитку */
+.bx-cap b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bx-cap small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
