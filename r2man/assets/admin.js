@@ -478,7 +478,7 @@ function renderOrders(){
     return `<tr class="${k===oSel?'sel':''}" data-orow="${k}">
       <td><b>${esc(o.id)}</b></td>
       <td><div class="who"><span class="ava">${esc((c.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(c.name)}</b><small>${esc(c.phone)}${c.city ? " · " + esc(c.city) : ""}</small></div></div></td>
-      <td class="oitems">${esc(its[0] ? `${its[0].name} · ${its[0].size}` : "")}${its.length > 1 ? ` <em>+${its.length-1}</em>` : ""}</td>
+      <td class="oitems" title="${esc(its.map(i => `${i.name} · ${i.size} × ${i.qty}`).join("\n"))}">${esc(its[0] ? `${its[0].name} · ${its[0].size}` : "")}${its.length > 1 ? ` <em>+${its.length-1}</em>` : ""}</td>
       <td>${srcPill(src(o))}</td><td>${stPill(o.status||"Нове")}</td><td><b>${money(o.total)}</b></td><td class="muted">${ago(o.date)}</td></tr>`; }).join("")
     : `<tr><td colspan="7" class="empty-row">Замовлень немає</td></tr>`;
   renderPanel();

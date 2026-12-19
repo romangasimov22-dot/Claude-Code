@@ -737,4 +737,4 @@ body:has(.chat-fab:not([hidden])) .totop{bottom:84px}
   .t-street .tabs button{padding:7px 12px;font-size:11px}
   .t-street .madd{width:36px;height:36px;border-radius:12px}
 }
-.toast{pointer-events:none}.toast .toast-act{pointer-events:auto} /* повідомлення не блокує нижнє меню */
+.toast{pointer-events:none}.toast button{pointer-events:auto} /* повідомлення не блокує нижнє меню */
