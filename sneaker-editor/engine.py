@@ -25,13 +25,15 @@ FONTS = os.path.join(HERE, "fonts")
 NOWIN = 0x08000000 if os.name == "nt" else 0  # не показувати чорне вікно ffmpeg на Windows
 PW, PH = 1080, 1920                             # координати тексту (ASS); libass сам масштабує під чернетку
 
-DEFAULT_TEXT = dict(hook="", name="", lines=(), handle="", cta="", position="Низ", word_anim=True)
+DEFAULT_TEXT = dict(hook="", name="", lines=(), handle="", cta="", position="Низ", word_anim=True,
+                    hashtags="#кросівки #sneakers #взуття #outfit #fyp")
 DEFAULT_STYLE = dict(font=os.path.join(FONTS, "RussoOne-Regular.ttf"), preset="Класика", accent="#FFD133", size=1.0)
 DEFAULT_OPTS = dict(
     target=15.0, music_start=0.0, cut_len=1.0, beat_sync=True, order="Як у списку", cut_freeze=True,
     moments="Найдинамічніші", fit="Обрізати", speed=1.0, zoom=8, beat_punch=5, transition="Спалах", look="Яскравий", contrast=0, saturation=0, brightness=0,
     sharpen=True, vignette=False, grain=False, progress_bar=True,
-    music_vol=100, orig_vol=0, fade_out=1.5, fps=30, quality="Максимальна", encoder="Авто", draft=False)
+    music_vol=100, orig_vol=0, fade_out=1.5, fps=30, quality="Максимальна", encoder="Авто", draft=False,
+    logo="", logo_pos="Справа вгорі", logo_size=18, cover=True, caption=True)
 
 # Кольори ASS: &HAABBGGRR (AA=00 — непрозорий). "A" = колір акценту.
 # box — текст на плашці (Outline = відступ плашки); blur — розмиття обводки (неонове сяйво).
@@ -55,6 +57,8 @@ TRANSITIONS = ("Без", "Спалах", "Затемнення", "Зум-рив�
 MOMENTS = ("Найдинамічніші", "По порядку")
 FITS = ("Обрізати", "Розмитий фон")  # що робити з горизонтальними кліпами
 BIN = 0.1                            # крок аналізу руху, с
+IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp")  # фото теж можна ставити як кліпи
+LOGO_POS = ("Справа вгорі", "Зліва вгорі", "Справа внизу", "Зліва внизу")
 POSITIONS = {"Низ": (2, 520), "Центр": (5, 0), "Верх": (8, 330)}
 QUALITY = ("Максимальна", "Висока", "Швидка")
 ENCODERS = {  # назва -> (кодек, параметри для кожної якості з QUALITY)
@@ -214,11 +218,17 @@ class Source:
 
     def __init__(self, path, cut_freeze=True):
         self.path = path
+        self.image = path.lower().endswith(IMAGE_EXT)
+        if self.image:  # фото: «нескінченне», рух дає наїзд камери
+            self.audio, self.iv, self.motion, self.free = False, [(0.0, 0.0)], [], []
+            return
         dur, self.audio = probe(path)
         self.iv, self.motion = analyze(path, dur, cut_freeze)
         self.free = [True] * len(self.motion)
 
     def take(self, d, best=False):
+        if self.image:
+            return 0.0, d
         n = max(1, math.ceil(d / BIN - 1e-6))
         for _ in range(2):
             starts = [s for a, b in self.iv for s in range(math.ceil(a / BIN), int(b / BIN) - n + 1)
@@ -344,6 +354,18 @@ def grade(o):
     return ",".join(x for x in f if x)
 
 
+def caption(text):
+    """Готовий підпис до посту: хук, назва, опис без *зірочок*, хештеги (+ хештег з назви моделі)."""
+    tx = {**DEFAULT_TEXT, **(text or {})}
+    tags = clean(tx["hashtags"]).split()
+    model = re.sub(r"[^\w]", "", clean(tx["name"]).lower())
+    if model and "#" + model not in tags:
+        tags.insert(0, "#" + model)
+    parts = [clean(tx["hook"]), clean(tx["name"]),
+             "\n".join(clean(x).replace("*", "") for x in tx["lines"] if clean(x)), " ".join(tags)]
+    return "\n\n".join(p for p in parts if p) + "\n"
+
+
 def prepare(tmp, style):
     """Шрифт кладемо поруч із subs.ass — відносні шляхи, бо «C:\\» ламає фільтр ass на Windows."""
     os.makedirs(os.path.join(tmp, "fonts"), exist_ok=True)
@@ -396,7 +418,8 @@ def render(clips, music, out, text=None, style=None, opts=None, progress=lambda 
         for i in range(n):
             d, src = cuts[i + 1] - cuts[i], srcs[order[i]]
             a, L = src.take(d * speed, best)
-            args += ["-ss", f"{a:.3f}", "-t", f"{L:.3f}", "-i", os.path.abspath(src.path)]
+            args += (["-loop", "1", "-framerate", str(fps)] if src.image else ["-ss", f"{a:.3f}"]) + [
+                "-t", f"{L:.3f}", "-i", os.path.abspath(src.path)]
             tr = o["transition"] if i else "Без"
             if tr == "Мікс":
                 tr = ("Спалах", "Зум-ривок", "Глітч")[i % 3]
@@ -430,6 +453,15 @@ def render(clips, music, out, text=None, style=None, opts=None, progress=lambda 
             fc.append(f"color=c=white@0.85:s={W}x{max(4, H // 240)}:r={fps}:d={total:.3f}[bar]")
             fc.append(f"[cv][bar]overlay=x='-w+w*t/{total:.3f}':y=0:eval=frame[pb]")
             last = "[pb]"
+        if o["logo"]:  # логотип у куті, поза зонами інтерфейсу TikTok
+            args += ["-loop", "1", "-i", os.path.abspath(o["logo"])]
+            lw, m = round(W * float(o["logo_size"]) / 100) // 2 * 2, W // 25
+            pos = LOGO_POS.index(o["logo_pos"])
+            x = f"W-w-{m}" if pos in (0, 2) else str(m)
+            y = str(round(H * 0.085)) if pos < 2 else f"{round(H * 0.72)}-h"
+            fc.append(f"[{n + 1}:v]scale={lw}:-2,format=rgba,colorchannelmixer=aa=0.92[lg]")
+            fc.append(f"{last}[lg]overlay=x={x}:y={y}:shortest=1[lo]")
+            last = "[lo]"
         fc.append(f"{last}ass=subs.ass:fontsdir=fonts,format=yuv420p[ov]")
         fc.append(f"[{n}:a]atrim=0:{total:.3f},asetpts=PTS-STARTPTS,volume={float(o['music_vol']) / 100:.2f}[mu]")
         if orig:
@@ -459,6 +491,13 @@ def render(clips, music, out, text=None, style=None, opts=None, progress=lambda 
         err = p.stderr.read()
         if p.wait():
             raise RuntimeError("ffmpeg помилка:\n" + err[-1500:])
+        base = os.path.splitext(os.path.abspath(out))[0]
+        if o["cover"] and not o["draft"]:  # обкладинка — кадр, де хук уже «вистрілив»
+            run(["-v", "error", "-y", "-ss", f"{min(0.9, total / 2):.2f}", "-i", os.path.abspath(out),
+                 "-frames:v", "1", "-q:v", "2", base + "_cover.jpg"])
+        if o["caption"] and not o["draft"]:
+            with open(base + "_caption.txt", "w", encoding="utf-8") as f:
+                f.write(caption(text))
         progress(f"Готово: {total:.1f} с, {n} склейок, {enc}", 1.0)
         return total, n
     finally:
@@ -474,7 +513,9 @@ def preview(png, clip=None, text=None, style=None, opts=None, w=250):
     try:
         build_ass(os.path.join(tmp, "subs.ass"), [0.0, 2.0, 4.0, 6.0], {**tx, "lines": lines}, style)
         prepare(tmp, style)
-        if clip:
+        if clip and clip.lower().endswith(IMAGE_EXT):
+            src = ["-i", os.path.abspath(clip)]
+        elif clip:
             src = ["-ss", f"{min(1.0, duration(clip) / 2):.2f}", "-i", os.path.abspath(clip)]
         else:
             src = ["-f", "lavfi", "-i", "color=c=0x2a2e38:s=1080x1920"]

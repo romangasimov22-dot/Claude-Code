@@ -15,12 +15,16 @@ def make(tmp):
     ff("-f", "lavfi", "-i", "testsrc=s=1280x720:r=30", "-t", "0.6", "-c:v", "libx264", c3)
     # 120 BPM «бочка», перший удар на 0.23 с
     ff("-f", "lavfi", "-i", "aevalsrc='if(gte(t,0.23),sin(2*PI*60*t)*exp(-25*mod(t-0.23,0.5)),0)':s=44100:d=30", m)
-    return [c1, c2, c3], m
+    photo, logo = os.path.join(tmp, "photo.jpg"), os.path.join(tmp, "logo.png")
+    ff("-f", "lavfi", "-i", "testsrc2=s=1200x900", "-frames:v", "1", photo)
+    ff("-f", "lavfi", "-i", "color=c=red@0.8:s=300x120,format=rgba", "-frames:v", "1", logo)
+    return [c1, c2, c3, photo, logo], m
 
 
 def test():
     tmp = tempfile.mkdtemp()
-    clips, music = make(tmp)
+    *clips, logo = make(tmp)[0]
+    music = os.path.join(tmp, "beat.wav")
 
     iv, motion = engine.analyze(clips[0], engine.duration(clips[0]))
     assert len(iv) == 2 and iv[0][1] < 2.3 and iv[1][0] > 4.0, iv  # застиглий шматок викинуто
@@ -41,15 +45,18 @@ def test():
     text = dict(hook="Ці кросівки забирають увагу", name="Nike Air Max 90", handle="@sneaker.ua", cta="Зберігай!",
                 lines=["Верх із *натуральної* шкіри", "Ціна: *4999 грн*", "{bad} \\N текст"])
     out = os.path.join(tmp, "out.mp4")
-    total, n = engine.render(clips, music, out, text=text, opts=dict(target=8, encoder="CPU (x264)", transition="Мікс"))
+    total, n = engine.render(clips, music, out, text=text, opts=dict(target=8, encoder="CPU (x264)", transition="Мікс", logo=logo))
     assert abs(total - 8) < 0.6 and n >= 6, (total, n)
     info = engine.run(["-i", out]).stderr
     assert "1080x1920" in info and "Audio: aac" in info, info
     assert abs(engine.duration(out) - total) < 0.15, engine.duration(out)
+    assert os.path.getsize(os.path.join(tmp, "out_cover.jpg")) > 5000
+    cap = open(os.path.join(tmp, "out_caption.txt"), encoding="utf-8").read()
+    assert "#nikeairmax90" in cap and "*" not in cap and "#кросівки" in cap, cap
 
     # усі «нестандартні» налаштування разом: чернетка, 60 fps, без біт-синку, оригінальний звук…
     out2 = os.path.join(tmp, "out2.mp4")
-    opts = dict(target=6, beat_sync=False, moments="По порядку", fit="Розмитий фон", beat_punch=0, cut_len=0.5, order="Перемішати", cut_freeze=False, speed=0.5, zoom=0,
+    opts = dict(target=6, beat_sync=False, logo=logo, logo_pos="Зліва внизу", moments="По порядку", fit="Розмитий фон", beat_punch=0, cut_len=0.5, order="Перемішати", cut_freeze=False, speed=0.5, zoom=0,
                 transition="Затемнення", look="Ч/Б", contrast=20, saturation=-10, brightness=5, sharpen=False,
                 vignette=True, grain=True, progress_bar=False, music_vol=60, orig_vol=80, fade_out=0, fps=60,
                 draft=True)
@@ -57,6 +64,8 @@ def test():
     total2, n2 = engine.render(clips, music, out2, text={**text, "position": "Верх", "word_anim": False},
                                style=style, opts=opts)
     assert n2 == 12 and "540x960" in engine.run(["-i", out2]).stderr
+    assert not os.path.exists(os.path.join(tmp, "out2_cover.jpg"))  # чернетка без обкладинки
+    engine.preview(os.path.join(tmp, "pv_photo.png"), clips[3], text)
 
     for preset in engine.PRESETS:
         png = os.path.join(tmp, f"pv_{preset}.png")

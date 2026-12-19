@@ -18,7 +18,9 @@ except Exception:
 
 VIDEO_EXT = (".mp4", ".mov", ".m4v", ".avi", ".mkv", ".webm")
 AUDIO_EXT = (".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac")
-VIDEO = [("Відео", " ".join("*" + e for e in VIDEO_EXT)), ("Усі файли", "*.*")]
+CLIP_EXT = VIDEO_EXT + engine.IMAGE_EXT
+VIDEO = [("Відео і фото", " ".join("*" + e for e in CLIP_EXT)), ("Усі файли", "*.*")]
+IMAGES = [("Зображення", "*.png *.jpg *.jpeg *.webp")]
 AUDIO = [("Музика", " ".join("*" + e for e in AUDIO_EXT)), ("Усі файли", "*.*")]
 PROJ = [("Проєкт Sneaker Editor", "*.sneaker.json")]
 SETTINGS = os.path.join(os.path.expanduser("~"), ".sneaker_editor.json")
@@ -82,7 +84,7 @@ class App(BaseTk):
         for title, build in (("Проєкт", self.tab_project), ("Монтаж", self.tab_edit), ("Колір", self.tab_color),
                              ("Текст", self.tab_text), ("Звук", self.tab_audio), ("Експорт", self.tab_export)):
             t = ttk.Frame(nb, padding=20)
-            t.columnconfigure(1, weight=1)
+            t.columnconfigure(1, weight=1, minsize=230)
             nb.add(t, text=title)
             build(t)
         self.side(body)
@@ -281,7 +283,7 @@ class App(BaseTk):
         self.combo(t, 6, "Які моменти брати", "moments", engine.MOMENTS, d["moments"], hint="за рухом у кадрі")
         self.check(t, 7, "Вирізати застиглі моменти", "cut_freeze", d["cut_freeze"])
         self.combo(t, 8, "Порядок кліпів", "order", ("Як у списку", "Перемішати"), d["order"])
-        self.combo(t, 9, "Горизонтальні кліпи", "fit", engine.FITS, d["fit"], hint="розмитий фон = нічого не обрізано")
+        self.combo(t, 9, "Горизонтальні кліпи", "fit", engine.FITS, d["fit"], hint="фон = без обрізки")
         self.slider(t, 10, "Швидкість", "speed", 0.3, 1.5, d["speed"], "{:.2f}×", hint="<1 = slow-mo")
         self.slider(t, 11, "Наїзд камери, %", "zoom", 0, 20, d["zoom"], hint="0 = статично")
         self.combo(t, 12, "Перехід", "transition", engine.TRANSITIONS, d["transition"], hint="«Мікс» чергує ефекти")
@@ -357,17 +359,31 @@ class App(BaseTk):
         self.combo(t, 1, "Кадрів за секунду", "fps", ("30", "60"), str(d["fps"]), hint="60 = плавніше")
         self.combo(t, 2, "Якість", "quality", engine.QUALITY, d["quality"])
         self.combo(t, 3, "Кодування", "encoder", ["Авто", *engine.ENCODERS], d["encoder"],
-                   hint="Авто = відеокарта, якщо є (у рази швидше)")
+                   hint="Авто = відеокарта")
+        self.section(t, 4, "Логотип")
+        self.label(t, 5, "Файл PNG", "прозорий фон")
+        lf = ttk.Frame(t)
+        lf.grid(row=5, column=1, sticky="ew")
+        ttk.Button(lf, text="×", width=3, command=lambda: self.v["logo"].set("")).pack(side="right", padx=(6, 0))
+        ttk.Button(lf, text="Обрати…", width=9, command=self.pick_logo).pack(side="right", padx=(6, 0))
+        ttk.Entry(lf, textvariable=self.var("logo", d["logo"])).pack(side="left", fill="x", expand=True)
+        self.combo(t, 6, "Положення", "logo_pos", engine.LOGO_POS, d["logo_pos"])
+        self.slider(t, 7, "Розмір, % ширини", "logo_size", 8, 35, d["logo_size"])
+        self.section(t, 8, "Публікація")
+        self.check(t, 9, "Зберегти обкладинку (JPG)", "cover", d["cover"], hint="кадр з хуком")
+        self.check(t, 10, "Зберегти підпис з хештегами (TXT)", "caption", d["caption"], hint="скопіюй у пост")
+        self.entry(t, 11, "Хештеги", "hashtags", engine.DEFAULT_TEXT["hashtags"])
+        self.slider(t, 12, "Кількість варіантів", "variants", 1, 5, 1, hint="для A/B-тесту")
         ttk.Label(t, text="1080×1920 (9:16) · H.264 · AAC 192k — формат, який рекомендує TikTok.\n"
                           "«Чернетка» — 540×960 за кілька секунд, щоб перевірити монтаж перед фіналом.",
-                  style="Muted.TLabel", justify="left").grid(row=4, column=0, columnspan=3, sticky="w", pady=14)
+                  style="Muted.TLabel", justify="left").grid(row=13, column=0, columnspan=3, sticky="w", pady=14)
 
     # ---------- файли ----------
     def add_files(self, paths):
         """Додає будь-що: відео — у кліпи, аудіо — у музику, .ttf/.otf — у шрифти."""
         for p in paths:
             ext = os.path.splitext(p)[1].lower()
-            if ext in VIDEO_EXT:
+            if ext in CLIP_EXT:
                 self.add_clip(p)
             elif ext in AUDIO_EXT:
                 self.v["music"].set(p)
@@ -380,7 +396,7 @@ class App(BaseTk):
 
     def add_clip(self, p):
         try:
-            dur = f"{engine.duration(p):.1f} с"
+            dur = "фото" if p.lower().endswith(engine.IMAGE_EXT) else f"{engine.duration(p):.1f} с"
         except ValueError:
             return self.status.config(text=f"Не вдалося прочитати: {os.path.basename(p)}")
         iid = self.clips.insert("", "end", values=("", os.path.basename(p), dur))
@@ -411,6 +427,11 @@ class App(BaseTk):
 
     def clip_list(self):
         return [self.paths[i] for i in self.clips.get_children()]
+
+    def pick_logo(self):
+        p = filedialog.askopenfilename(title="Логотип", filetypes=IMAGES)
+        if p:
+            self.v["logo"].set(p)
 
     def pick_music(self):
         p = filedialog.askopenfilename(title="Музика", filetypes=AUDIO)
@@ -454,7 +475,8 @@ class App(BaseTk):
     def gather(self):
         g = {k: v.get() for k, v in self.v.items()}
         text = dict(hook=g["hook"], name=g["name"], handle=g["handle"], cta=g["cta"], position=g["position"],
-                    word_anim=g["word_anim"], lines=self.desc.get("1.0", "end").splitlines())
+                    word_anim=g["word_anim"], lines=self.desc.get("1.0", "end").splitlines(),
+                    hashtags=g["hashtags"])
         style = dict(font=self.fonts.get(g["font"], engine.DEFAULT_STYLE["font"]), preset=g["preset"],
                      accent=g["accent"], size=g["size"])
         opts = {k: g[k] for k in engine.DEFAULT_OPTS if k in g}
@@ -514,13 +536,20 @@ class App(BaseTk):
         def progress(msg, frac):
             self.after(0, lambda: (self.status.config(text=msg), self.bar.config(value=frac)))
         try:
-            engine.render(*args, progress=progress, cancel=self.cancel)
+            clips, music, out, text, style, opts = args
+            k = 1 if draft else round(self.v["variants"].get())
+            outs = [out] if k == 1 else [f"{os.path.splitext(out)[0]}_v{i + 1}.mp4" for i in range(k)]
+            for i, o in enumerate(outs):  # варіанти: інший порядок кадрів
+                prog = progress if k == 1 else (lambda m, f, i=i: progress(f"Варіант {i + 1}/{k}: {m}", (i + f) / k))
+                engine.render(clips, music, o, text, style, {**opts, "order": "Перемішати"} if i else opts,
+                              progress=prog, cancel=self.cancel)
             if draft:
-                self.after(0, lambda: open_path(args[2]))
+                self.after(0, lambda: open_path(out))
             else:
-                self.last_out = args[2]
+                self.last_out = outs[0]
+                names = "\n".join(outs)
                 self.after(0, lambda: (self.btn_folder.state(["!disabled"]),
-                                       messagebox.showinfo("Готово", f"Відео збережено:\n{args[2]}")))
+                                       messagebox.showinfo("Готово", f"Збережено:\n{names}")))
         except Exception as e:
             msg = str(e)
             if msg == "Скасовано":
