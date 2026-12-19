@@ -22,21 +22,26 @@ def test():
     tmp = tempfile.mkdtemp()
     clips, music = make(tmp)
 
-    iv = engine.usable(clips[0], engine.duration(clips[0]))
+    iv, motion = engine.analyze(clips[0], engine.duration(clips[0]))
     assert len(iv) == 2 and iv[0][1] < 2.3 and iv[1][0] > 4.0, iv  # застиглий шматок викинуто
+    src = engine.Source(clips[0])
+    a, _ = src.take(1.0, best=True)
+    assert not 2.0 <= a < 4.5, a                                    # застиглий шматок не обрано
+    b = [src.take(0.5)[0] for _ in range(2)]
+    assert len({a, *b}) == 3, (a, b)                                # шматки не повторюються
 
     b = engine.beats(music, 0, 20)
     period = (b[-1] - b[0]) / (len(b) - 1)
     assert abs(period - 0.5) < 0.02 and abs(b[0] - 0.23) < 0.04, (period, b[:3])
 
     fonts = engine.bundled_fonts()
-    assert len(fonts) == 7 and "Russo One" in fonts, fonts
+    assert len(fonts) == 12 and "Unbounded Black" in fonts, fonts
     assert engine.ass_color("#FFD133") == "&H0033D1FF"
 
-    text = dict(hook="Ці кросівки забирають увагу", name="Nike Air Max 90", handle="@sneaker.ua",
+    text = dict(hook="Ці кросівки забирають увагу", name="Nike Air Max 90", handle="@sneaker.ua", cta="Зберігай!",
                 lines=["Верх із *натуральної* шкіри", "Ціна: *4999 грн*", "{bad} \\N текст"])
     out = os.path.join(tmp, "out.mp4")
-    total, n = engine.render(clips, music, out, text=text, opts=dict(target=8, encoder="CPU (x264)"))
+    total, n = engine.render(clips, music, out, text=text, opts=dict(target=8, encoder="CPU (x264)", transition="Мікс"))
     assert abs(total - 8) < 0.6 and n >= 6, (total, n)
     info = engine.run(["-i", out]).stderr
     assert "1080x1920" in info and "Audio: aac" in info, info
@@ -44,7 +49,7 @@ def test():
 
     # усі «нестандартні» налаштування разом: чернетка, 60 fps, без біт-синку, оригінальний звук…
     out2 = os.path.join(tmp, "out2.mp4")
-    opts = dict(target=6, beat_sync=False, cut_len=0.5, order="Перемішати", cut_freeze=False, speed=0.5, zoom=0,
+    opts = dict(target=6, beat_sync=False, moments="По порядку", fit="Розмитий фон", beat_punch=0, cut_len=0.5, order="Перемішати", cut_freeze=False, speed=0.5, zoom=0,
                 transition="Затемнення", look="Ч/Б", contrast=20, saturation=-10, brightness=5, sharpen=False,
                 vignette=True, grain=True, progress_bar=False, music_vol=60, orig_vol=80, fade_out=0, fps=60,
                 draft=True)
@@ -55,8 +60,17 @@ def test():
 
     for preset in engine.PRESETS:
         png = os.path.join(tmp, f"pv_{preset}.png")
-        engine.preview(png, clips[1], text, dict(preset=preset, font=fonts["Dela Gothic One"]))
+        engine.preview(png, clips[0], text, dict(preset=preset, font=fonts["Unbounded Black"]),
+                       dict(fit="Розмитий фон" if preset == "Неон" else "Обрізати"))
         assert os.path.getsize(png) > 10000
+    import threading
+    ev = threading.Event()
+    ev.set()
+    try:
+        engine.render(clips, music, os.path.join(tmp, "c.mp4"), opts=dict(target=6, draft=True), cancel=ev)
+        raise AssertionError("cancel ignored")
+    except RuntimeError as e:
+        assert "Скасовано" in str(e)
     print("OK", tmp, total, n)
 
 

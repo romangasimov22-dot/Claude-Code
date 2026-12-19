@@ -9,6 +9,7 @@ render(clips, music, out, text, style, opts):
 Ключі text/style/opts — див. DEFAULT_TEXT, DEFAULT_STYLE, DEFAULT_OPTS.
 """
 import array
+import math
 import os
 import random
 import re
@@ -24,11 +25,11 @@ FONTS = os.path.join(HERE, "fonts")
 NOWIN = 0x08000000 if os.name == "nt" else 0  # не показувати чорне вікно ffmpeg на Windows
 PW, PH = 1080, 1920                             # координати тексту (ASS); libass сам масштабує під чернетку
 
-DEFAULT_TEXT = dict(hook="", name="", lines=(), handle="", position="Низ", word_anim=True)
+DEFAULT_TEXT = dict(hook="", name="", lines=(), handle="", cta="", position="Низ", word_anim=True)
 DEFAULT_STYLE = dict(font=os.path.join(FONTS, "RussoOne-Regular.ttf"), preset="Класика", accent="#FFD133", size=1.0)
 DEFAULT_OPTS = dict(
     target=15.0, music_start=0.0, cut_len=1.0, beat_sync=True, order="Як у списку", cut_freeze=True,
-    speed=1.0, zoom=8, transition="Спалах", look="Яскравий", contrast=0, saturation=0, brightness=0,
+    moments="Найдинамічніші", fit="Обрізати", speed=1.0, zoom=8, beat_punch=5, transition="Спалах", look="Яскравий", contrast=0, saturation=0, brightness=0,
     sharpen=True, vignette=False, grain=False, progress_bar=True,
     music_vol=100, orig_vol=0, fade_out=1.5, fps=30, quality="Максимальна", encoder="Авто", draft=False)
 
@@ -38,7 +39,8 @@ PRESETS = {
     "Класика": dict(c="&H00FFFFFF", o="&H00101010", b="&H90000000", box=False, ow=8, sh=6, caps=False, blur=0, anim="pop"),
     "Неон": dict(c="&H00FFFFFF", o="A", b="&H00000000", box=False, ow=5, sh=0, caps=True, blur=9, anim="pop"),
     "Плашка": dict(c="&H00FFFFFF", o="&H30000000", b="&H00000000", box=True, ow=16, sh=0, caps=False, blur=0, anim="pop"),
-    "Стрітвір": dict(c="&H00000000", o="&H00FFFFFF", b="&H00000000", box=True, ow=16, sh=0, caps=True, blur=0, anim="pop"),
+    "Стрітвір": dict(c="&H00000000", o="&H00FFFFFF", b="&H00000000", box=True, ow=16, sh=0, caps=True, blur=0, anim="pop",
+                     key="&H002A2AFF"),  # на білій плашці акцент не читається — ключові слова червоні
     "Мінімал": dict(c="&H00FFFFFF", o="&H00000000", b="&H70000000", box=False, ow=0, sh=4, caps=False, blur=2, anim="fade"),
 }
 LOOKS = {
@@ -49,7 +51,10 @@ LOOKS = {
     "Кіно": "eq=contrast=1.12:saturation=0.92,colorbalance=rs=-0.05:bs=0.06:rh=0.06:bh=-0.05",
     "Ч/Б": "hue=s=0,eq=contrast=1.15",
 }
-TRANSITIONS = {"Без": "", "Спалах": "white", "Затемнення": "black"}
+TRANSITIONS = ("Без", "Спалах", "Затемнення", "Зум-ривок", "Глітч", "Мікс")
+MOMENTS = ("Найдинамічніші", "По порядку")
+FITS = ("Обрізати", "Розмитий фон")  # що робити з горизонтальними кліпами
+BIN = 0.1                            # крок аналізу руху, с
 POSITIONS = {"Низ": (2, 520), "Центр": (5, 0), "Верх": (8, 330)}
 QUALITY = ("Максимальна", "Висока", "Швидка")
 ENCODERS = {  # назва -> (кодек, параметри для кожної якості з QUALITY)
@@ -152,14 +157,19 @@ def ass_color(hex_rgb):
 
 
 # ---------- аналіз ----------
-def usable(path, dur, cut_freeze=True):
-    """Інтервали кліпу без застиглої картинки (руки прибрали, камера стоїть) і без тремтливого старту."""
-    s0, end = min(0.25, dur * 0.1), dur - min(0.15, dur * 0.05)
-    if not cut_freeze:
-        return [(s0, end)]
-    log = run(["-i", path, "-vf", "scale=320:-2,freezedetect=n=0.003:d=0.6", "-an", "-f", "null", "-"]).stderr
-    st = [float(x) for x in re.findall(r"freeze_start: ([\d.]+)", log)]
-    en = [float(x) for x in re.findall(r"freeze_end: ([\d.]+)", log)]
+def analyze(path, dur, cut_freeze=True):
+    """Один прохід: інтервали без застиглої картинки + «рух» кожні BIN секунд."""
+    vf = ("scale=160:-2," + ("freezedetect=n=0.003:d=0.6," if cut_freeze else "")
+          + "select=gte(scene\\,0),metadata=print:file=-")
+    r = run(["-i", path, "-vf", vf, "-an", "-f", "null", "-"])
+    motion = [0.0] * (int(dur / BIN) + 1)
+    for t, sc in re.findall(r"pts_time:([\d.]+)\s+lavfi\.scene_score=([\d.]+)", r.stdout):
+        i = int(float(t) / BIN)
+        if i < len(motion):
+            motion[i] += min(float(sc), 0.3)  # різка зміна сцени не важить більше за рух
+    s0, end = min(0.25, dur * 0.1), dur - min(0.15, dur * 0.05)  # без тремтливого старту/кінця
+    st = [float(x) for x in re.findall(r"freeze_start: ([\d.]+)", r.stderr)]
+    en = [float(x) for x in re.findall(r"freeze_end: ([\d.]+)", r.stderr)]
     en += [dur] * (len(st) - len(en))
     keep, cur = [], s0
     for a, b in zip(st, en):
@@ -168,7 +178,7 @@ def usable(path, dur, cut_freeze=True):
         cur = max(cur, b)
     if end - cur > 0.4:
         keep.append((cur, end))
-    return keep or [(0.0, dur)]
+    return keep or [(0.0, dur)], motion
 
 
 def beats(path, start, length):
@@ -200,22 +210,24 @@ def plan_cuts(beat_times, target, cut_len):
 
 
 class Source:
-    """Видає наступний ще не використаний шматок кліпу заданої довжини."""
+    """Видає ще не використані шматки кліпу: найдинамічніші або по порядку."""
 
     def __init__(self, path, cut_freeze=True):
         self.path = path
         dur, self.audio = probe(path)
-        self.iv = usable(path, dur, cut_freeze)
-        self.i, self.t = 0, self.iv[0][0]
+        self.iv, self.motion = analyze(path, dur, cut_freeze)
+        self.free = [True] * len(self.motion)
 
-    def take(self, d):
-        for _ in range(2 * len(self.iv)):
-            a, b = self.iv[self.i]
-            if b - self.t >= d:
-                self.t += d
-                return self.t - d, d
-            self.i = (self.i + 1) % len(self.iv)
-            self.t = self.iv[self.i][0]
+    def take(self, d, best=False):
+        n = max(1, math.ceil(d / BIN - 1e-6))
+        for _ in range(2):
+            starts = [s for a, b in self.iv for s in range(math.ceil(a / BIN), int(b / BIN) - n + 1)
+                      if all(self.free[s:s + n])]
+            if starts:
+                s = max(starts, key=lambda s: sum(self.motion[s:s + n])) if best else starts[0]
+                self.free[s:s + n] = [False] * n
+                return s * BIN, d
+            self.free = [True] * len(self.free)  # усе вже показали — друге коло
         a, b = max(self.iv, key=lambda x: x[1] - x[0])  # кліп коротший за шматок — сповільнимо
         return a, b - a
 
@@ -246,6 +258,7 @@ def build_ass(path, cuts, text=None, style=None):
     tx, st = {**DEFAULT_TEXT, **(text or {})}, {**DEFAULT_STYLE, **(style or {})}
     p = PRESETS[st["preset"]]
     acc, k, font = ass_color(st["accent"]), float(st["size"]), font_family(st["font"])
+    key = p.get("key", acc)
     up = (lambda x: x.upper()) if p["caps"] else (lambda x: x)
     blur = f"{{\\blur{p['blur']}}}" if p["blur"] else ""
     total, hook = cuts[-1], clean(tx["hook"])
@@ -257,7 +270,7 @@ def build_ass(path, cuts, text=None, style=None):
     if hook:
         hw = hook.upper().split()
         if len(hw) > 1:
-            hw[-1] = f"{{\\c{acc}&}}{hw[-1]}"
+            hw[-1] = f"{{\\c{key}&}}{hw[-1]}"
         mid = (len(hw) + 1) // 2
         txt = " ".join(hw[:mid]) + "\\N" + " ".join(hw[mid:]) if len(hw) > 3 else " ".join(hw)
         ev.append(("Hook", 0.0, hook_end, blur + "{\\fscx30\\fscy30\\alpha&HFF&\\t(0,150,\\fscx115\\fscy115"
@@ -266,25 +279,30 @@ def build_ass(path, cuts, text=None, style=None):
         ev.append(("Name", hook_end, total, "{\\fad(250,300)}" + clean(tx["name"]).upper()))
     if clean(tx["handle"]):
         ev.append(("Handle", 0.0, total, clean(tx["handle"])))
+    end = total
+    if clean(tx["cta"]):  # фінальний заклик — останні ~1.2+ с, починається на склейці
+        end = max([c for c in cuts if hook_end < c <= total - 1.2] or [max(hook_end, total - 1.5)])
+        ev.append(("Hook", end, total, blur + "{\\fscx30\\fscy30\\alpha&HFF&\\t(0,150,\\fscx115\\fscy115"
+                   "\\alpha&H00&)\\t(150,260,\\fscx100\\fscy100)}" + up(clean(tx["cta"]))))
 
     lines = [up(ln) for ln in (clean(x) for x in tx["lines"]) if ln]
     if lines:
-        rest = [c for c in cuts if c >= hook_end]
+        rest = [c for c in cuts if hook_end <= c <= end]
         if len(lines) <= len(rest) - 1:  # рядок міняється рівно на склейці
             m = len(rest) - 1
             bounds = [rest[round(j * m / len(lines))] for j in range(len(lines) + 1)]
         else:
-            bounds = [hook_end + j * (total - hook_end) / len(lines) for j in range(len(lines) + 1)]
+            bounds = [hook_end + j * (end - hook_end) / len(lines) for j in range(len(lines) + 1)]
         for ln, a, b in zip(lines, bounds, bounds[1:]):
             words = [(w.strip("*"), w.startswith("*") or w.endswith("*")) for w in ln.split()]
             if not tx["word_anim"]:
                 ev.append(("Sub", a, b, blur + "{\\fscx80\\fscy80\\t(0,150,\\fscx100\\fscy100)}"
-                           + words_markup(words, None, p["c"], acc, p["anim"])))
+                           + words_markup(words, None, p["c"], key, p["anim"])))
                 continue
             step = min(0.18, 0.5 * (b - a) / len(words))
             for i in range(len(words)):
                 s, e = a + i * step, (a + (i + 1) * step if i + 1 < len(words) else b)
-                ev.append(("Sub", s, e, blur + words_markup(words, i, p["c"], acc, p["anim"])))
+                ev.append(("Sub", s, e, blur + words_markup(words, i, p["c"], key, p["anim"])))
 
     o, bs = (acc if p["o"] == "A" else p["o"]), (3 if p["box"] else 1)
     al, mv = POSITIONS[tx["position"]]
@@ -332,7 +350,7 @@ def prepare(tmp, style):
     shutil.copy(style["font"], os.path.join(tmp, "fonts"))
 
 
-def render(clips, music, out, text=None, style=None, opts=None, progress=lambda msg, frac: None):
+def render(clips, music, out, text=None, style=None, opts=None, progress=lambda msg, frac: None, cancel=None):
     o = {**DEFAULT_OPTS, **(opts or {})}
     style = {**DEFAULT_STYLE, **(style or {})}
     if not clips:
@@ -341,6 +359,7 @@ def render(clips, music, out, text=None, style=None, opts=None, progress=lambda 
         raise ValueError("Обери музику")
     W, H = (540, 960) if o["draft"] else (1080, 1920)
     fps, speed, zoom, mstart = int(o["fps"]), float(o["speed"]), float(o["zoom"]) / 100, float(o["music_start"])
+    punch, best = float(o["beat_punch"]) / 100, o["moments"] == MOMENTS[0]
 
     progress("Аналіз кліпів (шукаю зайві моменти)…", 0.0)
     with ThreadPoolExecutor(4) as ex:  # кліпи аналізуються паралельно
@@ -373,19 +392,32 @@ def render(clips, music, out, text=None, style=None, opts=None, progress=lambda 
         build_ass(os.path.join(tmp, "subs.ass"), cuts, text, style)
         prepare(tmp, style)
         args, fc, look = [], [], grade(o)
-        flash, orig = TRANSITIONS[o["transition"]], float(o["orig_vol"]) > 0
+        orig = float(o["orig_vol"]) > 0
         for i in range(n):
             d, src = cuts[i + 1] - cuts[i], srcs[order[i]]
-            a, L = src.take(d * speed)
+            a, L = src.take(d * speed, best)
             args += ["-ss", f"{a:.3f}", "-t", f"{L:.3f}", "-i", os.path.abspath(src.path)]
+            tr = o["transition"] if i else "Без"
+            if tr == "Мікс":
+                tr = ("Спалах", "Зум-ривок", "Глітч")[i % 3]
             z0, z1 = (1.0, 1.0 + zoom) if i % 2 == 0 else (1.0 + 1.5 * zoom, 1.0 + 0.5 * zoom)  # наїзд/від'їзд
-            zf = (f"scale=w='trunc({W}*({z0}+{z1 - z0:.3f}*t/{d:.3f})/2)*2':h=-2:eval=frame:flags=bicubic,"
-                  f"crop={W}:{H}," if zoom else "")
-            tr = f",fade=t=in:st=0:d=0.12:color={flash}" if flash and i else ""
-            fc.append(f"[{i}:v]setpts=(PTS-STARTPTS)*{d / L:.4f},fps={fps},"
-                      f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},{zf}"
-                      f"setsar=1,{look + ',' if look else ''}"
-                      f"tpad=stop_mode=clone:stop_duration=0.3,trim=duration={d:.3f}{tr}[v{i}]")
+            kick = (f"+{punch:.3f}*exp(-12*t)" if punch and i else "") + ("+0.3*exp(-22*t)" if tr == "Зум-ривок" else "")
+            zf = (f"scale=w='trunc({W}*({z0}+{z1 - z0:.3f}*t/{d:.3f}{kick})/2)*2':h=-2:eval=frame:flags=bicubic,"
+                  f"crop={W}:{H}," if zoom or kick else "")
+            fx = {"Спалах": ",fade=t=in:st=0:d=0.12:color=white", "Затемнення": ",fade=t=in:st=0:d=0.15:color=black",
+                  "Глітч": ",rgbashift=rh=-16:bh=16:enable='lt(t,0.1)',noise=alls=30:allf=t:enable='lt(t,0.1)'"
+                  }.get(tr, "")
+            head = f"[{i}:v]setpts=(PTS-STARTPTS)*{d / L:.4f},fps={fps},"
+            if o["fit"] == FITS[1]:  # кадр цілком + розмита копія на фоні
+                fc.append(f"{head}split[f{i}][g{i}]")
+                fc.append(f"[g{i}]scale={W // 4}:{H // 4}:force_original_aspect_ratio=increase,crop={W // 4}:{H // 4},"
+                          f"boxblur=12:2,scale={W}:{H},eq=brightness=-0.08[bg{i}]")
+                fc.append(f"[f{i}]scale={W}:{H}:force_original_aspect_ratio=decrease:flags=lanczos[fg{i}]")
+                head = f"[bg{i}][fg{i}]overlay=(W-w)/2:(H-h)/2,"
+            else:
+                head += f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},"
+            fc.append(f"{head}{zf}setsar=1,{look + ',' if look else ''}"
+                      f"tpad=stop_mode=clone:stop_duration=0.3,trim=duration={d:.3f}{fx}[v{i}]")
             if orig:
                 # shortcut: оригінальний звук не сповільнюється разом зі slow-mo — для фону цього досить
                 ain = f"[{i}:a]" if src.audio else "anullsrc=r=48000:cl=stereo,"
@@ -418,6 +450,10 @@ def render(clips, music, out, text=None, style=None, opts=None, progress=lambda 
         p = subprocess.Popen(cmd, cwd=tmp, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                              errors="replace", creationflags=NOWIN)
         for line in p.stdout:
+            if cancel is not None and cancel.is_set():
+                p.kill()
+                p.wait()
+                raise RuntimeError("Скасовано")
             if line.startswith("out_time_us=") and line[12:].strip().isdigit():
                 progress(f"Рендер ({enc})…", 0.1 + 0.9 * min(1.0, int(line[12:]) / 1e6 / total))
         err = p.stderr.read()
@@ -429,23 +465,29 @@ def render(clips, music, out, text=None, style=None, opts=None, progress=lambda 
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def preview(png, clip=None, text=None, style=None, opts=None):
-    """Два кадри (хук і опис) з текстом і кольором, 540x480 — для вікна попереднього перегляду."""
+def preview(png, clip=None, text=None, style=None, opts=None, w=250):
+    """Три кадри поруч (хук · опис · фінальний заклик) з текстом і кольором — для попереднього перегляду."""
     o, style = {**DEFAULT_OPTS, **(opts or {})}, {**DEFAULT_STYLE, **(style or {})}
     tx = {**DEFAULT_TEXT, **(text or {})}
     lines = [ln for ln in tx["lines"] if clean(ln)][:1] or ["Приклад *тексту*"]
     tmp = tempfile.mkdtemp(prefix="sneaker_pv_")
     try:
-        build_ass(os.path.join(tmp, "subs.ass"), [0.0, 2.0, 4.0], {**tx, "lines": lines}, style)
+        build_ass(os.path.join(tmp, "subs.ass"), [0.0, 2.0, 4.0, 6.0], {**tx, "lines": lines}, style)
         prepare(tmp, style)
         if clip:
             src = ["-ss", f"{min(1.0, duration(clip) / 2):.2f}", "-i", os.path.abspath(clip)]
         else:
-            src = ["-f", "lavfi", "-i", "color=c=0x3a3f4a:s=1080x1920"]
+            src = ["-f", "lavfi", "-i", "color=c=0x2a2e38:s=1080x1920"]
         look = grade({**o, "grain": False})
-        g = (f"[0:v]trim=end_frame=1,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,"
-             f"{look + ',' if look else ''}loop=loop=120:size=1,setpts=N/30/TB,"
-             f"ass=subs.ass:fontsdir=fonts,select='eq(n\\,30)+eq(n\\,90)',scale=270:480,tile=2x1")
+        if o["fit"] == FITS[1]:
+            base = ("[0:v]trim=end_frame=1,split[f][g];[g]scale=270:480:force_original_aspect_ratio=increase,"
+                    "crop=270:480,boxblur=12:2,scale=1080:1920,eq=brightness=-0.08[bg];"
+                    "[f]scale=1080:1920:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,")
+        else:
+            base = "[0:v]trim=end_frame=1,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+        g = (f"{base}setsar=1,{look + ',' if look else ''}loop=loop=180:size=1,setpts=N/30/TB,"
+             f"ass=subs.ass:fontsdir=fonts,select='eq(n\\,30)+eq(n\\,105)+eq(n\\,170)',"
+             f"scale={w}:{w * 16 // 9}:flags=lanczos,tile=3x1:padding=10:color=0x0f1115")
         r = run(["-v", "error", "-y", *src, "-filter_complex", g, "-frames:v", "1", os.path.abspath(png)], cwd=tmp)
         if r.returncode:
             raise RuntimeError(r.stderr[-800:])
