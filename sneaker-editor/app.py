@@ -71,6 +71,8 @@ class App(BaseTk):
         self.fonts = engine.bundled_fonts()
         self.v = {}            # усі налаштування: ключ -> tk-змінна
         self.paths = {}        # рядок таблиці кліпів -> шлях
+        self.off = set()       # рядки, які НЕ йдуть у монтаж (галочку знято)
+        self.defaults = {}     # значення за замовчуванням — для «Скинути»
         self.busy, self.cancel, self.last_out = False, threading.Event(), None
         self.pv_job = self.pv_img = None
 
@@ -82,7 +84,8 @@ class App(BaseTk):
         nb = ttk.Notebook(body)
         nb.grid(row=0, column=0, sticky="nsew")
         for title, build in (("Проєкт", self.tab_project), ("Монтаж", self.tab_edit), ("Колір", self.tab_color),
-                             ("Текст", self.tab_text), ("Звук", self.tab_audio), ("Експорт", self.tab_export)):
+                             ("Текст", self.tab_text), ("Звук", self.tab_audio), ("Бренд", self.tab_brand),
+                             ("Експорт", self.tab_export)):
             t = ttk.Frame(nb, padding=20)
             t.columnconfigure(1, weight=1, minsize=230)
             nb.add(t, text=title)
@@ -92,7 +95,8 @@ class App(BaseTk):
 
         self.load(SETTINGS)
         for key in ("hook", "name", "handle", "cta", "position", "word_anim", "font", "preset", "accent", "size",
-                    "look", "contrast", "saturation", "brightness", "sharpen", "vignette", "fit"):
+                    "look", "contrast", "saturation", "brightness", "sharpen", "vignette", "fit", "logo", "logo_pos",
+                    "logo_size", "outro", "outro_bg"):
             self.v[key].trace_add("write", lambda *_: self.schedule_preview())
         self.desc.bind("<<Modified>>", self.on_desc)
         if DND_FILES:
@@ -159,10 +163,11 @@ class App(BaseTk):
         ttk.Label(h, text="автомонтаж TikTok-оглядів", style="Sub.TLabel").pack(side="left", pady=(8, 0))
         for txt, cmd in (("Зберегти проєкт", self.save_project), ("Відкрити проєкт", self.open_project)):
             ttk.Button(h, text=txt, style="Ghost.TButton", command=cmd).pack(side="right", padx=2)
-        ttk.Button(h, text="Застосувати", style="Ghost.TButton", command=self.apply_template).pack(side="right", padx=2)
-        self.tpl = tk.StringVar(value=next(iter(TEMPLATES)))
-        ttk.Combobox(h, textvariable=self.tpl, values=list(TEMPLATES), state="readonly", width=20).pack(
-            side="right", padx=6)
+        ttk.Button(h, text="Скинути", style="Ghost.TButton", command=self.reset).pack(side="right", padx=2)
+        self.tpl = tk.StringVar(value="обери стиль…")
+        cb = ttk.Combobox(h, textvariable=self.tpl, values=list(TEMPLATES), state="readonly", width=20)
+        cb.pack(side="right", padx=(6, 10))
+        cb.bind("<<ComboboxSelected>>", lambda e: self.apply_template())
         ttk.Label(h, text="Шаблон", style="BgMuted.TLabel").pack(side="right")
 
     def side(self, body):
@@ -178,7 +183,7 @@ class App(BaseTk):
         self.pv.pack(pady=(12, 6))
         legend = ttk.Frame(card)
         legend.pack(fill="x")
-        for t in ("Хук", "Опис", "Фінальний заклик"):
+        for t in ("Хук", "Опис", "Фінал / кінцівка"):
             ttk.Label(legend, text=t, style="Muted.TLabel", anchor="center").pack(side="left", expand=True, fill="x")
         tip = ("Перетягни кліпи, музику чи шрифт .ttf прямо у вікно." if DND_FILES else
                "Додавай файли кнопками на вкладці «Проєкт».")
@@ -206,6 +211,7 @@ class App(BaseTk):
     def var(self, key, default):
         cls = {bool: tk.BooleanVar, float: tk.DoubleVar, int: tk.DoubleVar}.get(type(default), tk.StringVar)
         self.v[key] = cls(value=default)
+        self.defaults[key] = default
         return self.v[key]
 
     def section(self, t, r, title):
@@ -230,7 +236,10 @@ class App(BaseTk):
         v = self.var(key, default)
         val = ttk.Label(f, width=6, anchor="e")
         val.pack(side="right")
-        ttk.Scale(f, from_=lo, to=hi, variable=v, length=220).pack(side="left", fill="x", expand=True)
+        step = {"0": 1, "1": 0.1, "2": 0.05}[fmt[fmt.index(".") + 1]]  # повзунок «клацає» по кроку
+        ttk.Scale(f, from_=lo, to=hi, variable=v, length=220,
+                  command=lambda x: v.set(round(round(float(x) / step) * step, 2))).pack(
+            side="left", fill="x", expand=True)
         show = lambda *_: val.config(text=fmt.format(v.get()))
         v.trace_add("write", show)
         show()
@@ -248,20 +257,26 @@ class App(BaseTk):
     # ---------- вкладки ----------
     def tab_project(self, t):
         self.section(t, 0, "Кліпи")
-        ttk.Label(t, text="порядок у таблиці = порядок у відео", style="Muted.TLabel").grid(row=0, column=1, sticky="e")
-        self.clips = ttk.Treeview(t, columns=("n", "file", "dur"), show="headings", height=9)
-        for c, txt, w, anc in (("n", "#", 40, "center"), ("file", "ФАЙЛ", 260, "w"), ("dur", "ТРИВАЛІСТЬ", 110, "e")):
+        self.summary = ttk.Label(t, style="Muted.TLabel")
+        self.summary.grid(row=0, column=1, sticky="e")
+        self.clips = ttk.Treeview(t, columns=("on", "n", "file", "dur"), show="headings", height=9)
+        self.clips.tag_configure("off", foreground="#5b6170")
+        for c, txt, w, anc in (("on", "✓", 36, "center"), ("n", "#", 36, "center"), ("file", "ФАЙЛ", 250, "w"),
+                               ("dur", "ТРИВАЛІСТЬ", 100, "e")):
             self.clips.heading(c, text=txt, anchor=anc)
             self.clips.column(c, width=w, anchor=anc, stretch=c == "file")
         self.clips.grid(row=1, column=0, columnspan=2, sticky="nsew")
         self.clips.bind("<<TreeviewSelect>>", lambda e: self.schedule_preview())
         self.clips.bind("<Delete>", lambda e: self.del_clips())
+        self.clips.bind("<space>", lambda e: self.toggle(self.clips.selection()))
+        self.clips.bind("<Button-1>", self.on_click, add="+")
         self.clips.bind("<Double-1>", lambda e: [open_path(self.paths[i]) for i in self.clips.selection()])
         t.rowconfigure(1, weight=1)
         bf = ttk.Frame(t)
         bf.grid(row=1, column=2, sticky="n", padx=(14, 0))
         for txt, cmd in (("+ Додати", self.add_clips), ("▲ Вгору", lambda: self.move(-1)),
-                         ("▼ Вниз", lambda: self.move(1)), ("Видалити", self.del_clips),
+                         ("▼ Вниз", lambda: self.move(1)), ("Усі ✓", lambda: self.set_all(True)),
+                         ("Жодного", lambda: self.set_all(False)), ("Видалити", self.del_clips),
                          ("Очистити", self.clear_clips)):
             ttk.Button(bf, text=txt, command=cmd, width=11).pack(pady=3, fill="x")
 
@@ -353,6 +368,32 @@ class App(BaseTk):
         ttk.Label(t, text="Гучність автоматично вирівнюється до стандарту TikTok (−14 LUFS).",
                   style="Muted.TLabel").grid(row=6, column=0, columnspan=3, sticky="w", pady=14)
 
+    def tab_brand(self, t):
+        d = engine.DEFAULT_OPTS
+        self.section(t, 0, "Логотип")
+        self.label(t, 1, "Файл PNG")
+        lf = ttk.Frame(t)
+        lf.grid(row=1, column=1, columnspan=2, sticky="ew")
+        ttk.Button(lf, text="×", width=3, command=lambda: self.v["logo"].set("")).pack(side="right", padx=(6, 0))
+        ttk.Button(lf, text="Обрати…", width=9, command=self.pick_logo).pack(side="right", padx=(6, 0))
+        ttk.Entry(lf, textvariable=self.var("logo", d["logo"])).pack(side="left", fill="x", expand=True)
+        self.combo(t, 2, "Логотип у кадрі", "logo_pos", engine.LOGO_POS, d["logo_pos"])
+        self.slider(t, 3, "Розмір у кадрі, %", "logo_size", 8, 35, d["logo_size"], hint="% ширини")
+        self.section(t, 4, "Кінцівка з логотипом")
+        self.check(t, 5, "Додати кінцівку", "outro", d["outro"], hint="лого + заклик + нік")
+        self.slider(t, 6, "Тривалість, с", "outro_len", 1, 4, d["outro_len"], "{:.1f}", hint="входить у довжину відео")
+        self.label(t, 7, "Колір фону")
+        self.var("outro_bg", d["outro_bg"])
+        self.bg_btn = tk.Button(t, width=8, bd=0, relief="flat", cursor="hand2",
+                                command=lambda: self.pick_color("outro_bg", "Колір фону кінцівки"))
+        self.bg_btn.grid(row=7, column=1, sticky="w", ipady=2)
+        paint = lambda *_: self.bg_btn.config(bg=self.v["outro_bg"].get(), activebackground=self.v["outro_bg"].get())
+        self.v["outro_bg"].trace_add("write", paint)
+        paint()
+        ttk.Label(t, text="Логотип для кінцівки береться з поля вище. Заклик і нік — з вкладки «Текст».\n"
+                          "Без логотипа кінцівка покаже лише заклик і нік на кольоровому фоні.",
+                  style="Muted.TLabel", justify="left").grid(row=8, column=0, columnspan=3, sticky="w", pady=14)
+
     def tab_export(self, t):
         d = engine.DEFAULT_OPTS
         self.section(t, 0, "Файл")
@@ -360,15 +401,6 @@ class App(BaseTk):
         self.combo(t, 2, "Якість", "quality", engine.QUALITY, d["quality"])
         self.combo(t, 3, "Кодування", "encoder", ["Авто", *engine.ENCODERS], d["encoder"],
                    hint="Авто = відеокарта")
-        self.section(t, 4, "Логотип")
-        self.label(t, 5, "Файл PNG", "прозорий фон")
-        lf = ttk.Frame(t)
-        lf.grid(row=5, column=1, sticky="ew")
-        ttk.Button(lf, text="×", width=3, command=lambda: self.v["logo"].set("")).pack(side="right", padx=(6, 0))
-        ttk.Button(lf, text="Обрати…", width=9, command=self.pick_logo).pack(side="right", padx=(6, 0))
-        ttk.Entry(lf, textvariable=self.var("logo", d["logo"])).pack(side="left", fill="x", expand=True)
-        self.combo(t, 6, "Положення", "logo_pos", engine.LOGO_POS, d["logo_pos"])
-        self.slider(t, 7, "Розмір, % ширини", "logo_size", 8, 35, d["logo_size"])
         self.section(t, 8, "Публікація")
         self.check(t, 9, "Зберегти обкладинку (JPG)", "cover", d["cover"], hint="кадр з хуком")
         self.check(t, 10, "Зберегти підпис з хештегами (TXT)", "caption", d["caption"], hint="скопіюй у пост")
@@ -399,13 +431,39 @@ class App(BaseTk):
             dur = "фото" if p.lower().endswith(engine.IMAGE_EXT) else f"{engine.duration(p):.1f} с"
         except ValueError:
             return self.status.config(text=f"Не вдалося прочитати: {os.path.basename(p)}")
-        iid = self.clips.insert("", "end", values=("", os.path.basename(p), dur))
+        iid = self.clips.insert("", "end", values=("☑", "", os.path.basename(p), dur))
         self.paths[iid] = p
         self.renumber()
+        return iid
 
     def renumber(self):
-        for i, iid in enumerate(self.clips.get_children(), 1):
+        """Номери, галочки й підсумок «вибрано X з Y» над таблицею."""
+        rows, secs = self.clips.get_children(), 0.0
+        for i, iid in enumerate(rows, 1):
+            off = iid in self.off
+            self.clips.item(iid, tags=("off",) if off else ())
+            self.clips.set(iid, "on", "☐" if off else "☑")
             self.clips.set(iid, "n", i)
+            dur = self.clips.set(iid, "dur")
+            if not off and dur.endswith(" с"):
+                secs += float(dur[:-2])
+        on = len(rows) - len(self.off)
+        self.summary.config(text=f"у монтаж: {on} з {len(rows)} · {secs:.0f} с відео" if rows
+                            else "клацни ☑, щоб увімкнути / вимкнути кліп")
+
+    def toggle(self, iids):
+        for iid in iids:
+            self.off.symmetric_difference_update({iid})
+        self.renumber()
+
+    def set_all(self, on):
+        self.off = set() if on else set(self.clips.get_children())
+        self.renumber()
+
+    def on_click(self, e):
+        if self.clips.identify_column(e.x) == "#1" and self.clips.identify_region(e.x, e.y) == "cell":
+            self.toggle([self.clips.identify_row(e.y)])
+            return "break"
 
     def add_clips(self):
         self.add_files(filedialog.askopenfilenames(title="Кліпи", filetypes=VIDEO))
@@ -414,19 +472,22 @@ class App(BaseTk):
         for iid in self.clips.selection():
             self.clips.delete(iid)
             self.paths.pop(iid)
+            self.off.discard(iid)
         self.renumber()
 
     def clear_clips(self):
         self.clips.delete(*self.clips.get_children())
         self.paths.clear()
+        self.off.clear()
+        self.renumber()
 
     def move(self, d):
         for iid in (self.clips.selection() if d < 0 else reversed(self.clips.selection())):
             self.clips.move(iid, "", max(0, self.clips.index(iid) + d))
         self.renumber()
 
-    def clip_list(self):
-        return [self.paths[i] for i in self.clips.get_children()]
+    def clip_list(self, all_rows=False):
+        return [self.paths[i] for i in self.clips.get_children() if all_rows or i not in self.off]
 
     def pick_logo(self):
         p = filedialog.askopenfilename(title="Логотип", filetypes=IMAGES)
@@ -456,9 +517,20 @@ class App(BaseTk):
         self.v["font"].set(name)
 
     def pick_accent(self):
-        c = colorchooser.askcolor(self.v["accent"].get(), title="Колір акценту")[1]
+        self.pick_color("accent", "Колір акценту")
+
+    def pick_color(self, key, title):
+        c = colorchooser.askcolor(self.v[key].get(), title=title)[1]
         if c:
-            self.v["accent"].set(c.upper())
+            self.v[key].set(c.upper())
+
+    def reset(self):
+        """Повертає налаштування монтажу до стандартних; тексти, файли й кліпи не чіпає."""
+        keep = {"music", "out", "logo", "hook", "name", "handle", "cta", "hashtags"}
+        for k, val in self.defaults.items():
+            if k not in keep:
+                self.v[k].set(val)
+        self.status.config(text="Налаштування скинуто до стандартних.")
 
     def apply_template(self):
         for k, val in TEMPLATES[self.tpl.get()].items():
@@ -566,7 +638,8 @@ class App(BaseTk):
     # ---------- проєкти й налаштування ----------
     def snapshot(self):
         bundled = engine.bundled_fonts()
-        return dict(vars={k: v.get() for k, v in self.v.items()}, clips=self.clip_list(),
+        clips = [[self.paths[i], i not in self.off] for i in self.clips.get_children()]
+        return dict(vars={k: v.get() for k, v in self.v.items()}, clips=clips,
                     desc=self.desc.get("1.0", "end-1c"),
                     custom_fonts={k: p for k, p in self.fonts.items() if k not in bundled})
 
@@ -589,8 +662,11 @@ class App(BaseTk):
             self.v["font"].set(engine.font_family(engine.DEFAULT_STYLE["font"]))
         self.clear_clips()
         for c in s.get("clips", []):
-            if os.path.exists(c):
-                self.add_clip(c)
+            path, on = (c, True) if isinstance(c, str) else c  # старі проєкти — просто список шляхів
+            if os.path.exists(path):
+                iid = self.add_clip(path)
+                if iid and not on:
+                    self.toggle([iid])
         if "desc" in s:
             self.desc.delete("1.0", "end")
             self.desc.insert("1.0", s["desc"])

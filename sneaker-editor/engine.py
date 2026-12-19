@@ -33,7 +33,8 @@ DEFAULT_OPTS = dict(
     moments="Найдинамічніші", fit="Обрізати", speed=1.0, zoom=8, beat_punch=5, transition="Спалах", look="Яскравий", contrast=0, saturation=0, brightness=0,
     sharpen=True, vignette=False, grain=False, progress_bar=True,
     music_vol=100, orig_vol=0, fade_out=1.5, fps=30, quality="Максимальна", encoder="Авто", draft=False,
-    logo="", logo_pos="Справа вгорі", logo_size=18, cover=True, caption=True)
+    logo="", logo_pos="Справа вгорі", logo_size=18, cover=True, caption=True,
+    outro=False, outro_len=2.0, outro_bg="#0E1014")
 
 # Кольори ASS: &HAABBGGRR (AA=00 — непрозорий). "A" = колір акценту.
 # box — текст на плашці (Outline = відступ плашки); blur — розмиття обводки (неонове сяйво).
@@ -58,7 +59,8 @@ MOMENTS = ("Найдинамічніші", "По порядку")
 FITS = ("Обрізати", "Розмитий фон")  # що робити з горизонтальними кліпами
 BIN = 0.1                            # крок аналізу руху, с
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp")  # фото теж можна ставити як кліпи
-LOGO_POS = ("Справа вгорі", "Зліва вгорі", "Справа внизу", "Зліва внизу")
+LOGO_POS = ("Справа вгорі", "Зліва вгорі", "Справа внизу", "Зліва внизу", "Тільки в кінці")
+POP = "{\\fscx30\\fscy30\\alpha&HFF&\\t(0,150,\\fscx115\\fscy115\\alpha&H00&)\\t(150,260,\\fscx100\\fscy100)}"
 POSITIONS = {"Низ": (2, 520), "Центр": (5, 0), "Верх": (8, 330)}
 QUALITY = ("Максимальна", "Висока", "Швидка")
 ENCODERS = {  # назва -> (кодек, параметри для кожної якості з QUALITY)
@@ -264,7 +266,8 @@ def words_markup(words, active, base, accent, anim):
     return " ".join(parts)
 
 
-def build_ass(path, cuts, text=None, style=None):
+def build_ass(path, cuts, text=None, style=None, outro=False):
+    """outro=True: останній відрізок cuts — кінцівка з логотипом (заклик і нік під логотипом)."""
     tx, st = {**DEFAULT_TEXT, **(text or {})}, {**DEFAULT_STYLE, **(style or {})}
     p = PRESETS[st["preset"]]
     acc, k, font = ass_color(st["accent"]), float(st["size"]), font_family(st["font"])
@@ -273,7 +276,7 @@ def build_ass(path, cuts, text=None, style=None):
     blur = f"{{\\blur{p['blur']}}}" if p["blur"] else ""
     total, hook = cuts[-1], clean(tx["hook"])
     hook_seg = 1
-    while hook_seg < len(cuts) - 1 and cuts[hook_seg] < 1.6:  # хук тримаємо мінімум ~1.6 с
+    while hook_seg < len(cuts) - 1 - outro and cuts[hook_seg] < 1.6:  # хук тримаємо мінімум ~1.6 с
         hook_seg += 1
     hook_end = cuts[hook_seg] if hook else 0.0
     ev = []
@@ -285,15 +288,20 @@ def build_ass(path, cuts, text=None, style=None):
         txt = " ".join(hw[:mid]) + "\\N" + " ".join(hw[mid:]) if len(hw) > 3 else " ".join(hw)
         ev.append(("Hook", 0.0, hook_end, blur + "{\\fscx30\\fscy30\\alpha&HFF&\\t(0,150,\\fscx115\\fscy115"
                    "\\alpha&H00&)\\t(150,260,\\fscx100\\fscy100)\\fad(0,120)}" + txt))
+    main = cuts[-2] if outro else total  # де закінчуються кадри з кліпів
     if clean(tx["name"]):
-        ev.append(("Name", hook_end, total, "{\\fad(250,300)}" + clean(tx["name"]).upper()))
+        ev.append(("Name", hook_end, main, "{\\fad(250,300)}" + clean(tx["name"]).upper()))
     if clean(tx["handle"]):
-        ev.append(("Handle", 0.0, total, clean(tx["handle"])))
-    end = total
-    if clean(tx["cta"]):  # фінальний заклик — останні ~1.2+ с, починається на склейці
+        ev.append(("Handle", 0.0, main, clean(tx["handle"])))
+    end = main
+    if outro:
+        if clean(tx["cta"]):
+            ev.append(("Hook", main, total, blur + "{\\pos(540,1330)}" + POP + up(clean(tx["cta"]))))
+        if clean(tx["handle"]):
+            ev.append(("Handle", main, total, "{\\pos(540,1480)\\fs64\\1a&H00&\\fad(400,0)}" + clean(tx["handle"])))
+    elif clean(tx["cta"]):  # фінальний заклик — останні ~1.2+ с, починається на склейці
         end = max([c for c in cuts if hook_end < c <= total - 1.2] or [max(hook_end, total - 1.5)])
-        ev.append(("Hook", end, total, blur + "{\\fscx30\\fscy30\\alpha&HFF&\\t(0,150,\\fscx115\\fscy115"
-                   "\\alpha&H00&)\\t(150,260,\\fscx100\\fscy100)}" + up(clean(tx["cta"]))))
+        ev.append(("Hook", end, total, blur + POP + up(clean(tx["cta"]))))
 
     lines = [up(ln) for ln in (clean(x) for x in tx["lines"]) if ln]
     if lines:
@@ -354,6 +362,12 @@ def grade(o):
     return ",".join(x for x in f if x)
 
 
+def logo_xy(o, W, H):
+    """Позиція й ширина логотипа в куті (поза верхньою/нижньою панелями TikTok)."""
+    lw, m, pos = round(W * float(o["logo_size"]) / 100) // 2 * 2, W // 25, LOGO_POS.index(o["logo_pos"])
+    return (f"W-w-{m}" if pos in (0, 2) else str(m)), (str(round(H * 0.085)) if pos < 2 else f"{round(H * 0.72)}-h"), lw
+
+
 def caption(text):
     """Готовий підпис до посту: хук, назва, опис без *зірочок*, хештеги (+ хештег з назви моделі)."""
     tx = {**DEFAULT_TEXT, **(text or {})}
@@ -376,7 +390,7 @@ def render(clips, music, out, text=None, style=None, opts=None, progress=lambda 
     o = {**DEFAULT_OPTS, **(opts or {})}
     style = {**DEFAULT_STYLE, **(style or {})}
     if not clips:
-        raise ValueError("Додай хоча б один кліп")
+        raise ValueError("Додай або увімкни (☑) хоча б один кліп")
     if not music:
         raise ValueError("Обери музику")
     W, H = (540, 960) if o["draft"] else (1080, 1920)
@@ -389,6 +403,8 @@ def render(clips, music, out, text=None, style=None, opts=None, progress=lambda 
     progress("Шукаю біти музики…", 0.05)
     mdur = duration(music)
     target = min(float(o["target"]), mdur - mstart - 0.5)
+    olen = float(o["outro_len"]) if o["outro"] else 0.0
+    target -= olen
     if target < 2:
         raise ValueError("Музика закоротка або старт музики завеликий")
     if o["beat_sync"]:
@@ -397,7 +413,10 @@ def render(clips, music, out, text=None, style=None, opts=None, progress=lambda 
         b0, step = 0.0, float(o["cut_len"])
         cuts = [i * step for i in range(int(target / step) + 1)]
         cuts = cuts if len(cuts) >= 2 else [0.0, target]
-    total, n = cuts[-1], len(cuts) - 1
+    n = len(cuts) - 1  # відрізків з кліпів
+    if olen:
+        cuts = cuts + [cuts[-1] + olen]
+    total = cuts[-1]
 
     order = []  # який кліп на якій склейці
     while len(order) < n:
@@ -411,7 +430,7 @@ def render(clips, music, out, text=None, style=None, opts=None, progress=lambda 
 
     tmp = tempfile.mkdtemp(prefix="sneaker_")
     try:
-        build_ass(os.path.join(tmp, "subs.ass"), cuts, text, style)
+        build_ass(os.path.join(tmp, "subs.ass"), cuts, text, style, outro=bool(olen))
         prepare(tmp, style)
         args, fc, look = [], [], grade(o)
         orig = float(o["orig_vol"]) > 0
@@ -447,20 +466,32 @@ def render(clips, music, out, text=None, style=None, opts=None, progress=lambda 
                 fc.append(f"{ain}aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:{d:.3f},"
                           f"asetpts=PTS-STARTPTS[a{i}]")
         args += ["-ss", f"{mstart + b0:.3f}", "-i", os.path.abspath(music)]
-        fc.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[cv]")
+        ni, logo = n + 1, os.path.abspath(o["logo"]) if o["logo"] else ""  # ni — номер наступного входу
+        vs = "".join(f"[v{i}]" for i in range(n))
+        if olen:  # кінцівка: фон + логотип, що «вистрибує», плавна поява
+            fc.append(f"color=c={o['outro_bg']}:s={W}x{H}:r={fps}:d={olen:.3f},setsar=1[ob]")
+            if logo:
+                args += ["-loop", "1", "-framerate", str(fps), "-t", f"{olen:.3f}", "-i", logo]
+                ow = round(W * 0.45) // 2 * 2
+                fc.append(f"[{ni}:v]format=rgba,scale=w='trunc({ow}*min(1,0.55+0.45*t/0.3)/2)*2':h=-2:eval=frame[ol]")
+                fc.append(f"[ob][ol]overlay=x=(W-w)/2:y=(H-h)/2-{H // 14}:eval=frame:shortest=1,setsar=1[ob2]")
+                ni += 1
+            else:
+                fc.append("[ob]null[ob2]")
+            fc.append(f"[ob2]fade=t=in:st=0:d=0.25,format=yuv420p[vo]")
+            vs += "[vo]"
+        fc.append(vs + f"concat=n={n + bool(olen)}:v=1:a=0[cv]")
         last = "[cv]"
         if o["progress_bar"]:
             fc.append(f"color=c=white@0.85:s={W}x{max(4, H // 240)}:r={fps}:d={total:.3f}[bar]")
             fc.append(f"[cv][bar]overlay=x='-w+w*t/{total:.3f}':y=0:eval=frame[pb]")
             last = "[pb]"
-        if o["logo"]:  # логотип у куті, поза зонами інтерфейсу TikTok
-            args += ["-loop", "1", "-i", os.path.abspath(o["logo"])]
-            lw, m = round(W * float(o["logo_size"]) / 100) // 2 * 2, W // 25
-            pos = LOGO_POS.index(o["logo_pos"])
-            x = f"W-w-{m}" if pos in (0, 2) else str(m)
-            y = str(round(H * 0.085)) if pos < 2 else f"{round(H * 0.72)}-h"
-            fc.append(f"[{n + 1}:v]scale={lw}:-2,format=rgba,colorchannelmixer=aa=0.92[lg]")
-            fc.append(f"{last}[lg]overlay=x={x}:y={y}:shortest=1[lo]")
+        if logo and o["logo_pos"] != LOGO_POS[4]:  # логотип у куті, поза зонами інтерфейсу TikTok
+            args += ["-loop", "1", "-i", logo]
+            x, y, lw = logo_xy(o, W, H)
+            hide = f":enable='lt(t,{cuts[-2]:.3f})'" if olen else ""  # на кінцівці логотип і так великий
+            fc.append(f"[{ni}:v]scale={lw}:-2,format=rgba,colorchannelmixer=aa=0.92[lg]")
+            fc.append(f"{last}[lg]overlay=x={x}:y={y}:shortest=1{hide}[lo]")
             last = "[lo]"
         fc.append(f"{last}ass=subs.ass:fontsdir=fonts,format=yuv420p[ov]")
         fc.append(f"[{n}:a]atrim=0:{total:.3f},asetpts=PTS-STARTPTS,volume={float(o['music_vol']) / 100:.2f}[mu]")
@@ -511,7 +542,9 @@ def preview(png, clip=None, text=None, style=None, opts=None, w=250):
     lines = [ln for ln in tx["lines"] if clean(ln)][:1] or ["Приклад *тексту*"]
     tmp = tempfile.mkdtemp(prefix="sneaker_pv_")
     try:
-        build_ass(os.path.join(tmp, "subs.ass"), [0.0, 2.0, 4.0, 6.0], {**tx, "lines": lines}, style)
+        logo = os.path.abspath(o["logo"]) if o["logo"] and os.path.exists(o["logo"]) else ""
+        build_ass(os.path.join(tmp, "subs.ass"), [0.0, 2.0, 4.0, 6.0], {**tx, "lines": lines}, style,
+                  outro=bool(o["outro"]))
         prepare(tmp, style)
         if clip and clip.lower().endswith(IMAGE_EXT):
             src = ["-i", os.path.abspath(clip)]
@@ -526,8 +559,24 @@ def preview(png, clip=None, text=None, style=None, opts=None, w=250):
                     "[f]scale=1080:1920:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,")
         else:
             base = "[0:v]trim=end_frame=1,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
-        g = (f"{base}setsar=1,{look + ',' if look else ''}loop=loop=180:size=1,setpts=N/30/TB,"
-             f"ass=subs.ass:fontsdir=fonts,select='eq(n\\,30)+eq(n\\,105)+eq(n\\,170)',"
+        g = f"{base}setsar=1,{look + ',' if look else ''}loop=loop=180:size=1,setpts=N/30/TB[m];"
+        last = "[m]"
+        if logo:
+            src += ["-i", logo]
+            if o["logo_pos"] != LOGO_POS[4]:
+                x, y, lw = logo_xy(o, 1080, 1920)
+                g += f"[1:v]scale={lw}:-2,format=rgba[lg];{last}[lg]overlay=x={x}:y={y}" + (
+                    ":enable='lt(t,4)'" if o["outro"] else "") + "[m2];"
+                last = "[m2]"
+        if o["outro"]:  # третій кадр — кінцівка
+            g += f"color=c={o['outro_bg']}:s=1080x1920:r=30:d=6[ob];"
+            if logo:
+                g += "[1:v]scale=486:-2,format=rgba[ol];[ob][ol]overlay=(W-w)/2:(H-h)/2-137[ob2];"
+                g += f"{last}[ob2]overlay=enable='gte(t,4)'[m3];"
+            else:
+                g += f"{last}[ob]overlay=enable='gte(t,4)'[m3];"
+            last = "[m3]"
+        g += (f"{last}ass=subs.ass:fontsdir=fonts,select='eq(n\\,30)+eq(n\\,105)+eq(n\\,170)',"
              f"scale={w}:{w * 16 // 9}:flags=lanczos,tile=3x1:padding=10:color=0x0f1115")
         r = run(["-v", "error", "-y", *src, "-filter_complex", g, "-frames:v", "1", os.path.abspath(png)], cwd=tmp)
         if r.returncode:

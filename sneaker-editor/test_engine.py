@@ -45,7 +45,8 @@ def test():
     text = dict(hook="Ці кросівки забирають увагу", name="Nike Air Max 90", handle="@sneaker.ua", cta="Зберігай!",
                 lines=["Верх із *натуральної* шкіри", "Ціна: *4999 грн*", "{bad} \\N текст"])
     out = os.path.join(tmp, "out.mp4")
-    total, n = engine.render(clips, music, out, text=text, opts=dict(target=8, encoder="CPU (x264)", transition="Мікс", logo=logo))
+    total, n = engine.render(clips, music, out, text=text, opts=dict(target=8, encoder="CPU (x264)", transition="Мікс", logo=logo,
+                                                                 outro=True, outro_len=2.0, outro_bg="#1A1A2E"))
     assert abs(total - 8) < 0.6 and n >= 6, (total, n)
     info = engine.run(["-i", out]).stderr
     assert "1080x1920" in info and "Audio: aac" in info, info
@@ -66,6 +67,11 @@ def test():
     assert n2 == 12 and "540x960" in engine.run(["-i", out2]).stderr
     assert not os.path.exists(os.path.join(tmp, "out2_cover.jpg"))  # чернетка без обкладинки
     engine.preview(os.path.join(tmp, "pv_photo.png"), clips[3], text)
+    engine.preview(os.path.join(tmp, "pv_outro.png"), clips[1], text, None, dict(logo=logo, outro=True))
+    engine.preview(os.path.join(tmp, "pv_outro2.png"), None, text, None, dict(outro=True))  # кінцівка без лого
+    # кінцівка без логотипа в кадрі й лого «тільки в кінці»
+    engine.render(clips, music, os.path.join(tmp, "o3.mp4"), text=text,
+                  opts=dict(target=5, draft=True, outro=True, logo=logo, logo_pos="Тільки в кінці"))
 
     for preset in engine.PRESETS:
         png = os.path.join(tmp, f"pv_{preset}.png")
