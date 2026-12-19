@@ -15,6 +15,7 @@ const PRODUCTS = ALL_PRODUCTS.filter(p => !p.hidden);
 
 const $ = s => document.querySelector(s);
 const money = n => n.toLocaleString("uk-UA") + " ₴";
+const priceH = n => `<span class="pv">${n.toLocaleString("uk-UA")}<small>₴</small></span>`; // гривня дрібніше, лише в ціні
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const photos = p => p.imgs?.length ? p.imgs : p.img ? [p.img] : [];
 const art = p => photos(p).length ? `<img src="${photos(p)[0]}" alt="${esc(p.brand+' '+p.name)}" loading="lazy" decoding="async" draggable="false">` : svg(p.icon);
@@ -123,7 +124,7 @@ const cardHTML = (p, i, q="") => `
       <div class="info">
         <span class="brand">${hl(p.brand,q)}</span>
         <h3><a href="#product-${p.id}">${hl(p.name,q)}</a></h3>
-        <div class="cost">${money(p.price)}${p.old?`<s>${money(p.old)}</s>`:''}</div>
+        <div class="cost">${priceH(p.price)}${p.old?`<s>${money(p.old)}</s>`:''}</div>
         <div class="meta">${p.sizes[0]==="ONE SIZE" ? "<span>One size</span>" : `<span class="szs">${p.sizes.slice(0,5).map(s=>`<i class="${f.sizes.has(s)?'hit':''}">${s}</i>`).join("")}${p.sizes.length>5?`<i>+${p.sizes.length-5}</i>`:''}</span>`}</div>
       </div>
     </article>`;
@@ -251,7 +252,7 @@ function openProduct(id){
     <span class="brand">${esc(p.brand)} · ${esc(p.sub || p.cat)}</span>
     <h2 id="pmTitle">${esc(p.name)}</h2>
     <button class="pm-sku" data-copy="${sku(p.id)}" title="Скопіювати ID">ID <b>${sku(p.id)}</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
-    <div class="prices big"><span class="price">${money(p.price)}</span>${p.old?`<span class="old">${money(p.old)}</span><span class="save">Економія ${money(p.old-p.price)}</span>`:''}</div>
+    <div class="prices big"><span class="price">${priceH(p.price)}</span>${p.old?`<span class="old">${money(p.old)}</span><span class="save">Економія ${money(p.old-p.price)}</span>`:''}</div>
     <div class="pm-meta"><span>Колір: <b>${esc(p.color)}</b></span><span class="stockline"><i></i>В наявності</span></div>
     <div><div class="lbl">Розмір</div><div class="sizes big">${p.sizes.map(s=>`<button class="${picked[p.id]===s?'on':''}" data-size="${s}" data-id="${p.id}">${s}</button>`).join("")}</div></div>
     <div class="pm-actions">

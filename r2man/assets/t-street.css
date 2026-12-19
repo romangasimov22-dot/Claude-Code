@@ -763,3 +763,17 @@ body:has(.chat-fab:not([hidden])) .totop{bottom:84px}
 .faq-list summary{font:600 16px/1.3 var(--font-body);text-transform:none}
 .faq-list details[open] summary{background:color-mix(in srgb,var(--accent) 30%,var(--paper))}
 .t-street .catalog{border-top-color:var(--hair)}
+
+/* ===== Ціна та «В наявності» ===== */
+.t-street .info .cost{font:600 21px/1 var(--font-display);letter-spacing:.01em}
+.pv small{font-size:.7em;margin-left:3px;font-weight:500;opacity:.65}
+.pm-info .prices.big{background:var(--paper);border:1px solid var(--hair);border-radius:18px;padding:14px 18px;align-items:center;gap:12px}
+.pm-info .prices.big .price{font:600 38px/1 var(--font-display);letter-spacing:.01em}
+.stockline{padding:6px 12px 6px 10px;border-radius:99px;background:color-mix(in srgb,#2fbf71 14%,transparent);color:#17803f;font-size:13px}
+.stockline i{position:relative}
+.stockline i::after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;animation:stockPulse 1.8s ease-out infinite}
+.stockline.low2{background:color-mix(in srgb,#ff6b3d 14%,transparent);color:#c2410c}
+[data-theme=dark] .stockline{color:#6fdc94}[data-theme=dark] .stockline.low2{color:#ff9a6b}
+@keyframes stockPulse{to{transform:scale(2.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){.stockline i::after{animation:none}}
+@media(max-width:700px){.t-street .info .cost{font-size:18px}.pm-info .prices.big .price{font-size:32px}}
