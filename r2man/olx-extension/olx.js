@@ -49,7 +49,10 @@ console.assert(bestOption([{textContent:"Поліестер"},{textContent:"Ба
   && bestOption([{textContent:"Всесезонний"}], "Всесезон") && !bestOption([{textContent:"XL"}], "M"), "bestOption");
 // розмір на OLX може бути «42», «EU 42», «42 EU», «M (48)» — пробуємо варіанти
 const variants = v => [...new Set([v, String(v).replace(/^eu\s*/i, ""), `EU ${v}`, `${v} EU`, `${v} (EU)`])];
-const pick = (opts, value) => { for(const v of variants(value)){ const o = bestOption(opts, v); if(o) return o; } };
+// значення може бути списком варіантів («Зимовий», «Зима») — беремо перший, що є на OLX
+const cands = v => Array.isArray(v) ? v : [v];
+const pick = (opts, value) => { for(const c of cands(value)) for(const v of variants(c)){ const o = bestOption(opts, v); if(o) return o; } };
+const bestOf = (opts, value) => { for(const c of cands(value)){ const o = bestOption(opts, c); if(o) return [o, c]; } return []; };
 const diag = {}; // що бачило розширення там, де не вийшло — для звіту
 const scrollerOf = el => { for(let n = el; n && n !== document.body; n = n.parentElement) if(n.scrollHeight > n.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n; };
 const press = el => { for(const t of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) el.dispatchEvent(new MouseEvent(t, {bubbles: true, cancelable: true, view: window})); };
@@ -61,9 +64,9 @@ async function setParam(label, value){
     ctl = [...box.querySelectorAll('button, [role="button"], [role="combobox"], [aria-haspopup], [tabindex="0"], input:not([type=hidden]), select')].find(x => visible(x) && after(lbl, x)); }
   if(!ctl) return null;
   // кнопки-варіанти поруч (Вживане / Нове)
-  const btn = bestOption([...box.querySelectorAll('button, [role="button"], [role="radio"], label')].filter(x => visible(x) && after(lbl, x) && norm(x.textContent).length < 40), value);
-  if(btn && norm(btn.textContent) === norm(value)){ press(btn); return true; }
-  if(ctl.tagName === "SELECT"){ const o = bestOption([...ctl.options], value); if(!o) return "fail"; ctl.value = o.value; ctl.dispatchEvent(new Event("change", {bubbles: true})); return true; }
+  const [btn, bv] = bestOf([...box.querySelectorAll('button, [role="button"], [role="radio"], label')].filter(x => visible(x) && after(lbl, x) && norm(x.textContent).length < 40), value);
+  if(btn && norm(btn.textContent) === norm(bv)){ press(btn); return true; }
+  if(ctl.tagName === "SELECT"){ const [o] = bestOf([...ctl.options], value); if(!o) return "fail"; ctl.value = o.value; ctl.dispatchEvent(new Event("change", {bubbles: true})); return true; }
   if(!force && !/^(обрати|выбрать|оберіть|виберіть)?$/.test(norm(ctl.textContent || ctl.value))) return true; // уже вибрано людиною
   // випадаючий список: відкриваємо і шукаємо нові пункти, що з'явились
   const before = new Set(leaves());
@@ -71,7 +74,7 @@ async function setParam(label, value){
   const fresh = () => leaves().filter(e => !before.has(e));
   let opts = fresh(), o = pick(opts, value);
   const search = document.activeElement?.tagName === "INPUT" && document.activeElement !== ctl ? document.activeElement : null;
-  if(!o && search){ setValue(search, value); await sleep(700); opts = fresh().filter(e => e !== search); o = pick(opts, value); }
+  if(!o && search){ setValue(search, cands(value)[0]); await sleep(700); opts = fresh().filter(e => e !== search); o = pick(opts, value); }
   // довгий список може домальовуватись при прокрутці
   const sc = !o && opts[0] && scrollerOf(opts[0]);
   for(let i = 0; sc && !o && i < 20 && sc.scrollTop + sc.clientHeight < sc.scrollHeight; i++){ sc.scrollTop += sc.clientHeight * .8; await sleep(200); opts = fresh(); o = pick(opts, value); }
@@ -107,6 +110,13 @@ async function fillAll(){
     const inp = [...document.querySelectorAll('input[type="file"]')].find(i => !i.disabled && (!i.accept || /image|jpe?g|png/i.test(i.accept)));
     if(inp){ done.photos = true; try { await setPhotos(inp, data.photos); } catch { done.photos = "fail"; } }
   }
+  // «Приватна особа / Бізнес» — обираємо «Бізнес» (не чіпаємо меню й посилання сайту)
+  if(data.business && done.biz !== true){
+    const t = [...document.querySelectorAll('label, button, [role="radio"], [role="tab"], span, p, div')]
+      .filter(e => visible(e) && norm(e.textContent) === "бізнес" && !e.closest("header, nav, footer, a, #r2man-olx")).pop(); // найглибший
+    if(t){ const el = t.closest('button, [role="radio"], [role="tab"], label') || t, r = el.querySelector?.('input[type="radio"]');
+      if(!(r && r.checked) && el.getAttribute("aria-checked") !== "true") press(r || el); done.biz = true; }
+  }
   for(const [label, value] of Object.entries(data.params || {})){
     if(!value || done["p:" + label]) continue; // «fail» не повторюємо, інакше список відкривався б по колу
     const r = await setParam(label, value); if(r) done["p:" + label] = r;
@@ -123,7 +133,7 @@ function render(){
     .r{display:flex;gap:6px;flex-wrap:wrap}button{all:unset;cursor:pointer;padding:8px 12px;border-radius:99px;background:#ff9ccf;color:#0b0b0b;font-weight:700;font-size:12px}button.g{background:#222;color:#fff}
     small{display:block;color:#888;margin-top:8px}</style>
     <div class="p"><b>R2MAN → OLX</b><h4>${(data.title || "").replace(/[<&]/g, c => c === "<" ? "&lt;" : "&amp;")}</h4>
-    ${isPostingPage() ? `<ul>${row(done.title, "Заголовок")}${row(done.description, "Опис")}${row(done.price, "Ціна")}${data.photos?.length ? row(done.photos, `Фото: ${data.photos.length}`) : ""}${Object.entries(data.params || {}).filter(([, v]) => v).map(([k, v]) => row(done["p:" + k], `${k}: ${String(v).replace(/[<&]/g, "")}`)).join("")}</ul>
+    ${isPostingPage() ? `<ul>${row(done.title, "Заголовок")}${row(done.description, "Опис")}${row(done.price, "Ціна")}${data.photos?.length ? row(done.photos, `Фото: ${data.photos.length}`) : ""}${data.business ? row(done.biz, "Бізнес") : ""}${Object.entries(data.params || {}).filter(([, v]) => v).map(([k, v]) => row(done["p:" + k], `${k}: ${String(cands(v)[0]).replace(/[<&]/g, "")}`)).join("")}</ul>
       <small>Спершу обери категорію — пункти «Про товар» заповняться, щойно з'являться. ✕ — такого варіанту немає на OLX, обери вручну.</small>`
       : `<ul><li>Натисни «Подати оголошення» — форма заповниться сама.</li></ul>`}
     <div class="r" style="margin-top:10px"><button id="again">Заповнити ще раз</button><button class="g" id="cp">Копіювати опис</button><button class="g" id="x">Готово</button>${Object.keys(diag).length ? '<button class="g" id="rep">Скопіювати звіт для розробника</button>' : ""}</div></div>`;

@@ -674,15 +674,18 @@ const olxSizes = l => { const n = l.map(Number);
   if(l.length > 1 && n.every(Number.isInteger) && n.every((v,i) => !i || v === n[i-1] + 1)) return `${n[0]}-${n.at(-1)}`;
   return l.join(", "); };
 // опис для OLX: «Кросівки Salomon XT-6 Gore-Tex / Розміри / Матеріал / Колір / звертайтесь в особисті»
-function olxDesc(p){
+function olxHead(p){
   const sub = (p.sub || "").trim(), name = p.name.trim(), low = s => s.toLowerCase(), lc1 = s => s.charAt(0).toLowerCase() + s.slice(1);
   // назва вже починається з типу («Пуховик Nuptse» при підкатегорії «Пуховики») — тип беремо з назви
   const first = name.split(/\s+/)[0], own = sub && low(first).slice(0, 4) === low(sub).slice(0, 4);
   const type = own ? first : sub, rest = own ? name.slice(first.length).trim() : name;
   const brand = p.brand && !low(rest).includes(low(p.brand)) ? p.brand + " " : "";
-  const sizes = (p.sizes || []).filter(Boolean);
+  return `${type ? type + " " : ""}${brand}${rest}`.trim();
+}
+function olxDesc(p){
+  const lc1 = s => s.charAt(0).toLowerCase() + s.slice(1), sizes = (p.sizes || []).filter(Boolean);
   return [
-    `${type ? type + " " : ""}${brand}${rest}`.trim(),
+    olxHead(p),
     sizes.length && `${sizes.length > 1 ? "Розміри" : "Розмір"}: ${olxSizes(sizes)}.`,
     p.material && `Матеріал: ${lc1(p.material.trim())}`,
     p.color && `Колір: ${lc1(p.color.trim())}`,
@@ -697,7 +700,7 @@ console.assert(olxSizes(["38","40","41"]) === "38, 40, 41" && olxSizes(["42"]) =
 function openOlx(id){
   const p = items.find(x => x.id===id), f = $("#olxForm"); olxId = id;
   $("#olxTitle").textContent = `OLX · ${sku(id)}`;
-  f.title.value = p.name.slice(0, 70); // як у CRM, без розмірів і бренду
+  f.title.value = olxHead(p).slice(0, 70); // «Кросівки Nike …» — OLX дозволяє до 70 символів
   f.desc.value = olxDesc(p); f.url.value = typeof p.olx==="string" ? p.olx : "";
   f.size.innerHTML = p.sizes.map(s => `<option>${esc(s)}</option>`).join("");
   $("#olxLen").textContent = `${f.title.value.length}/70`; $("#olxOff").hidden = !p.olx; $("#olxPhotos").hidden = !p.imgs?.length;
@@ -713,12 +716,14 @@ $("#olxForm").addEventListener("submit", e => {
   update(olxId, p => p.olx = u || true, "Позначено: на OLX"); $("#olxDlg").close();
 });
 const OLX_ADD = "https://www.olx.ua/d/uk/adding/";
+// сезон на OLX може називатись інакше — розширення пробує варіанти по черзі
+const OLX_SEASON = {"Зима": ["Зимовий", "Зима"], "Літо": ["Літній", "Літо"], "Демісезон": ["Демісезонний", "Демісезон"], "Всесезон": ["Всесезонний", "Всесезон"]};
 $("#olxAuto").onclick = () => {
   if(!document.documentElement.dataset.r2olx) return toast("Спершу встанови розширення з папки olx-extension");
   const f = $("#olxForm"), p = items.find(x => x.id===olxId);
   // params: підпис поля на OLX → значення (порожні розширення пропустить)
-  const params = {"Стан": p.cond || "Нове", "Розмір": f.size.value === "ONE SIZE" ? "" : f.size.value, "Колір": p.color, "Матеріал": p.material, "Бренд": p.brand, "Сезон": p.season || ""};
-  dispatchEvent(new CustomEvent("r2man-olx", {detail: JSON.stringify({title:f.title.value.trim(), description:f.desc.value.trim(), price:p.price, sku:sku(p.id), photos:p.imgs||[], params})}));
+  const params = {"Стан": p.cond || "Нове", "Розмір": f.size.value === "ONE SIZE" ? "" : f.size.value, "Колір": p.color, "Матеріал": p.material, "Бренд": p.brand, "Сезон": OLX_SEASON[p.season] || p.season || ""};
+  dispatchEvent(new CustomEvent("r2man-olx", {detail: JSON.stringify({title:f.title.value.trim(), description:f.desc.value.trim(), price:p.price, sku:sku(p.id), photos:p.imgs||[], params, business:true})}));
   open(OLX_ADD, "_blank"); // відкриваємо одразу, поки браузер вважає це кліком (інакше заблокує вікно)
 };
 addEventListener("r2man-olx-ready", e => { const r = JSON.parse(e.detail); toast(r.photos < r.of ? `Передано на OLX, фото ${r.photos} з ${r.of} (решту додай вручну)` : "Передано на OLX — форма заповнюється"); });
