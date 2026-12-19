@@ -195,6 +195,8 @@ $("#cntSale").textContent = PRODUCTS.filter(p => p.old).length;
 { // банер «Зимовий одяг» — лише коли є товари з сезоном «Зима»
   const n = PRODUCTS.filter(p => p.season==="Зима").length;
   $("#cntWinter").textContent = n; $("#cntWinterB").textContent = `${n} ${plural(n)}`; $("#winterB").hidden = !n;
+  // порожня добірка у фільтрах не показується («Зі знижкою 0»)
+  document.querySelectorAll("#fFlags em").forEach(e => e.closest(".check").hidden = e.textContent === "0");
 }
 
 // ---------- підказки пошуку ----------
@@ -272,7 +274,7 @@ function openProduct(id){
     <details><summary>Доставка та оплата</summary><p>Новою Поштою по всій Україні, 1–2 дні. Оплата при отриманні або карткою.</p></details>
     <div class="pm-bar"><div><b>${money(p.price)}</b><small>${esc(p.name)}</small></div><button class="btn" data-add="${p.id}">У кошик</button></div>`;
   // під фото: характеристики плитками + схожі товари (на телефоні — після кнопок покупки)
-  const specs = [["Бренд", p.brand], ["Для кого", p.gender], ["Тип", p.sub || p.cat], ["Колір", p.color], ["Склад", p.material], ["Сезон", p.season], ["Розміри", p.sizes.join(" · ")], ["ID", sku(p.id)]].filter(x => x[1]);
+  const specs = [["Бренд", p.brand], ["Для кого", p.gender], ["Тип", p.sub || p.cat], ["Колір", p.color], ["Склад", p.material && tidy(p.material)], ["Сезон", p.season], ["Розміри", p.sizes.join(" · ")], ["ID", sku(p.id)]].filter(x => x[1]);
   $("#pmExtra").innerHTML = `<div class="pm-specs"><h3>Характеристики</h3><dl>${specs.map(([k,v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></div>`
     + (related.length ? `<h3 class="rel-title">Схожі товари</h3><div class="related">${related.map(r => `<a class="mini" href="#product-${r.id}"><div class="pic ${r.tone}">${art(r)}</div><span class="brand">${esc(r.brand)}</span><b>${esc(r.name)}</b><span>${money(r.price)}</span></a>`).join("")}</div>` : "");
   setSlide(0);
@@ -301,6 +303,11 @@ const io = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting)
 document.querySelectorAll(".reveal").forEach(el => io.observe(el));
 
 // ---------- кошик ----------
+const fullName = p => p.name.toLowerCase().startsWith(p.brand.toLowerCase()) ? p.name : `${p.brand} ${p.name}`;
+console.assert(fullName({brand:"Nike", name:"Nike Air Max"}) === "Nike Air Max" && fullName({brand:"Nike", name:"Air Max"}) === "Nike Air Max", "fullName()");
+// «Текстиль,нубук,шкіра.» → «Текстиль, нубук, шкіра»
+const tidy = v => String(v).replace(/\s*,\s*/g, ", ").replace(/\.$/, "");
+console.assert(tidy("Текстиль,нубук,шкіра.") === "Текстиль, нубук, шкіра", "tidy()");
 function toast(msg, act){ const t=$("#toast"); t.textContent=msg;
   if(act){ const b = document.createElement("button"); b.type = "button"; b.className = "toast-act"; b.textContent = act; t.append(b); }
   t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"), act ? 3800 : 2200); }
@@ -388,7 +395,7 @@ async function submitOrder(form){
 function addToCart(p, size){
   const ex = cart.find(i=>i.id===p.id && i.size===size);
   ex ? ex.qty++ : cart.push({...p, size, qty:1});
-  save(); renderCart(); bump($("#count"), "bump"); toast(`${p.brand} ${p.name} (${size}) у кошику`, "Кошик →");
+  save(); renderCart(); bump($("#count"), "bump"); toast(`${fullName(p)} (${size}) у кошику`, "Кошик →");
 }
 
 const closeAll = () => { document.body.classList.remove("open","fopen"); if(step==="done" || step==="account") step="cart"; };

@@ -815,3 +815,13 @@ body.chatopen::before{display:none}
   .winter{flex-direction:column;align-items:flex-start;padding:20px;border-radius:20px}
   .w-flake{font-size:90px;right:-10px}
 }
+
+/* повідомлення не закриває кнопки кошика/оформлення — у відкритій панелі воно вгорі */
+body.open .toast{bottom:auto;top:72px;transform:translate(-50%,-140px)}
+body.open .toast.show{transform:translate(-50%,0)}
+/* довгий бренд на картці — один рядок */
+.t-street .card .brand{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* підпис у футері не ховається під кнопкою чату */
+.s-foot .row2{padding-right:110px}
+@media(max-width:800px){.s-foot .row2{padding-right:64px}}
+.check[hidden]{display:none!important}
