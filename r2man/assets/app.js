@@ -82,7 +82,7 @@ function matches(p){
     && (!f.colors.size || f.colors.has(p.color))
     && (!f.sizes.size || p.sizes.some(s => f.sizes.has(s)))
     && (!f.fav || favs.has(p.id))
-    && (!f.flags.has("new") || p.isNew) && (!f.flags.has("sale") || p.old)
+    && (!f.flags.has("new") || p.isNew) && (!f.flags.has("sale") || p.old) && (!f.flags.has("winter") || p.season==="Зима")
     && (f.min==null || p.price >= f.min) && (f.max==null || p.price <= f.max);
 }
 const SORTS = {
@@ -139,7 +139,7 @@ function renderCatalog(){
   const chips = [
     ...(f.fav ? [["Обране", "fav"]] : []),
     ...(q ? [[`«${q}»`, "q"]] : []),
-    ...[...f.flags].map(v => [v==="new" ? "Новинки" : "Зі знижкою", "flags:"+v]),
+    ...[...f.flags].map(v => [{new:"Новинки", sale:"Зі знижкою", winter:"Зимовий одяг"}[v], "flags:"+v]),
     ...[...f.genders].map(v => [v==="Чоловіче" ? "Чоловікам" : "Жінкам", "genders:"+v]),
     ...[...f.cats].map(v => [v, "cats:"+v]),
     ...[...f.subs].map(v => [v, "subs:"+v]),
@@ -192,6 +192,10 @@ $("#cntNew").textContent = PRODUCTS.filter(p => p.isNew).length;
     + fresh.map(p => bxCard(p, "sm")).join(""));
 }
 $("#cntSale").textContent = PRODUCTS.filter(p => p.old).length;
+{ // банер «Зимовий одяг» — лише коли є товари з сезоном «Зима»
+  const n = PRODUCTS.filter(p => p.season==="Зима").length;
+  $("#cntWinter").textContent = n; $("#cntWinterB").textContent = `${n} ${plural(n)}`; $("#winterB").hidden = !n;
+}
 
 // ---------- підказки пошуку ----------
 function renderSuggest(){
