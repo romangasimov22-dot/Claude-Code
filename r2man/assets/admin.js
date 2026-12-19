@@ -227,6 +227,22 @@ $("#railDim").onclick = () => document.body.classList.remove("rail-open");
 
 // ---------- таблиця товарів ----------
 const sel = new Set();
+// коротка інформаційна картка товару (клік по фото чи назві в списку)
+function openInfo(p){ if(!p) return;
+  const m = margin(p), row = (k, v) => v ? `<div class="ir"><span>${k}</span><div>${v}</div></div>` : "";
+  const copy = v => `<button type="button" class="ic-copy" data-skucopy="${esc(v)}" title="Скопіювати">${esc(v)}</button>`;
+  $("#infoBody").innerHTML = `
+    <div class="ic-top"><span class="th pic ${p.tone}">${thumb(p)}</span><div><small>${esc(p.brand)} · ${esc(p.sub || p.cat)}</small><h3>${esc(p.name)}</h3>
+      <div class="ic-tags">${p.hidden ? "<i>Приховано</i>" : "<i class=on>На сайті</i>"}${p.olx ? "<i class=olx>OLX</i>" : ""}${p.top ? "<i>★ TOP</i>" : ""}</div></div></div>
+    <div class="ic-money"><div><span>Ціна</span><b>${money(p.price)}</b>${p.old ? `<small><s>${money(p.old)}</s></small>` : ""}</div>
+      <div><span>Закупівля</span><b>${p.cost ? money(p.cost) : "—"}</b></div>
+      <div class="${m == null ? "" : m > 0 ? "pos" : "neg"}"><span>Маржа</span><b>${m == null ? "—" : money(m)}</b>${m == null ? "" : `<small>${Math.round(m / p.price * 100)}%</small>`}</div></div>
+    ${row("Артикул", copy(sku(p.id)))}
+    ${row("Постачальник", (p.sups || []).map(x => `<div class="ic-sup"><b>${esc(x.s || "—")}</b>${x.sku ? copy(x.sku) : "<em>без артикулу</em>"}</div>`).join(""))}
+    ${row("Розміри", esc((p.sizes || []).join(" · ")))}
+    ${row("Нотатка", p.note ? `<p class="ic-note">${esc(p.note)}</p>` : "")}`;
+  $("#infoEd").dataset.ed = p.id; $("#infoDlg").showModal();
+}
 function thumb(p){ return p.imgs?.length ? `<img src="${esc(p.imgs[0])}" alt="" loading="lazy" decoding="async">` : svg(p.icon); }
 let psort = {key:"", dir:1};
 function filtered(){
@@ -248,7 +264,7 @@ function renderRows(){
     const i = items.indexOf(p);
     return `<tr class="${p.hidden?'off':''}">
       <td><label class="rn"><input type="checkbox" data-sel="${p.id}" ${sel.has(p.id)?'checked':''} aria-label="Вибрати"><span title="Номер оголошення">${i + 1}</span></label></td>
-      <td><div class="prod"><span class="th pic ${p.tone}">${thumb(p)}</span><div><b>${esc(p.name)}</b><small>${esc(p.brand)} · ${esc(p.sub || p.cat)} · ${sku(p.id)}</small>${p.sups || p.note ? `<div class="sups">${(p.sups||[]).map(x => `<button type="button" class="sup-chip" data-skucopy="${esc(x.sku)}" title="${x.sku ? "Скопіювати артикул" : ""}"><b>${esc(x.s || "Постачальник?")}</b>${x.sku ? `<span>${esc(x.sku)}</span>` : ""}</button>`).join("")}${p.note ? `<span class="sup-note" title="${esc(p.note)}">📝 ${esc(p.note.length > 60 ? p.note.slice(0, 60) + "…" : p.note)}</span>` : ""}</div>` : ""}</div></div></td>
+      <td><div class="prod"><button type="button" class="th pic ${p.tone}" data-info="${p.id}" title="Картка товару">${thumb(p)}</button><div><button type="button" class="pname" data-info="${p.id}" title="Картка товару">${esc(p.name)}</button><small>${esc(p.brand)} · ${esc(p.sub || p.cat)} · ${sku(p.id)}</small>${p.sups || p.note ? `<div class="sups">${(p.sups||[]).map(x => `<button type="button" class="sup-chip" data-skucopy="${esc(x.sku)}" title="${x.sku ? "Скопіювати артикул" : ""}"><b>${esc(x.s || "Постачальник?")}</b>${x.sku ? `<span>${esc(x.sku)}</span>` : ""}</button>`).join("")}${p.note ? `<span class="sup-note" title="${esc(p.note)}">📝 ${esc(p.note.length > 60 ? p.note.slice(0, 60) + "…" : p.note)}</span>` : ""}</div>` : ""}</div></div></td>
       <td><button class="price-ed" data-price="${p.id}" title="Змінити ціну"><b>${money(p.price)}</b>${p.old?`<small><s>${money(p.old)}</s> −${Math.round((1-p.price/p.old)*100)}%</small>`:''}</button></td>
       <td>${margin(p) == null ? `<span class="mg none" title="Вкажи закупівлю в товарі">—</span>` : `<span class="mg ${margin(p) > 0 ? "" : "neg"}"><b>${money(margin(p))}</b><small>${Math.round(margin(p)/p.price*100)}% · закуп. ${money(p.cost)}</small></span>`}</td>
       <td><div class="tags">
@@ -573,7 +589,8 @@ document.addEventListener("click", e => {
   else if(d.tog) update(+id, p => p[arg] ? delete p[arg] : p[arg] = true,
     arg==="top" ? "Топ оновлено" : "Видимість змінено");
   else if(d.mv) move(+id, arg);
-  else if(d.ed) openForm(items.find(p => p.id==d.ed));
+  else if(d.ed){ $("#infoDlg").close(); openForm(items.find(p => p.id==d.ed)); }
+  else if(d.info) openInfo(items.find(p => p.id==d.info));
   else if(d.goprod){ // артикул у замовленні → вкладка «Товари», прокрутка й підсвітка рядка
     $("#aq").value = ""; $("#aCat").value = ""; $("#aStatus").value = $("#aStatus").options[0].value; show("products"); renderRows();
     const tr = $(`#rows [data-ed="${CSS.escape(d.goprod)}"]`)?.closest("tr"); if(!tr) return toast("Товар не знайдено");

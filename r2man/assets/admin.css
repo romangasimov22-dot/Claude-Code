@@ -855,3 +855,25 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
 
 /* номер оголошення поруч із галочкою */
 .rn{display:inline-flex;align-items:center;gap:8px;cursor:pointer}.rn span{min-width:22px;font:700 13px/1 var(--font-display,inherit);font-variant-numeric:tabular-nums;color:var(--muted)}
+
+/* картка товару */
+.prod .pname{all:unset;cursor:pointer;font-weight:700;display:block}.prod .pname:hover{text-decoration:underline;text-underline-offset:3px}
+.prod button.th{padding:0;cursor:zoom-in;background:none;font:inherit}
+.info-dlg{width:min(520px,calc(100% - 24px))}
+.info-dlg .dbody{padding:20px 22px;display:grid;gap:12px}
+.ic-top{display:flex;gap:14px;align-items:center}.ic-top .th{width:84px;height:84px;flex:none;border-radius:16px;overflow:hidden;display:grid;place-items:center}
+.ic-top .th img{width:100%;height:100%;object-fit:cover}.ic-top small{color:var(--muted);font-size:12px}
+.ic-top h3{margin:2px 0 6px;font:700 18px/1.25 var(--font-body);text-transform:none;letter-spacing:0}
+.ic-tags{display:flex;gap:6px;flex-wrap:wrap}.ic-tags i{font:700 11px/1 var(--font-body);font-style:normal;padding:5px 9px;border-radius:99px;border:1px solid var(--line2)}
+.ic-tags i.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.ic-tags i.olx{background:#23e5db;border-color:#23e5db;color:#002f34}
+.ic-money{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ic-money>div{border:1px solid var(--line2);border-radius:14px;padding:10px 12px;display:grid;gap:2px}
+.ic-money span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.ic-money b{font-size:18px}
+.ic-money small{font-size:12px;color:var(--muted)}.ic-money .pos b{color:#14803c}.ic-money .neg b{color:#d23}
+.ir{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:start;padding-top:10px;border-top:1px solid var(--line2)}
+.ir>span{font-size:12px;color:var(--muted);padding-top:4px}.ir>div{display:grid;gap:6px;min-width:0}
+.ic-sup{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ic-sup b{color:#7a5af5}.ic-sup em{color:var(--muted);font-size:12px}
+.ic-copy{font:600 13px ui-monospace,Menlo,monospace;padding:4px 9px;border-radius:8px;border:1px dashed var(--line2);background:none;color:inherit;cursor:copy;justify-self:start}
+.ic-copy:hover{border-color:var(--ink)}
+.ic-note{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;background:color-mix(in srgb,#f5c518 14%,transparent);padding:10px 12px;border-radius:12px}
+@media(max-width:860px){.ir{grid-template-columns:1fr;gap:4px}.ic-money b{font-size:16px}}
