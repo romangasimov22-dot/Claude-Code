@@ -717,12 +717,16 @@ $("#olxForm").addEventListener("submit", e => {
 });
 const OLX_ADD = "https://www.olx.ua/d/uk/adding/";
 // сезон на OLX може називатись інакше — розширення пробує варіанти по черзі
+// OLX має короткий список кольорів — для відтінків даємо запасний варіант
+const OLX_COLOR = {"кремовий": "Бежевий", "молочний": "Бежевий", "пісочний": "Бежевий", "айворі": "Бежевий", "графітовий": "Сірий", "хакі": "Зелений", "оливковий": "Зелений", "бордовий": "Червоний", "фіолетовий": "Фіолетовий", "м'ятний": "Зелений", "темно-синій": "Синій", "блакитний": "Блакитний"};
+const olxColor = c => { const alt = OLX_COLOR[(c || "").trim().toLowerCase()]; return alt && alt !== c ? [c, alt] : c; };
+console.assert(JSON.stringify(olxColor("Кремовий")) === '["Кремовий","Бежевий"]' && olxColor("Чорний") === "Чорний", "olxColor");
 const OLX_SEASON = {"Зима": ["Зимовий", "Зима"], "Літо": ["Літній", "Літо"], "Демісезон": ["Демісезонний", "Демісезон"], "Всесезон": ["Всесезонний", "Всесезон"]};
 $("#olxAuto").onclick = () => {
   if(!document.documentElement.dataset.r2olx) return toast("Спершу встанови розширення з папки olx-extension");
   const f = $("#olxForm"), p = items.find(x => x.id===olxId);
   // params: підпис поля на OLX → значення (порожні розширення пропустить)
-  const params = {"Стан": p.cond || "Нове", "Розмір": f.size.value === "ONE SIZE" ? "" : f.size.value, "Колір": p.color, "Матеріал": p.material, "Бренд": p.brand, "Сезон": OLX_SEASON[p.season] || p.season || ""};
+  const params = {"Стан": p.cond || "Нове", "Розмір": f.size.value === "ONE SIZE" ? "" : f.size.value, "Колір": olxColor(p.color), "Матеріал": p.material, "Бренд": p.brand, "Сезон": OLX_SEASON[p.season] || p.season || ""};
   dispatchEvent(new CustomEvent("r2man-olx", {detail: JSON.stringify({title:f.title.value.trim(), description:f.desc.value.trim(), price:p.price, sku:sku(p.id), photos:p.imgs||[], params, business:true})}));
   open(OLX_ADD, "_blank"); // відкриваємо одразу, поки браузер вважає це кліком (інакше заблокує вікно)
 };

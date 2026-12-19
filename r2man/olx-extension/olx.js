@@ -23,6 +23,7 @@ function setValue(el, v){
   const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   el.focus(); Object.getOwnPropertyDescriptor(proto, "value").set.call(el, v);
   for(const t of ["input", "change", "blur"]) el.dispatchEvent(new Event(t, {bubbles: true}));
+  el.blur();
 }
 async function setPhotos(input, urls){
   const dt = new DataTransfer();
@@ -56,7 +57,13 @@ const bestOf = (opts, value) => { for(const c of cands(value)){ const o = bestOp
 const diag = {}; // що бачило розширення там, де не вийшло — для звіту
 const scrollerOf = el => { for(let n = el; n && n !== document.body; n = n.parentElement) if(n.scrollHeight > n.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n; };
 const press = el => { for(const t of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) el.dispatchEvent(new MouseEvent(t, {bubbles: true, cancelable: true, view: window})); };
+const ours = () => Object.values(FIELDS).map(findField).filter(Boolean);
 async function setParam(label, value){
+  const keep = ours().map(el => [el, el.value]);
+  try { return await setParamRaw(label, value); }
+  finally { for(const [el, v] of keep) if(el.isConnected && el.value !== v) setValue(el, v); }
+}
+async function setParamRaw(label, value){
   const lbl = findLabel(label); if(!lbl) return null; // поля ще немає (не вибрана категорія)
   // контейнер поля: піднімаємось від підпису, поки не з'явиться щось клікабельне після нього
   let box = lbl, ctl;
@@ -69,11 +76,15 @@ async function setParam(label, value){
   if(ctl.tagName === "SELECT"){ const [o] = bestOf([...ctl.options], value); if(!o) return "fail"; ctl.value = o.value; ctl.dispatchEvent(new Event("change", {bubbles: true})); return true; }
   if(!force && !/^(обрати|выбрать|оберіть|виберіть)?$/.test(norm(ctl.textContent || ctl.value))) return true; // уже вибрано людиною
   // випадаючий список: відкриваємо і шукаємо нові пункти, що з'явились
-  const before = new Set(leaves());
+  const before = new Set(leaves()), optSel = '[role="option"], [role="menuitem"], [role="menuitemcheckbox"], li';
+  const beforeOpts = new Set(document.querySelectorAll(optSel));
+  document.activeElement?.blur?.(); const prev = document.activeElement;
   press(ctl); await sleep(500);
-  const fresh = () => leaves().filter(e => !before.has(e));
+  // нові пункти: «листки» + цілі пункти списку (у пошуку OLX підсвічує збіг: «<b>AS</b>ICS» — тоді листок неповний)
+  const fresh = () => [...leaves().filter(e => !before.has(e)), ...[...document.querySelectorAll(optSel)].filter(e => !beforeOpts.has(e) && visible(e) && !e.closest("#r2man-olx"))];
   let opts = fresh(), o = pick(opts, value);
-  const search = document.activeElement?.tagName === "INPUT" && document.activeElement !== ctl ? document.activeElement : null;
+  const ae = document.activeElement;
+  const search = ae?.tagName === "INPUT" && ae !== ctl && ae !== prev && !ours().includes(ae) && !/^(number|file|checkbox|radio)$/.test(ae.type) ? ae : null;
   if(!o && search){ setValue(search, cands(value)[0]); await sleep(700); opts = fresh().filter(e => e !== search); o = pick(opts, value); }
   // довгий список може домальовуватись при прокрутці
   const sc = !o && opts[0] && scrollerOf(opts[0]);
