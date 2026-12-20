@@ -614,7 +614,7 @@ document.addEventListener("click", e => {
     if(d.bulk==="clear"){ sel.clear(); return renderRows(); }
     items.forEach(p => { if(!sel.has(p.id)) return;
       if(d.bulk==="show") delete p.hidden; if(d.bulk==="hide") p.hidden = true;
-      if(d.bulk==="top") p.top = true; if(d.bulk==="untop") delete p.top; });
+      if(d.bulk==="top") p.top = true; if(d.bulk==="untop") delete p.top; if(d.bulk==="desc") p.desc = genDesc(p); });
     if(saveItems()){ renderRows(); toast(`Оновлено товарів: ${ids.length}`); }
   }
   else if(d.phx){ fphotos.splice(+d.phx,1); renderPhotos(); }
@@ -756,6 +756,15 @@ function genDesc(d){
 }
 console.assert(genDesc({name:"Asics Gel-NYC Cream Putty", brand:"Asics", cat:"Взуття", sub:"Кросівки", gender:"Унісекс", color:"Кремовий", season:"Демісезон", sizes:["40","41","42"]})
   === "Кросівки Asics Gel-NYC Cream Putty. Модель унісекс — підійде і йому, і їй.\nТехнологія GEL у підошві м'яко гасить удари — комфортно навіть після цілого дня на ногах.\nЛегко поєднуються з джинсами, карго чи спортивними штанами.\nІдеальний вибір на весну та осінь.", "genDesc");
+// описи для всіх товарів одним натиском: спершу питаємо, чи чіпати вже написані
+$("#genAll").onclick = () => {
+  const has = items.filter(p => (p.desc || "").trim()).length;
+  const all = !has || confirm(`У ${has} з ${items.length} товарів уже є опис.\n\nOK — згенерувати заново для ВСІХ товарів.\nСкасувати — лише для товарів без опису.`);
+  const list = items.filter(p => all || !(p.desc || "").trim());
+  if(!list.length) return toast("Усі товари вже мають опис");
+  list.forEach(p => p.desc = genDesc(p));
+  if(saveItems()){ renderRows(); toast(`Опис згенеровано для ${list.length} ${list.length % 10 === 1 && list.length % 100 !== 11 ? "товару" : "товарів"}`); }
+};
 $("#genDesc").onclick = () => {
   const d = readForm();
   if(!d.name.trim()) return fail(F, $("#ferr"), "Спершу введи назву товару", "name");

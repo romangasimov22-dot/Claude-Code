@@ -914,3 +914,4 @@ html,body{overflow-x:clip;max-width:100%}
 .mg.cn{margin-top:4px}.mg.cn small b{color:inherit}
 .gen-desc{justify-self:start;width:max-content;margin-bottom:-4px}
 @media(pointer:coarse){#rows .rowact>*{min-height:38px}#rows button.tag{min-height:34px}}
+@media(max-width:700px){.op-call{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}.op-call>*{justify-content:center;text-align:center;min-height:42px;display:flex;align-items:center}}
