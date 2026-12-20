@@ -386,7 +386,9 @@ async function submitOrder(form){
   if(window.R2_CLOUD){ // спершу надсилаємо в базу; якщо не вийшло — кошик лишається, клієнт пробує ще раз
     const btn = document.querySelector("[form=orderForm][type=submit]") || {}; btn.disabled = true;
     try { await CLOUD.addOrder(order).catch(e => { if(e.code !== "23505") throw e; order.id = "R" + String(Math.random()).slice(2, 8); return CLOUD.addOrder(order); }); }
-    catch { btn.disabled = false; toast("Не вдалося надіслати замовлення — перевір інтернет і спробуй ще раз"); return; }
+    catch(e){ btn.disabled = false;
+      if(/account blocked/.test(e?.message)){ if(me()){ localStorage.removeItem("r2man_user"); accBtn(); } return toast("Замовлення неможливе: акаунт заблоковано. Напиши нам у чат, якщо це помилка"); }
+      toast("Не вдалося надіслати замовлення — перевір інтернет і спробуй ще раз"); return; }
   }
   if(me()) updateMe({city: order.customer.city, branch: order.customer.branch, ...(me().phone ? {} : {phone: normPhone(order.customer.phone)})}); // наступного разу не вводити адресу знову
   // копія в браузері — для «Моїх замовлень»; без бази це єдина копія (shortcut: тоді CRM їх не бачить)
