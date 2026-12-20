@@ -927,3 +927,6 @@ html,body{overflow-x:clip}
 .way b{font-size:13px;line-height:1.25}.way span{font:700 17px var(--font-body)}
 .way.on{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}
 .way[data-way=pre] span{color:#9a5b00}[data-theme=dark] .way[data-way=pre] span{color:#ffc65c}
+.pre-why.dep{margin-top:-8px}
+.pre-dep{margin:0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#ffb020 16%,transparent);color:#7a4800;font-size:13px;font-weight:600}
+[data-theme=dark] .pre-dep{color:#ffc65c}
