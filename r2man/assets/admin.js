@@ -681,7 +681,7 @@ function renderClients(){
     <td>${esc(x.city||"—")}</td><td><b>${x.n}</b>${x.n>1?' <span class="tag on">постійний</span>':''}</td><td><b>${money(x.sum)}</b></td>
     <td>${new Date(x.last).toLocaleDateString("uk-UA")}</td><td><div class="tags">${[...x.srcs].map(s => `<span class="tag">${esc(s)}</span>`).join("")}</div></td>
     <td><div class="c-act">${x.n ? `<button class="abtn ghost sm" data-client="${esc(phoneKey(x.phone) || x.name)}">Замовлення →</button>` : `<span class="mut">ще не купував</span>`}
-      ${x.login ? `<button class="abtn ghost sm" data-accblock="${esc(x.login)}" data-b="${x.blocked ? "" : "1"}">${x.blocked ? "Розблокувати" : "Заблокувати"}</button><button class="abtn ghost sm danger" data-accdel="${esc(x.login)}" aria-label="Видалити акаунт">Видалити</button>` : ""}</div></td></tr>`).join("")
+      ${x.login ? `${x.blocked ? `<button class="abtn ghost sm" data-accblock="${esc(x.login)}" data-b="">Розблокувати</button>` : ""}<button class="abtn ghost sm danger" data-accdel="${esc(x.login)}" aria-label="Видалити акаунт">Видалити</button>` : ""}</div></td></tr>`).join("")
     : `<tr><td colspan="7" class="empty-row">Клієнтів ще немає — вони з'являться після реєстрації на сайті або першого замовлення</td></tr>`;
 }
 
