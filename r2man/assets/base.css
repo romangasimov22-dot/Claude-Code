@@ -350,3 +350,6 @@
     *,*::before,*::after{animation:none!important;transition:none!important}
     .reveal{opacity:1;transform:none}
   }
+/* кнопки, у які легко влучити пальцем */
+.x{min-width:40px;min-height:40px;display:inline-grid;place-items:center}
+@media(pointer:coarse){.qty button{width:34px;height:34px}.del{padding:10px 2px}.back{padding:10px 0}}

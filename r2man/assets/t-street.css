@@ -973,3 +973,11 @@ html,body{overflow-x:clip}
 /* схований тост повністю зникає: на телефоні він у 2-3 рядки й раніше визирав з-під краю */
 .toast{opacity:0;visibility:hidden;transition:transform .45s var(--ease),opacity .3s,visibility 0s .45s}
 .toast.show{opacity:1;visibility:visible;transition:transform .45s var(--ease),opacity .2s}
+
+/* банер «під замовлення» — кнопка, відкриває каталог з товарами під замовлення */
+.pre-banner{width:100%;border:0;text-align:left;font:inherit;cursor:pointer;transition:transform .3s var(--ease),box-shadow .3s}
+.pre-banner:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(255,165,31,.35)}
+.pre-banner .pb-txt{display:grid;gap:4px;flex:1}
+.pre-banner .pb-go{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#1a1200;color:#ffcf5c;font:700 20px/1 var(--font-body);transition:transform .3s var(--ease)}
+.pre-banner:hover .pb-go{transform:translateX(4px)}
+@media(max-width:800px){.pre-banner .pb-go{width:36px;height:36px;font-size:17px}}

@@ -87,7 +87,7 @@ function matches(p){
     && (!f.colors.size || f.colors.has(p.color))
     && (!f.sizes.size || p.sizes.some(s => f.sizes.has(s)))
     && (!f.fav || favs.has(p.id))
-    && (!f.flags.has("new") || p.isNew) && (!f.flags.has("sale") || p.old) && (!f.flags.has("winter") || p.season==="Зима")
+    && (!f.flags.has("new") || p.isNew) && (!f.flags.has("sale") || p.old) && (!f.flags.has("winter") || p.season==="Зима") && (!f.flags.has("pre") || p.pre || mix(p))
     && (f.min==null || p.price >= f.min) && (f.max==null || p.price <= f.max);
 }
 const SORTS = {
@@ -144,7 +144,7 @@ function renderCatalog(){
   const chips = [
     ...(f.fav ? [["Обране", "fav"]] : []),
     ...(q ? [[`«${q}»`, "q"]] : []),
-    ...[...f.flags].map(v => [{new:"Новинки", sale:"Зі знижкою", winter:"Зимовий одяг"}[v], "flags:"+v]),
+    ...[...f.flags].map(v => [{new:"Новинки", sale:"Зі знижкою", winter:"Зимовий одяг", pre:"Під замовлення"}[v], "flags:"+v]),
     ...[...f.genders].map(v => [v==="Чоловіче" ? "Чоловікам" : "Жінкам", "genders:"+v]),
     ...[...f.cats].map(v => [v, "cats:"+v]),
     ...[...f.subs].map(v => [v, "subs:"+v]),
@@ -197,6 +197,7 @@ $("#cntNew").textContent = PRODUCTS.filter(p => p.isNew).length;
     + fresh.map(p => bxCard(p, "sm")).join(""));
 }
 $("#cntSale").textContent = PRODUCTS.filter(p => p.old).length;
+$("#cntPre").textContent = PRODUCTS.filter(p => p.pre || mix(p)).length;
 { // банер «Зимовий одяг» — лише коли є товари з сезоном «Зима»
   const n = PRODUCTS.filter(p => p.season==="Зима").length;
   $("#cntWinter").textContent = n; $("#cntWinterB").textContent = `${n} ${plural(n)}`; $("#winterB").hidden = !n;
@@ -435,6 +436,7 @@ const closeAll = () => { document.body.classList.remove("open","fopen"); if(step
 let backTrap = false;
 new MutationObserver(() => { const o = document.body.classList.contains("open") || document.body.classList.contains("fopen");
   if(o && !backTrap){ backTrap = true; history.pushState({panel:1}, ""); }
+  if(o && $("#toast .toast-act")) $("#toast").classList.remove("show"); // «… у кошику» не потрібне, коли кошик уже відкритий, і закривало його шапку
   else if(!o && backTrap){ backTrap = false; if(history.state?.panel) history.back(); }
 }).observe(document.body, {attributes:true, attributeFilter:["class"]});
 addEventListener("popstate", () => { if(backTrap){ backTrap = false; closeAll(); } });
