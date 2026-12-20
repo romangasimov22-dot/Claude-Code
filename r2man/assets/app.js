@@ -121,7 +121,7 @@ const cardHTML = (p, i, q="") => `
     <article class="card" style="animation-delay:${Math.min(i,8)*.05}s">
       <div class="media ${p.tone}">
         <a class="pic main ${p.tone}" href="#product-${p.id}" aria-label="Переглянути ${esc(p.brand+' '+p.name)}">${art(p)}${altView(p)}</a>
-        <div class="labels">${p.pre && !mix(p)?'<span class="pre">Під замовлення</span>':''}${p.top?'<span class="top">TOP</span>':''}${p.isNew?'<span>NEW</span>':''}${p.old?`<span class="sale">−${sale(p)}%</span>`:''}</div>
+        <div class="labels">${p.pre && !mix(p)?'<span class="pre">Під замовлення</span>':''}${mix(p)?'<span class="cheap">Дешевше під замовлення</span>':''}${p.top?'<span class="top">TOP</span>':''}${p.isNew?'<span>NEW</span>':''}${p.old?`<span class="sale">−${sale(p)}%</span>`:''}</div>
         <button class="fav card-fav ${favs.has(p.id)?'on':''}" data-fav="${p.id}" aria-label="Додати в обране">${HEART}</button>
         <button class="madd" data-madd="${p.id}" aria-label="Додати в кошик">+</button>
         <div class="qa"><p>${p.sizes[0]==="ONE SIZE" ? "Швидке додавання" : "Обери розмір і додай"}</p><div>${p.sizes.map(s=>`<button data-qadd="${p.id}" data-qsize="${s}">${s==="ONE SIZE" ? "+ Додати в кошик" : s}</button>`).join("")}</div></div>
