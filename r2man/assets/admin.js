@@ -723,6 +723,46 @@ console.assert(olxDesc({sub:"Кросівки", brand:"Salomon", name:"XT-6 Gore
 console.assert(olxDesc({sub:"Худі", brand:"Nike", name:"Худі Club Fleece", sizes:["S","M","L"], color:"Чорний"}).startsWith("Худі Nike Club Fleece\nРозміри: S, M, L.\nКолір: чорний"), "olxDesc letters");
 console.assert(olxDesc({sub:"Пуховики", brand:"The North Face", name:"Пуховик Nuptse", sizes:["M"], material:"Нейлон"}).startsWith("Пуховик The North Face Nuptse\nРозмір: M.\nМатеріал: нейлон"), "olxDesc own type");
 console.assert(olxSizes(["38","40","41"]) === "38, 40, 41" && olxSizes(["42"]) === "42", "olxSizes");
+// опис товару з назви й категорій: кнопка «Згенерувати» у формі товару (без ШІ — шаблони й ключові слова з назви)
+const DESC_TECH = [ // [ключове слово в назві, речення, 1 = лише для взуття]
+  [/gore-?tex|\bgtx\b/i, "Мембрана Gore-Tex не пропускає воду й вітер і при цьому дихає."],
+  [/\bgel\b|gel-/i, "Технологія GEL у підошві м'яко гасить удари — комфортно навіть після цілого дня на ногах.", 1],
+  [/air max/i, "Видима капсула Air Max в підошві дає легку амортизацію на кожному кроці.", 1],
+  [/air force|\baf1\b/i, "Культовий силует Air Force 1 — база, яка пасує майже до всього.", 1],
+  [/\bdunk\b/i, "Dunk — класичний баскетбольний силует, який давно став стрітвір-іконою.", 1],
+  [/jordan/i, "Силует Jordan — легенда баскетболу й вуличної моди.", 1],
+  [/boost/i, "Підошва Boost пружинить і повертає енергію з кожним кроком.", 1],
+  [/samba|gazelle|campus|spezial/i, "Низький ретро-силует із замшевими вставками — вічна класика.", 1],
+  [/new balance|\b(9060|2002r|530|550|990|1906r?)\b/i, "Підошва з амортизацією ABZORB/ENCAP тримає стопу й робить крок м'якшим.", 1],
+  [/salomon|xt-?\d|trail/i, "Цупкий протектор і надійна фіксація — однаково впевнено в місті й на бездоріжжі.", 1],
+  [/термо|утепл|thermo|winter|зимов/i, "Утеплена модель — тепло навіть у холодні дні."],
+  [/nuptse|пуховик|\bdown\b/i, "Пуховий утеплювач легкий і добре тримає тепло."],
+  [/fleece|фліс/i, "М'який фліс приємний до тіла й добре зберігає тепло."],
+  [/oversize|оверсайз/i, "Вільний оверсайз-крій — сучасний і зручний."],
+];
+const DESC_WEAR = {"Взуття":"Легко поєднуються з джинсами, карго чи спортивними штанами.", "Худі та світшоти":"Пасує до джинсів, карго й спортивних штанів — на кожен день.",
+  "Верхній одяг":"Пасує і до спортивного, і до повсякденного образу.", "Штани":"Поєднуйте з худі, футболками й кросівками.", "Шорти":"Ідеально на тепле літо з футболкою й кедами.",
+  "Футболки та поло":"Основа гардеробу — і під сорочку, і окремо."};
+function genDesc(d){
+  const lc = s => (s || "").trim().toLowerCase(), name = `${d.brand || ""} ${d.name || ""}`;
+  const who = {"Чоловіче":"Чоловіча модель.", "Жіноче":"Жіноча модель.", "Унісекс":"Модель унісекс — підійде і йому, і їй."}[d.gender] || "";
+  const sizes = (d.sizes || []).filter(Boolean), tech = DESC_TECH.filter(([re, , shoe]) => re.test(name) && (!shoe || d.cat === "Взуття")).map(t => t[1]).slice(0, 3);
+  return [
+    `${olxHead(d)}${d.cond === "Вживане" ? " (вживані, в хорошому стані)" : ""}. ${who}`.trim(),
+    ...tech,
+    DESC_WEAR[d.cat] || "Легко поєднується з базовим гардеробом.",
+    [d.color && `Колір: ${lc(d.color)}.`, d.season && `Сезон: ${lc(d.season)}.`, d.material && `Матеріал: ${d.material.trim().replace(/\.$/, "")}.`].filter(Boolean).join(" "),
+    sizes.length && `${sizes.length > 1 ? "Розміри" : "Розмір"} в наявності: ${olxSizes(sizes)}.`,
+  ].filter(Boolean).join("\n");
+}
+console.assert(genDesc({name:"Asics Gel-NYC Cream Putty", brand:"Asics", cat:"Взуття", sub:"Кросівки", gender:"Унісекс", color:"Кремовий", season:"Демісезон", sizes:["40","41","42"]})
+  === "Кросівки Asics Gel-NYC Cream Putty. Модель унісекс — підійде і йому, і їй.\nТехнологія GEL у підошві м'яко гасить удари — комфортно навіть після цілого дня на ногах.\nЛегко поєднуються з джинсами, карго чи спортивними штанами.\nКолір: кремовий. Сезон: демісезон.\nРозміри в наявності: 40-42.", "genDesc");
+$("#genDesc").onclick = () => {
+  const d = readForm();
+  if(!d.name.trim()) return fail(F, $("#ferr"), "Спершу введи назву товару", "name");
+  if(F.elements.desc.value.trim() && !confirm("Замінити поточний опис згенерованим?")) return;
+  F.elements.desc.value = genDesc(d); F.elements.desc.dispatchEvent(new Event("input", {bubbles:true})); toast("Опис згенеровано — перевір і за потреби підправ");
+};
 function openOlx(id){
   const p = items.find(x => x.id===id), f = $("#olxForm"); olxId = id;
   $("#olxTitle").textContent = `OLX · ${sku(id)}`;

@@ -955,3 +955,4 @@ html,body{overflow-x:clip}
 .bx-st svg{width:17px!important;height:17px!important}
 .bx-st span{grid-area:t!important;font:500 13px/1.2 var(--font-body)!important;letter-spacing:.06em;text-transform:uppercase;opacity:.7!important;color:#fff}
 @media(max-width:860px){.bx-st{padding:16px 14px 6px!important}.bx-st div{padding:10px 0!important}.bx-st b{font-size:34px!important}.bx-st i{width:28px!important;height:28px!important}.bx-st span{font-size:10px!important}}
+.pm-info details p{white-space:pre-line}
