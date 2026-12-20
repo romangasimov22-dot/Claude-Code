@@ -2,8 +2,9 @@
    Є збережена копія — показуємо її майже одразу; свіжі дані прийдуть пізніше й запропонують оновити.
    Демо-товари з products.js при підключеній базі не показуються ніколи. */
 (function(){
+  var V = (document.currentScript.src.split("?")[1] || ""); V = V ? "?" + V : ""; // версія з index.html, щоб після оновлення не брався старий кеш
   var load = function(src){ return new Promise(function(ok, no){ var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.body.append(s); }); };
-  var app = function(){ load("assets/app.js"); };
+  var app = function(){ load("assets/app.js" + V); };
   var C = window.R2_SUPABASE;
   if(!(C && C.url && C.key)) return app();
 
@@ -22,7 +23,7 @@
     try { localStorage.setItem("r2man_shop", s); } catch(e){} // запас на випадок, якщо база не відповість
     return {d: d, s: s};
   });
-  var lib = load("assets/vendor/supabase.js").then(function(){ return load("assets/cloud.js"); }).catch(function(e){ console.warn("Бібліотека бази не завантажилась", e); });
+  var lib = load("assets/vendor/supabase.js" + V).then(function(){ return load("assets/cloud.js" + V); }).catch(function(e){ console.warn("Бібліотека бази не завантажилась", e); });
 
   // є копія — чекаємо свіже недовго; копії нема — чекаємо довше, показуючи заглушки карток
   var shown = Promise.race([fresh, wait(cache ? 1500 : 15000)]).then(function(f){ use(f.d); return f.s; }, function(e){
