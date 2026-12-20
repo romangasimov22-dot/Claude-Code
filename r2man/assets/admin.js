@@ -392,7 +392,7 @@ F.addEventListener("submit", e => {
   if(bad) return fail(F, $("#ferr"), bad[1], bad[2]);
   if(d.sizes.includes("ONE SIZE") && d.sizes.length > 1) d.sizes = ["ONE SIZE"];
   if(editing === null){ items.unshift(clean({...d, id:nextId(), added:Date.now()})); }
-  else { const i = items.findIndex(p => p.id===editing); items[i] = clean({...d, id:editing, added:items[i].added}); }
+  else { const i = items.findIndex(p => p.id===editing); items[i] = clean({...d, id:editing, added:items[i].added, olx:items[i].olx}); } // olx не в формі — без цього збереження знімало позначку
   if(saveItems()){ $("#edit").close(); renderRows(); toast(editing === null ? "Товар додано" : "Зміни збережено"); }
 });
 // показує, що саме не заповнено: повідомлення, прокрутка до поля і червона рамка
