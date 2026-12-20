@@ -939,3 +939,5 @@ html,body{overflow-x:clip}
 .pre-banner b{font:700 clamp(17px,2.2vw,24px)/1.2 var(--font-body)}
 .pre-banner small{font-size:14px;font-weight:600;opacity:.75}
 @media(max-width:800px){.pre-banner{padding:16px 18px;gap:14px;border-radius:20px}.pre-banner .pb-ico{width:44px;height:44px}}
+
+.pm-info .prices.big .pk{flex-basis:100%;font:600 11px/1 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}

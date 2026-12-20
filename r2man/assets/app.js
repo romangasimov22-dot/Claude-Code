@@ -44,6 +44,7 @@ let cols = Math.max(4, +localStorage.getItem("r2man_cols") || 4); // стари�
 const slim = i => ({id:i.id, brand:i.brand, name:i.name, sub:i.sub, tone:i.tone, icon:i.icon, price:i.price, size:i.size, qty:i.qty, pre: i.pre ?? (PRODUCTS.find(p => p.id === i.id)?.pre || undefined)});
 const mix = p => !p.pre && p.prePrice > 0 && p.prePrice < p.price; // є і «сьогодні», і дешевше «під замовлення»
 const preMode = {}; // id → true, якщо в товарі обрано «під замовлення»
+const pkH = p => p.pre || mix(p) && preMode[p.id] ? `<span class="pk">Ціна під замовлення</span>` : mix(p) ? `<span class="pk">Ціна на вже</span>` : "";
 const stockH = p => p.pre || mix(p) && preMode[p.id] ? `<span class="stockline pre"><i></i>Під замовлення · доставка до 14 днів</span>` : `<span class="stockline"><i></i>${mix(p) ? "В наявності · відправка сьогодні" : "В наявності"}</span>`;
 const full = i => ({...PRODUCTS.find(p => p.id === i.id), ...i}); // фото для показу беремо з каталогу
 function save(){ localStorage.setItem("r2man_cart", JSON.stringify(cart.map(slim))); }
@@ -264,7 +265,7 @@ function openProduct(id){
     <span class="brand">${esc(p.brand)} · ${esc(p.sub || p.cat)}</span>
     <h2 id="pmTitle">${esc(p.name)}</h2>
     <button class="pm-sku" data-copy="${sku(p.id)}" title="Скопіювати ID">ID <b>${sku(p.id)}</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
-    <div class="prices big"><span class="price">${priceH(p.price)}</span>${p.old?`<span class="old">${money(p.old)}</span><span class="save">Економія ${money(p.old-p.price)}</span>`:''}</div>
+    <div class="prices big">${pkH(p)}<span class="price">${priceH(p.price)}</span>${p.old?`<span class="old">${money(p.old)}</span><span class="save">Економія ${money(p.old-p.price)}</span>`:''}</div>
     <div class="pm-meta"><span>Колір: <b>${esc(p.color)}</b></span>${stockH(p)}</div>${p.pre || mix(p) ? `<p class="pre-why">Товари під замовлення йдуть за нижчою ціною</p><p class="pre-why dep">Під замовлення потрібно внести 50% від суми товару</p>` : ""}
     ${mix(p) ? `<div><div class="lbl">Як отримати</div><div class="ways">
       <button class="way${preMode[p.id] ? "" : " on"}" data-way="now" data-id="${p.id}"><b>Відправка сьогодні</b><span>${money(p.price)}</span></button>
@@ -544,7 +545,7 @@ document.addEventListener("click", e => {
   if(d.size){ picked[d.id]=d.size; document.querySelectorAll(`[data-size][data-id="${d.id}"]`).forEach(b=>b.classList.toggle("on", b.dataset.size===d.size)); }
   else if(d.way){ const p = PRODUCTS.find(x => x.id == d.id); preMode[p.id] = d.way === "pre";
     document.querySelectorAll(`[data-way][data-id="${d.id}"]`).forEach(b => b.classList.toggle("on", b === t));
-    const pr = preMode[p.id] ? p.prePrice : p.price; $(".prices.big .price").innerHTML = priceH(pr); $(".pm-bar b").textContent = money(pr); document.querySelectorAll(".prices.big .old, .prices.big .save").forEach(x => x.hidden = preMode[p.id]);
+    const pr = preMode[p.id] ? p.prePrice : p.price; $(".prices.big .price").innerHTML = priceH(pr); $(".prices.big .pk").outerHTML = pkH(p); $(".pm-bar b").textContent = money(pr); document.querySelectorAll(".prices.big .old, .prices.big .save").forEach(x => x.hidden = preMode[p.id]);
     $(".pm-meta .stockline").outerHTML = stockH(p); }
   else if(d.add){
     const p = PRODUCTS.find(x=>x.id==d.add);
