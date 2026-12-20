@@ -414,7 +414,7 @@ async function submitOrder(form){
       <dl class="rc-info"><div><dt>Отримувач</dt><dd>${esc(c.name)}<br>${esc(c.phone)}</dd></div><div><dt>Доставка</dt><dd>Нова пошта, ${esc(c.city)}<br>відділення ${esc(c.branch)}</dd></div><div><dt>Оплата</dt><dd>${esc(c.pay || "")}</dd></div></dl>
       <div class="rc-total"><span>Разом · ${n} ${plural(n)}</span><b>${money(order.total)}</b></div>
     </div>
-    <ol class="rc-steps"><li class="on"><b>Прийнято</b><small>щойно</small></li><li><b>Дзвінок</b><small>підтвердимо дані</small></li><li><b>Відправка</b><small>в день замовлення</small></li></ol>
+    <ol class="rc-steps"><li class="on"><b>Прийнято</b><small>щойно</small></li><li><b>Підтвердження</b><small>напишемо в месенджер</small></li><li><b>Відправка</b><small>в день замовлення</small></li></ol>
   </div>`;
   $("#drawerFoot").innerHTML = `${me() ? `<button class="btn ghost" data-acc="login">Мої замовлення</button>` : ""}<button class="btn" id="closeDone">Продовжити покупки</button>`;
   $("#count").textContent = 0; $("#count2").hidden = true;

@@ -169,7 +169,7 @@ function spark(values){
 }
 console.assert(range(7)[1] - range(7)[0] === 7*DAY && range(7,1)[1] === range(7)[0], "range()");
 const attention = () => [
-  [orders.filter(o => (o.status||"Нове")==="Нове").length, "Передзвонити новим клієнтам", "orders:Нове", "hot"],
+  [orders.filter(o => (o.status||"Нове")==="Нове").length, "Підтвердити нові замовлення", "orders:Нове", "hot"],
   [orders.filter(o => o.status==="Підтверджено" && !o.ttn).length, "Вписати ТТН для підтверджених", "orders:Підтверджено", ""],
   [items.filter(p => !p.hidden && !p.cost).length, "Вказати ціну закупівлі (для маржі)", "products:nocost", ""],
   [cloudOn ? items.filter(p => p.imgs?.some(u => u.startsWith("data:"))).length : 0, "Товарів з фото поза сховищем — сайт вантажиться повільно. Перенести", "migrate", "hot"],
@@ -855,7 +855,7 @@ function show(v){
   const h = new Date().getHours(), fresh = orders.filter(o => (o.status||"Нове")==="Нове").length;
   $("#vTitle").textContent = v==="overview" ? (h < 12 ? "Доброго ранку" : h < 18 ? "Доброго дня" : "Доброго вечора") : VIEWS[v];
   $("#vSub").textContent = {
-    overview: new Date().toLocaleDateString("uk-UA", {weekday:"long", day:"numeric", month:"long"}) + (fresh ? ` · нових замовлень, що чекають на дзвінок: ${fresh}` : " · нових замовлень немає"),
+    overview: new Date().toLocaleDateString("uk-UA", {weekday:"long", day:"numeric", month:"long"}) + (fresh ? ` · нових замовлень, що чекають на підтвердження: ${fresh}` : " · нових замовлень немає"),
     products: `${items.length} товарів · ${items.filter(p => !p.hidden).length} на сайті`,
     orders: `${orders.length} замовлень · нових: ${fresh}`,
     clients: "Хто купував, скільки разів і на яку суму",
