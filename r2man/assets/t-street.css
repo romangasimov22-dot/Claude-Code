@@ -943,3 +943,15 @@ html,body{overflow-x:clip}
 .pm-info .prices.big .pk{flex-basis:100%;font:600 11px/1 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .pm-info .buynow.pre-buy{border-color:#e8a33d;color:#9a5a00}
 [data-theme=dark] .pm-info .buynow.pre-buy{color:#ffc65c}
+
+/* «R2MAN у цифрах» — темна плитка з великими рожевими цифрами */
+.bx-st{background:#0b0b0b;color:#fff;display:flex!important;flex-direction:column;gap:0!important;padding:24px 24px 10px!important;background-image:radial-gradient(circle at 120% -10%,rgba(254,156,195,.45),transparent 50%),radial-gradient(circle at -20% 110%,rgba(254,156,195,.18),transparent 45%)}
+.bx-st small{opacity:.55;padding:0 0 8px;color:#fff}
+.bx-st div,[data-theme=dark] .bx-st div{flex:1;display:grid!important;grid-template:"n i" auto "t t" auto/1fr auto!important;align-content:center;gap:4px 10px!important;background:none!important;border-radius:0!important;padding:14px 2px!important;border-top:1px solid rgba(255,255,255,.12)}
+.bx-st div:hover{transform:none}
+.bx-st b{grid-area:n!important;font:700 clamp(40px,4.4vw,64px)/.9 var(--font-display)!important;color:var(--accent);transition:transform .35s var(--ease);transform-origin:left}
+.bx-st div:hover b{transform:scale(1.06)}
+.bx-st i{grid-area:i!important;width:34px!important;height:34px!important;border-radius:50%!important;background:rgba(254,156,195,.14);color:var(--accent);align-self:start}
+.bx-st svg{width:17px!important;height:17px!important}
+.bx-st span{grid-area:t!important;font:500 13px/1.2 var(--font-body)!important;letter-spacing:.06em;text-transform:uppercase;opacity:.7!important;color:#fff}
+@media(max-width:860px){.bx-st{padding:16px 14px 6px!important}.bx-st div{padding:10px 0!important}.bx-st b{font-size:34px!important}.bx-st i{width:28px!important;height:28px!important}.bx-st span{font-size:10px!important}}
