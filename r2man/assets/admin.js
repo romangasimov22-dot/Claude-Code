@@ -10,6 +10,8 @@ const COND = ["Нове","Вживане"], SEASONS = ["Демісезон","З�
 const GENDERS = ["Чоловіче","Жіноче","Унісекс"];
 // маржа: ціна продажу мінус закупівля (null — закупівлю не вказано)
 const margin = p => p.cost ? p.price - p.cost : null;
+const prePr = p => p.pre ? p.price : p.prePrice || p.price; // ціна, за якою йде товар під замовлення
+const marginCn = p => p.costCn ? prePr(p) - p.costCn : null; // маржа під замовлення з Китаю
 console.assert(margin({price:1000, cost:600}) === 400 && margin({price:1000}) === null, "margin()");
 const sku = id => "R2-" + String(id).padStart(4,"0");
 // замовлення пише будь-хто з сайту — перед показом у CRM приводимо поля до чисел і безпечних значень (захист від XSS)
@@ -124,6 +126,7 @@ function clean(p){
   if(sups.length) out.sups = sups;
   if(str(p.note)) out.note = str(p.note).slice(0, 1000);
   if(num(p.cost)) out.cost = num(p.cost);
+  if(num(p.costCn)) out.costCn = num(p.costCn);
   if(GENDERS.includes(p.gender)) out.gender = p.gender;
   if(num(p.old) > out.price) out.old = num(p.old);
   if(num(p.prePrice) > 0 && num(p.prePrice) < out.price) out.prePrice = num(p.prePrice);
@@ -173,7 +176,7 @@ const attention = () => [
   [items.filter(p => p.hidden).length, "Прихованих товарів", "products:hidden", ""],
 ].filter(a => a[0]);
 // маржа замовлень: рахуємо за поточною закупівлею товарів; товари без закупівлі не враховуються
-const profit = list => list.reduce((s,o) => s + (o.items||[]).reduce((a,i) => { const c = items.find(p => p.id==i.id)?.cost; return a + (c ? (i.price - c) * (+i.qty||0) : 0); }, 0), 0);
+const profit = list => list.reduce((s,o) => s + (o.items||[]).reduce((a,i) => { const p = items.find(p => p.id==i.id), c = i.pre && p?.costCn ? p.costCn : p?.cost; return a + (c ? (i.price - c) * (+i.qty||0) : 0); }, 0), 0);
 function renderStats(){
   const fresh = orders.filter(o => !o.status || o.status === "Нове").length;
   $("#newOrders").textContent = fresh; $("#newOrders").hidden = !fresh; $("#prodCount").textContent = items.length;
@@ -236,8 +239,9 @@ function openInfo(p){ if(!p) return;
     <div class="ic-top"><span class="th pic ${p.tone}">${thumb(p)}</span><div><small>${esc(p.brand)} · ${esc(p.sub || p.cat)}</small><h3>${esc(p.name)}</h3>
       <div class="ic-tags">${p.hidden ? "<i>Приховано</i>" : "<i class=on>На сайті</i>"}${p.olx ? "<i class=olx>OLX</i>" : ""}${p.top ? "<i>★ TOP</i>" : ""}${p.pre ? "<i>Під замовлення</i>" : ""}</div></div></div>
     <div class="ic-money"><div><span>Ціна</span><b>${money(p.price)}</b>${p.old ? `<small><s>${money(p.old)}</s></small>` : ""}</div>
-      <div><span>Закупівля</span><b>${p.cost ? money(p.cost) : "—"}</b></div>
+      <div><span>Закупівля</span><b>${p.cost ? money(p.cost) : "—"}</b>${p.costCn ? `<small>Китай ${money(p.costCn)}</small>` : ""}</div>
       <div class="${m == null ? "" : m > 0 ? "pos" : "neg"}"><span>Маржа</span><b>${m == null ? "—" : money(m)}</b>${m == null ? "" : `<small>${Math.round(m / p.price * 100)}%</small>`}</div></div>
+    ${p.costCn ? row("З Китаю", `Закупівля ${money(p.costCn)} · маржа <b>${money(marginCn(p))}</b> (${Math.round(marginCn(p) / prePr(p) * 100)}%)`) : ""}
     ${row("Артикул", copy(sku(p.id)))}
     ${row("Постачальник", (p.sups || []).map(x => `<div class="ic-sup"><b>${esc(x.s || "—")}</b>${x.sku ? copy(x.sku) : "<em>без артикулу</em>"}</div>`).join(""))}
     ${row("Розміри", esc((p.sizes || []).join(" · ")))}
@@ -267,7 +271,7 @@ function renderRows(){
       <td><label class="rn"><input type="checkbox" data-sel="${p.id}" ${sel.has(p.id)?'checked':''} aria-label="Вибрати"><span title="Номер оголошення">${i + 1}</span></label></td>
       <td><div class="prod"><button type="button" class="th pic ${p.tone}" data-info="${p.id}" title="Картка товару">${thumb(p)}</button><div><button type="button" class="pname" data-info="${p.id}" title="Картка товару">${esc(p.name)}</button><small>${esc(p.brand)} · ${esc(p.sub || p.cat)} · ${sku(p.id)}</small>${p.sups || p.note ? `<div class="sups">${(p.sups||[]).map(x => `<button type="button" class="sup-chip" data-skucopy="${esc(x.sku)}" title="${x.sku ? "Скопіювати артикул" : ""}"><b>${esc(x.s || "Постачальник?")}</b>${x.sku ? `<span>${esc(x.sku)}</span>` : ""}</button>`).join("")}${p.note ? `<span class="sup-note" title="${esc(p.note)}">📝 ${esc(p.note.length > 60 ? p.note.slice(0, 60) + "…" : p.note)}</span>` : ""}</div>` : ""}</div></div></td>
       <td><button class="price-ed" data-price="${p.id}" title="Змінити ціну"><b>${money(p.price)}</b>${p.old?`<small><s>${money(p.old)}</s> −${Math.round((1-p.price/p.old)*100)}%</small>`:''}${p.prePrice?`<small class="pp">під замовл. ${money(p.prePrice)}</small>`:''}</button></td>
-      <td>${margin(p) == null ? `<span class="mg none" title="Вкажи закупівлю в товарі">—</span>` : `<span class="mg ${margin(p) > 0 ? "" : "neg"}"><b>${money(margin(p))}</b><small>${Math.round(margin(p)/p.price*100)}% · закуп. ${money(p.cost)}</small></span>`}</td>
+      <td>${margin(p) == null ? `<span class="mg none" title="Вкажи закупівлю в товарі">—</span>` : `<span class="mg ${margin(p) > 0 ? "" : "neg"}"><b>${money(margin(p))}</b><small>${Math.round(margin(p)/p.price*100)}% · закуп. ${money(p.cost)}</small></span>`}${marginCn(p) == null ? "" : `<span class="mg cn ${marginCn(p) > 0 ? "" : "neg"}" title="Під замовлення з Китаю: ${money(prePr(p))} − ${money(p.costCn)}"><small>Китай: <b>${money(marginCn(p))}</b> · закуп. ${money(p.costCn)}</small></span>`}</td>
       <td><div class="tags">
         <button class="tag ${p.hidden?'':'on'}" data-tog="${p.id}:hidden" title="Показати / приховати">${p.hidden?'Приховано':'На сайті'}</button>
         <button class="tag top ${p.top?'on':''}" data-tog="${p.id}:top" title="Підняти в топ">${p.top?'★ TOP':'☆ У топ'}</button>
@@ -329,8 +333,10 @@ function setRadio(name, value, otherName){
 function formInfo(){
   const dc = +F.elements.disc.value, old = dc ? +F.elements.price.value : 0, pr = dc || +F.elements.price.value;
   const cost = +F.elements.cost.value, m = pr && cost ? pr - cost : null;
+  const cn = +F.elements.costCn.value, ppr = F.elements.pre.checked ? pr : +F.elements.prePrice.value || pr, mc = ppr && cn ? ppr - cn : null;
   $("#calc").innerHTML = [pr && old > pr ? `Знижка <b>−${Math.round((1-pr/old)*100)}%</b> · економія ${money(old-pr)}` : old && old <= pr ? `<span class="danger">Ціна зі знижкою має бути меншою за звичайну</span>` : "",
-    m == null ? "" : `Маржа <b class="${m > 0 ? "" : "danger"}">${money(m)}</b> · ${Math.round(m/pr*100)}% від ціни`].filter(Boolean).join(" &nbsp;·&nbsp; ");
+    m == null ? "" : `Маржа <b class="${m > 0 ? "" : "danger"}">${money(m)}</b> · ${Math.round(m/pr*100)}% від ціни`,
+    mc == null ? "" : `Під замовлення з Китаю <b class="${mc > 0 ? "" : "danger"}">${money(mc)}</b> · ${Math.round(mc/ppr*100)}%`].filter(Boolean).join(" &nbsp;·&nbsp; ");
   $("#szCount").textContent = `вибрано ${F.querySelectorAll('[name=sizes]:checked').length}`;
 }
 // навігація по розділах форми з позначкою «заповнено»
@@ -355,7 +361,7 @@ function openForm(p){
   $("#ftitle").textContent = p ? `Редагування · ${sku(p.id)}` : "Новий товар";
   $("#fdel").hidden = !p;
   const v = p || {tone:"light", icon:"tee", sizes:[]};
-  for(const k of ["name","price","cost","note","material","desc","prePrice"]) F.elements[k].value = v[k] ?? "";
+  for(const k of ["name","price","cost","note","material","desc","prePrice","costCn"]) F.elements[k].value = v[k] ?? "";
   if(v.old){ F.elements.price.value = v.old; F.elements.disc.value = v.price; }
   for(const k of ["top","hidden","pre"]) F.elements[k].checked = !!v[k];
   F.querySelectorAll("[name=sizes]").forEach(c => c.checked = v.sizes.includes(c.value));

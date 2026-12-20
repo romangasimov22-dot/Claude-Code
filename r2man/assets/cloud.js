@@ -1,6 +1,6 @@
 // Спільна база (Supabase). Якщо config.js порожній — CLOUD = null і все працює локально, як раніше.
 // поля товару, яких не бачить сайт
-const R2_PRIVATE = ["sups", "note", "cost", "supplier", "supSku"]; // supplier/supSku — старий формат (до кількох постачальників)
+const R2_PRIVATE = ["sups", "note", "cost", "costCn", "supplier", "supSku"]; // supplier/supSku — старий формат (до кількох постачальників)
 const CLOUD = (() => {
   const c = window.R2_SUPABASE || {};
   if(!c.url || !c.key || !window.supabase) return null;
