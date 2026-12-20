@@ -126,6 +126,7 @@ function clean(p){
   if(num(p.cost)) out.cost = num(p.cost);
   if(GENDERS.includes(p.gender)) out.gender = p.gender;
   if(num(p.old) > out.price) out.old = num(p.old);
+  if(num(p.prePrice) > 0 && num(p.prePrice) < out.price) out.prePrice = num(p.prePrice);
   if(num(p.added)) out.added = num(p.added); // дата додавання — від неї 3 дні позначки NEW
   for(const k of ["top","hidden","pre"]) if(p[k]) out[k] = true;
   if(p.olx) out.olx = /^https:\/\/([\w-]+\.)*olx\.ua\//.test(p.olx) ? String(p.olx).slice(0, 500) : true; // посилання на оголошення або просто «на OLX»
@@ -265,7 +266,7 @@ function renderRows(){
     return `<tr class="${p.hidden?'off':''}">
       <td><label class="rn"><input type="checkbox" data-sel="${p.id}" ${sel.has(p.id)?'checked':''} aria-label="Вибрати"><span title="Номер оголошення">${i + 1}</span></label></td>
       <td><div class="prod"><button type="button" class="th pic ${p.tone}" data-info="${p.id}" title="Картка товару">${thumb(p)}</button><div><button type="button" class="pname" data-info="${p.id}" title="Картка товару">${esc(p.name)}</button><small>${esc(p.brand)} · ${esc(p.sub || p.cat)} · ${sku(p.id)}</small>${p.sups || p.note ? `<div class="sups">${(p.sups||[]).map(x => `<button type="button" class="sup-chip" data-skucopy="${esc(x.sku)}" title="${x.sku ? "Скопіювати артикул" : ""}"><b>${esc(x.s || "Постачальник?")}</b>${x.sku ? `<span>${esc(x.sku)}</span>` : ""}</button>`).join("")}${p.note ? `<span class="sup-note" title="${esc(p.note)}">📝 ${esc(p.note.length > 60 ? p.note.slice(0, 60) + "…" : p.note)}</span>` : ""}</div>` : ""}</div></div></td>
-      <td><button class="price-ed" data-price="${p.id}" title="Змінити ціну"><b>${money(p.price)}</b>${p.old?`<small><s>${money(p.old)}</s> −${Math.round((1-p.price/p.old)*100)}%</small>`:''}</button></td>
+      <td><button class="price-ed" data-price="${p.id}" title="Змінити ціну"><b>${money(p.price)}</b>${p.old?`<small><s>${money(p.old)}</s> −${Math.round((1-p.price/p.old)*100)}%</small>`:''}${p.prePrice?`<small class="pp">під замовл. ${money(p.prePrice)}</small>`:''}</button></td>
       <td>${margin(p) == null ? `<span class="mg none" title="Вкажи закупівлю в товарі">—</span>` : `<span class="mg ${margin(p) > 0 ? "" : "neg"}"><b>${money(margin(p))}</b><small>${Math.round(margin(p)/p.price*100)}% · закуп. ${money(p.cost)}</small></span>`}</td>
       <td><div class="tags">
         <button class="tag ${p.hidden?'':'on'}" data-tog="${p.id}:hidden" title="Показати / приховати">${p.hidden?'Приховано':'На сайті'}</button>
@@ -354,7 +355,7 @@ function openForm(p){
   $("#ftitle").textContent = p ? `Редагування · ${sku(p.id)}` : "Новий товар";
   $("#fdel").hidden = !p;
   const v = p || {tone:"light", icon:"tee", sizes:[]};
-  for(const k of ["name","price","cost","note","material","desc"]) F.elements[k].value = v[k] ?? "";
+  for(const k of ["name","price","cost","note","material","desc","prePrice"]) F.elements[k].value = v[k] ?? "";
   if(v.old){ F.elements.price.value = v.old; F.elements.disc.value = v.price; }
   for(const k of ["top","hidden","pre"]) F.elements[k].checked = !!v[k];
   F.querySelectorAll("[name=sizes]").forEach(c => c.checked = v.sizes.includes(c.value));
@@ -380,7 +381,8 @@ F.addEventListener("submit", e => {
   const bad = [[!d.name.trim(), "Введи назву товару", "name"], [!d.brand, "Вибери бренд", "brand"], [!d.cat, "Вибери категорію", "cat"],
     [CAT_TREE[d.cat] && !d.sub, "Вибери підкатегорію", "sub"], [!(+d.price > 0) || +d.disc > 0 && !(+d.old > 0), "Вкажи ціну", "price"],
     [!d.color, "Вибери колір", "color"], [!d.sizes.length, "Вибери хоча б один розмір", "sizes"],
-    [d.old && +d.old <= +d.price, "Ціна зі знижкою має бути меншою за звичайну", "disc"]].find(c => c[0]);
+    [d.old && +d.old <= +d.price, "Ціна зі знижкою має бути меншою за звичайну", "disc"],
+    [+d.prePrice > 0 && +d.prePrice >= +d.price, "Ціна під замовлення має бути нижчою за ціну з наявності", "prePrice"]].find(c => c[0]);
   if(bad) return fail(F, $("#ferr"), bad[1], bad[2]);
   if(d.sizes.includes("ONE SIZE") && d.sizes.length > 1) d.sizes = ["ONE SIZE"];
   if(editing === null){ items.unshift(clean({...d, id:nextId(), added:Date.now()})); }
@@ -470,9 +472,9 @@ const msgLinks = (phone, pick) => { let d = String(phone || "").replace(/\D/g, "
   return `<a class="abtn${on("Viber")} sm" href="viber://chat?number=%2B${d}" title="${t("Viber")}">Viber</a><a class="abtn${on("Telegram")} sm" target="_blank" rel="noopener" href="https://t.me/+${d}" title="${t("Telegram")}">Telegram</a><a class="abtn${on("WhatsApp")} sm" target="_blank" rel="noopener" href="https://wa.me/${d}" title="${t("WhatsApp")}">WhatsApp</a>`; };
 console.assert(msgLinks("+380 67 123 45 67").includes("number=%2B380671234567") && msgLinks("0671234567", "WhatsApp").includes('pick sm" target="_blank" rel="noopener" href="https://wa.me/380671234567"') && msgLinks("<x>") === "", "msgLinks");
 // ціна із сайту приходить від покупця — підсвічуємо, якщо вона нижча, ніж зараз у каталозі
-const priceOff = (o, it) => { const p = src(o) === "Сайт" && items.find(x => x.id === it.id); return p && it.price < p.price ? p.price : 0; };
+const priceOff = (o, it) => { const p = src(o) === "Сайт" && items.find(x => x.id === it.id), ok = p && (it.pre && p.prePrice ? p.prePrice : p.price); return p && it.price < ok ? ok : 0; };
 const phoneKey = ph => String(ph||"").replace(/\D/g, "").slice(-9);
-const orderText = o => { const c = o.customer||{}; return `Замовлення ${o.id}\n${c.name}, ${c.phone}\n${c.city}, НП ${c.branch}\n${c.pay}${c.msgr ? `, підтвердити в ${c.msgr}` : ""}\n` + (o.items||[]).map(i => `- ${i.id ? sku(i.id)+" " : ""}${i.brand} ${i.name}, ${i.size} × ${i.qty} — ${money(i.price*i.qty)}`).join("\n") + `\nРазом: ${money(o.total)}` + (c.comment ? `\nКоментар: ${c.comment}` : "") + (o.note ? `\nНотатка: ${o.note}` : ""); };
+const orderText = o => { const c = o.customer||{}; return `Замовлення ${o.id}\n${c.name}, ${c.phone}\n${c.city}, НП ${c.branch}\n${c.pay}${c.msgr ? `, підтвердити в ${c.msgr}` : ""}\n` + (o.items||[]).map(i => `- ${i.id ? sku(i.id)+" " : ""}${i.brand} ${i.name}, ${i.size} × ${i.qty}${i.pre ? " (під замовлення)" : ""} — ${money(i.price*i.qty)}`).join("\n") + `\nРазом: ${money(o.total)}` + (c.comment ? `\nКоментар: ${c.comment}` : "") + (o.note ? `\nНотатка: ${o.note}` : ""); };
 // ---------- замовлення: таблиця + картка вибраного ----------
 let oSel = null; // індекс вибраного замовлення в orders
 const ago = d => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 1 ? "щойно" : m < 60 ? `${m} хв` : m < 1440 ? `${Math.round(m/60)} год` : m < 2880 ? "вчора" : `${Math.round(m/1440)} дн`; };

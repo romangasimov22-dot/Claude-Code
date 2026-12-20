@@ -41,7 +41,10 @@ let step = "cart";
 const seen = JSON.parse(localStorage.getItem("r2man_seen") || "[]");
 let cols = Math.max(4, +localStorage.getItem("r2man_cols") || 4); // старий вибір «3» → 4
 // у кошику й замовленні — лише те, що треба, без фото (фото в base64 роздували замовлення понад ліміт бази й переповнювали пам'ять браузера)
-const slim = i => ({id:i.id, brand:i.brand, name:i.name, sub:i.sub, tone:i.tone, icon:i.icon, price:i.price, size:i.size, qty:i.qty, pre: PRODUCTS.find(p => p.id === i.id)?.pre || i.pre || undefined});
+const slim = i => ({id:i.id, brand:i.brand, name:i.name, sub:i.sub, tone:i.tone, icon:i.icon, price:i.price, size:i.size, qty:i.qty, pre: i.pre ?? (PRODUCTS.find(p => p.id === i.id)?.pre || undefined)});
+const mix = p => !p.pre && p.prePrice > 0 && p.prePrice < p.price; // є і «сьогодні», і дешевше «під замовлення»
+const preMode = {}; // id → true, якщо в товарі обрано «під замовлення»
+const stockH = p => p.pre || mix(p) && preMode[p.id] ? `<span class="stockline pre"><i></i>Під замовлення · доставка до 14 днів</span>` : `<span class="stockline"><i></i>${mix(p) ? "В наявності · відправка сьогодні" : "В наявності"}</span>`;
 const full = i => ({...PRODUCTS.find(p => p.id === i.id), ...i}); // фото для показу беремо з каталогу
 function save(){ localStorage.setItem("r2man_cart", JSON.stringify(cart.map(slim))); }
 // товари, які в адмінці видалили або приховали, прибираємо з кошика, обраного й переглянутих; ціну й назву беремо актуальні
@@ -124,7 +127,7 @@ const cardHTML = (p, i, q="") => `
       <div class="info">
         <span class="brand">${hl(p.brand,q)}</span>
         <h3><a href="#product-${p.id}">${hl(p.name,q)}</a></h3>
-        <div class="cost">${priceH(p.price)}${p.old?`<s>${money(p.old)}</s>`:''}</div>
+        <div class="cost">${priceH(p.price)}${p.old?`<s>${money(p.old)}</s>`:''}</div>${mix(p) ? `<div class="pre-from">або ${money(p.prePrice)} під замовлення</div>` : ""}
         <div class="meta">${p.sizes[0]==="ONE SIZE" ? "<span>One size</span>" : `<span class="szs">${p.sizes.slice(0,5).map(s=>`<i class="${f.sizes.has(s)?'hit':''}">${s}</i>`).join("")}${p.sizes.length>5?`<i>+${p.sizes.length-5}</i>`:''}</span>`}</div>
       </div>
     </article>`;
@@ -250,6 +253,7 @@ function setSlide(i){
   $("#counter").textContent = `${slide+1} / ${slides}`;
 }
 function openProduct(id){
+  delete preMode[id]; // щоразу починаємо з «відправка сьогодні»
   const p = PRODUCTS.find(x => x.id===id);
   if(!p) return closeProduct();
   const v = views(p); slides = v.length; $(".pm-gallery").classList.toggle("one", slides < 2);
@@ -261,7 +265,10 @@ function openProduct(id){
     <h2 id="pmTitle">${esc(p.name)}</h2>
     <button class="pm-sku" data-copy="${sku(p.id)}" title="Скопіювати ID">ID <b>${sku(p.id)}</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
     <div class="prices big"><span class="price">${priceH(p.price)}</span>${p.old?`<span class="old">${money(p.old)}</span><span class="save">Економія ${money(p.old-p.price)}</span>`:''}</div>
-    <div class="pm-meta"><span>Колір: <b>${esc(p.color)}</b></span><span class="stockline${p.pre ? " pre" : ""}"><i></i>${p.pre ? "Під замовлення · доставка до 14 днів" : "В наявності"}</span></div>${p.pre ? `<p class="pre-why">Товари під замовлення йдуть за нижчою ціною</p>` : ""}
+    <div class="pm-meta"><span>Колір: <b>${esc(p.color)}</b></span>${stockH(p)}</div>${p.pre || mix(p) ? `<p class="pre-why">Товари під замовлення йдуть за нижчою ціною</p>` : ""}
+    ${mix(p) ? `<div><div class="lbl">Як отримати</div><div class="ways">
+      <button class="way${preMode[p.id] ? "" : " on"}" data-way="now" data-id="${p.id}"><b>Відправка сьогодні</b><span>${money(p.price)}</span></button>
+      <button class="way${preMode[p.id] ? " on" : ""}" data-way="pre" data-id="${p.id}"><b>Під замовлення · до 14 днів</b><span>${money(p.prePrice)}</span></button></div></div>` : ""}
     <div><div class="lbl">Розмір</div><div class="sizes big">${p.sizes.map(s=>`<button class="${picked[p.id]===s?'on':''}" data-size="${s}" data-id="${p.id}">${s}</button>`).join("")}</div></div>
     <div class="pm-actions">
       <button class="btn" data-add="${p.id}">Додати в кошик <span class="arrow">→</span></button>
@@ -412,9 +419,10 @@ async function submitOrder(form){
 }
 
 function addToCart(p, size){
-  const ex = cart.find(i=>i.id===p.id && i.size===size);
-  ex ? ex.qty++ : cart.push({...p, size, qty:1});
-  save(); renderCart(); bump($("#count"), "bump"); toast(`${fullName(p)} (${size}) у кошику`, "Кошик →");
+  const pre = !!(p.pre || mix(p) && preMode[p.id]), price = mix(p) && pre ? p.prePrice : p.price; // одна річ може лежати в кошику і «сьогодні», і «під замовлення»
+  const ex = cart.find(i=>i.id===p.id && i.size===size && !!i.pre===pre);
+  ex ? ex.qty++ : cart.push({...p, size, qty:1, pre, price});
+  save(); renderCart(); bump($("#count"), "bump"); toast(`${fullName(p)} (${size}${pre ? ", під замовлення" : ""}) у кошику`, "Кошик →");
 }
 
 const closeAll = () => { document.body.classList.remove("open","fopen"); if(step==="done" || step==="account") step="cart"; };
@@ -532,6 +540,10 @@ async function submitAcc(form){
 document.addEventListener("click", e => {
   const t = e.target.closest("button") || e.target, d = t.dataset;
   if(d.size){ picked[d.id]=d.size; document.querySelectorAll(`[data-size][data-id="${d.id}"]`).forEach(b=>b.classList.toggle("on", b.dataset.size===d.size)); }
+  else if(d.way){ const p = PRODUCTS.find(x => x.id == d.id); preMode[p.id] = d.way === "pre";
+    document.querySelectorAll(`[data-way][data-id="${d.id}"]`).forEach(b => b.classList.toggle("on", b === t));
+    const pr = preMode[p.id] ? p.prePrice : p.price; $(".prices.big .price").innerHTML = priceH(pr); $(".pm-bar b").textContent = money(pr); document.querySelectorAll(".prices.big .old, .prices.big .save").forEach(x => x.hidden = preMode[p.id]);
+    $(".pm-meta .stockline").outerHTML = stockH(p); }
   else if(d.add){
     const p = PRODUCTS.find(x=>x.id==d.add);
     const size = picked[p.id] || (p.sizes.length===1 ? p.sizes[0] : null);

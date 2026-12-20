@@ -921,3 +921,9 @@ html,body{overflow-x:clip}
 .pre-note{color:#b56a00!important;font-weight:600}
 [data-theme=dark] .pre-note{color:#ffc65c!important}
 .pre-why{margin:-4px 0 0;font-size:13px;font-weight:600;color:#9a5b00}[data-theme=dark] .pre-why{color:#ffc65c}
+.pre-from{font-size:12px;font-weight:600;color:#9a5b00;margin-top:2px}[data-theme=dark] .pre-from{color:#ffc65c}
+.ways{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.way{display:grid;gap:4px;text-align:left;padding:12px 14px;border:1.5px solid var(--hair);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.way b{font-size:13px;line-height:1.25}.way span{font:700 17px var(--font-body)}
+.way.on{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}
+.way[data-way=pre] span{color:#9a5b00}[data-theme=dark] .way[data-way=pre] span{color:#ffc65c}
