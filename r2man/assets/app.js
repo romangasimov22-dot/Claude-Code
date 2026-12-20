@@ -702,11 +702,17 @@ if(HAS_CLOUD){
     if(thread) try { const m = await CLOUD.chatRead(thread, last); if(m.length){ msgs.push(...m); last = m.at(-1).id; draw(); } } catch(e){ console.warn("Чат недоступний", e); }
     timer = setTimeout(poll, open() ? 4000 : 30000);
   }
-  const toggle = on => { box.hidden = !on; document.body.classList.toggle("chatopen", on); if(on){ draw(); poll(); (nameIn.hidden || nameIn.value ? ta : nameIn).focus(); } };
+  // на телефоні чат на весь екран, а сторінку під ним «заморожуємо» (iOS ігнорує overflow:hidden і гортає її)
+  const phone = matchMedia("(max-width:800px)"); let lockY = null;
+  const lock = on => { const st = document.body.style;
+    if(on && phone.matches && lockY === null){ lockY = scrollY; Object.assign(st, {position:"fixed", top:-lockY+"px", left:"0", right:"0"}); }
+    else if(!on && lockY !== null){ Object.assign(st, {position:"", top:"", left:"", right:""}); scrollTo(0, lockY); lockY = null; } };
+  const toggle = on => { box.hidden = !on; if(on && document.body.classList.contains("pmopen")) closeProduct(); document.body.classList.toggle("chatopen", on); lock(on);
+    if(on){ draw(); poll(); if(!phone.matches) (nameIn.hidden || nameIn.value ? ta : nameIn).focus(); } };
   $("#chatFab").onclick = () => toggle(!open());
   $("#chatX").onclick = () => toggle(false);
   document.addEventListener("click", e => { const b = e.target.closest("[data-ask]"); if(!b) return;
-    setAsk(PRODUCTS.find(p => p.id === +b.dataset.ask)); toggle(true); ta.focus(); });
+    setAsk(PRODUCTS.find(p => p.id === +b.dataset.ask)); toggle(true); });
   addEventListener("keydown", e => { if(e.key === "Escape" && open()) toggle(false); });
   ta.addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); $("#chatForm").requestSubmit(); } });
   $("#chatForm").addEventListener("submit", async e => {

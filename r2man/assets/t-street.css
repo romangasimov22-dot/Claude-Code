@@ -981,3 +981,5 @@ html,body{overflow-x:clip}
 .pre-banner .pb-go{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#1a1200;color:#ffcf5c;font:700 20px/1 var(--font-body);transition:transform .3s var(--ease)}
 .pre-banner:hover .pb-go{transform:translateX(4px)}
 @media(max-width:800px){.pre-banner .pb-go{width:36px;height:36px;font-size:17px}}
+/* чат на телефоні — на весь екран, нічого під ним не видно */
+@media(max-width:800px){.chat-box{inset:0;height:auto;border-radius:0;border:0;padding-bottom:env(safe-area-inset-bottom)}.chat-box header{padding-top:calc(14px + env(safe-area-inset-top))}}
