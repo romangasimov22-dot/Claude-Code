@@ -42,10 +42,11 @@ const seen = JSON.parse(localStorage.getItem("r2man_seen") || "[]");
 let cols = Math.max(4, +localStorage.getItem("r2man_cols") || 4); // старий вибір «3» → 4
 // у кошику й замовленні — лише те, що треба, без фото (фото в base64 роздували замовлення понад ліміт бази й переповнювали пам'ять браузера)
 const slim = i => ({id:i.id, brand:i.brand, name:i.name, sub:i.sub, tone:i.tone, icon:i.icon, price:i.price, size:i.size, qty:i.qty, pre: i.pre ?? (PRODUCTS.find(p => p.id === i.id)?.pre || undefined)});
-const mix = p => !p.pre && p.prePrice > 0 && p.prePrice < p.price; // є і «сьогодні», і дешевше «під замовлення»
+const mix = p => p.prePrice > 0 && p.prePrice < p.price; // є і «сьогодні», і дешевше «під замовлення»
 const preMode = {}; // id → true, якщо в товарі обрано «під замовлення»
-const pkH = p => p.pre || mix(p) && preMode[p.id] ? `<span class="pk">Ціна під замовлення</span>` : mix(p) ? `<span class="pk">Ціна на вже</span>` : "";
-const stockH = p => p.pre || mix(p) && preMode[p.id] ? `<span class="stockline pre"><i></i>Під замовлення · доставка до 14 днів</span>` : `<span class="stockline"><i></i>${mix(p) ? "В наявності · відправка сьогодні" : "В наявності"}</span>`;
+const isPre = p => mix(p) ? !!preMode[p.id] : !!p.pre; // з двома цінами вирішує вибір покупця
+const pkH = p => isPre(p) ? `<span class="pk">Ціна під замовлення</span>` : mix(p) ? `<span class="pk">Ціна на вже</span>` : "";
+const stockH = p => isPre(p) ? `<span class="stockline pre"><i></i>Під замовлення · доставка до 14 днів</span>` : `<span class="stockline"><i></i>${mix(p) ? "В наявності · відправка сьогодні" : "В наявності"}</span>`;
 const full = i => ({...PRODUCTS.find(p => p.id === i.id), ...i}); // фото для показу беремо з каталогу
 function save(){ localStorage.setItem("r2man_cart", JSON.stringify(cart.map(slim))); }
 // товари, які в адмінці видалили або приховали, прибираємо з кошика, обраного й переглянутих; ціну й назву беремо актуальні
@@ -120,7 +121,7 @@ const cardHTML = (p, i, q="") => `
     <article class="card" style="animation-delay:${Math.min(i,8)*.05}s">
       <div class="media ${p.tone}">
         <a class="pic main ${p.tone}" href="#product-${p.id}" aria-label="Переглянути ${esc(p.brand+' '+p.name)}">${art(p)}${altView(p)}</a>
-        <div class="labels">${p.pre?'<span class="pre">Під замовлення</span>':''}${p.top?'<span class="top">TOP</span>':''}${p.isNew?'<span>NEW</span>':''}${p.old?`<span class="sale">−${sale(p)}%</span>`:''}</div>
+        <div class="labels">${p.pre && !mix(p)?'<span class="pre">Під замовлення</span>':''}${p.top?'<span class="top">TOP</span>':''}${p.isNew?'<span>NEW</span>':''}${p.old?`<span class="sale">−${sale(p)}%</span>`:''}</div>
         <button class="fav card-fav ${favs.has(p.id)?'on':''}" data-fav="${p.id}" aria-label="Додати в обране">${HEART}</button>
         <button class="madd" data-madd="${p.id}" aria-label="Додати в кошик">+</button>
         <div class="qa"><p>${p.sizes[0]==="ONE SIZE" ? "Швидке додавання" : "Обери розмір і додай"}</p><div>${p.sizes.map(s=>`<button data-qadd="${p.id}" data-qsize="${s}">${s==="ONE SIZE" ? "+ Додати в кошик" : s}</button>`).join("")}</div></div>
@@ -276,7 +277,8 @@ function openProduct(id){
       <button class="iconbtn fav ${favs.has(p.id)?'on':''}" data-fav="${p.id}" aria-label="В обране">${HEART}</button>
       <button class="iconbtn" data-share="${p.id}" aria-label="Скопіювати посилання"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></button>
     </div>
-    <button class="btn ghost buynow" data-add="${p.id}" data-now="1">Купити зараз</button>
+    ${mix(p) ? `<button class="btn ghost buynow" data-add="${p.id}" data-now="1" data-pre="0">Купити зараз · ${money(p.price)}</button><button class="btn ghost buynow pre-buy" data-add="${p.id}" data-now="1" data-pre="1">Купити під замовлення · ${money(p.prePrice)}</button>`
+      : `<button class="btn ghost buynow" data-add="${p.id}" data-now="1">${p.pre ? "Купити під замовлення" : "Купити зараз"}</button>`}
     ${HAS_CLOUD ? `<button class="btn ghost ask" data-ask="${p.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Питання по товару</button>` : ""}
     ${p.desc ? `<details open><summary>Опис</summary><p>${esc(p.desc)}</p></details>` : ""}
     <details><summary>Доставка та оплата</summary><p>Новою Поштою по всій Україні, 1–2 дні. Оплата при отриманні або карткою.</p></details>
@@ -422,7 +424,7 @@ async function submitOrder(form){
 }
 
 function addToCart(p, size){
-  const pre = !!(p.pre || mix(p) && preMode[p.id]), price = mix(p) && pre ? p.prePrice : p.price; // одна річ може лежати в кошику і «сьогодні», і «під замовлення»
+  const pre = isPre(p), price = mix(p) && pre ? p.prePrice : p.price; // одна річ може лежати в кошику і «сьогодні», і «під замовлення»
   const ex = cart.find(i=>i.id===p.id && i.size===size && !!i.pre===pre);
   ex ? ex.qty++ : cart.push({...p, size, qty:1, pre, price});
   save(); renderCart(); bump($("#count"), "bump"); toast(`${fullName(p)} (${size}${pre ? ", під замовлення" : ""}) у кошику`, "Кошик →");
@@ -551,6 +553,7 @@ document.addEventListener("click", e => {
     const p = PRODUCTS.find(x=>x.id==d.add);
     const size = picked[p.id] || (p.sizes.length===1 ? p.sizes[0] : null);
     if(!size){ const sz = t.closest(".pm-info").querySelector(".sizes"); sz.scrollIntoView({block:"center", behavior:"smooth"}); bump(sz, "shake"); return toast("Спершу обери розмір"); }
+    if(d.pre) preMode[p.id] = d.pre === "1"; // кнопки «Купити зараз» / «Купити під замовлення» в товарі з двома цінами
     addToCart(p, size);
     if(d.now){ closeProduct(); step = "checkout"; document.body.classList.add("open"); renderCart(); } // «Купити зараз» — одразу до оформлення
   }

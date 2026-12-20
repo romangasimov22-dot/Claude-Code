@@ -10,7 +10,7 @@ const COND = ["Нове","Вживане"], SEASONS = ["Демісезон","З�
 const GENDERS = ["Чоловіче","Жіноче","Унісекс"];
 // маржа: ціна продажу мінус закупівля (null — закупівлю не вказано)
 const margin = p => p.cost ? p.price - p.cost : null;
-const prePr = p => p.pre ? p.price : p.prePrice || p.price; // ціна, за якою йде товар під замовлення
+const prePr = p => p.prePrice || p.price; // ціна, за якою йде товар під замовлення
 const marginCn = p => p.costCn ? prePr(p) - p.costCn : null; // маржа під замовлення з Китаю
 console.assert(margin({price:1000, cost:600}) === 400 && margin({price:1000}) === null, "margin()");
 const sku = id => "R2-" + String(id).padStart(4,"0");
@@ -333,7 +333,7 @@ function setRadio(name, value, otherName){
 function formInfo(){
   const dc = +F.elements.disc.value, old = dc ? +F.elements.price.value : 0, pr = dc || +F.elements.price.value;
   const cost = +F.elements.cost.value, m = pr && cost ? pr - cost : null;
-  const cn = +F.elements.costCn.value, ppr = F.elements.pre.checked ? pr : +F.elements.prePrice.value || pr, mc = ppr && cn ? ppr - cn : null;
+  const cn = +F.elements.costCn.value, ppr = +F.elements.prePrice.value || pr, mc = ppr && cn ? ppr - cn : null;
   $("#calc").innerHTML = [pr && old > pr ? `Знижка <b>−${Math.round((1-pr/old)*100)}%</b> · економія ${money(old-pr)}` : old && old <= pr ? `<span class="danger">Ціна зі знижкою має бути меншою за звичайну</span>` : "",
     m == null ? "" : `Маржа <b class="${m > 0 ? "" : "danger"}">${money(m)}</b> · ${Math.round(m/pr*100)}% від ціни`,
     mc == null ? "" : `Під замовлення з Китаю <b class="${mc > 0 ? "" : "danger"}">${money(mc)}</b> · ${Math.round(mc/ppr*100)}%`].filter(Boolean).join(" &nbsp;·&nbsp; ");
