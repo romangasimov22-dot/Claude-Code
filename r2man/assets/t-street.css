@@ -920,3 +920,4 @@ html,body{overflow-x:clip}
 [data-theme=dark] .stockline.pre{color:#ffc65c}
 .pre-note{color:#b56a00!important;font-weight:600}
 [data-theme=dark] .pre-note{color:#ffc65c!important}
+.pre-why{margin:-4px 0 0;font-size:13px;font-weight:600;color:#9a5b00}[data-theme=dark] .pre-why{color:#ffc65c}

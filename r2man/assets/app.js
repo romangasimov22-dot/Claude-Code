@@ -261,7 +261,7 @@ function openProduct(id){
     <h2 id="pmTitle">${esc(p.name)}</h2>
     <button class="pm-sku" data-copy="${sku(p.id)}" title="Скопіювати ID">ID <b>${sku(p.id)}</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
     <div class="prices big"><span class="price">${priceH(p.price)}</span>${p.old?`<span class="old">${money(p.old)}</span><span class="save">Економія ${money(p.old-p.price)}</span>`:''}</div>
-    <div class="pm-meta"><span>Колір: <b>${esc(p.color)}</b></span><span class="stockline${p.pre ? " pre" : ""}"><i></i>${p.pre ? "Під замовлення · доставка до 14 днів" : "В наявності"}</span></div>
+    <div class="pm-meta"><span>Колір: <b>${esc(p.color)}</b></span><span class="stockline${p.pre ? " pre" : ""}"><i></i>${p.pre ? "Під замовлення · доставка до 14 днів" : "В наявності"}</span></div>${p.pre ? `<p class="pre-why">Товари під замовлення йдуть за нижчою ціною</p>` : ""}
     <div><div class="lbl">Розмір</div><div class="sizes big">${p.sizes.map(s=>`<button class="${picked[p.id]===s?'on':''}" data-size="${s}" data-id="${p.id}">${s}</button>`).join("")}</div></div>
     <div class="pm-actions">
       <button class="btn" data-add="${p.id}">Додати в кошик <span class="arrow">→</span></button>
