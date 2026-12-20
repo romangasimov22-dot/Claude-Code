@@ -636,7 +636,7 @@ document.addEventListener("change", e => {
   const t = e.target, d = t.dataset;
   if(d.sel){ t.checked ? sel.add(+d.sel) : sel.delete(+d.sel); renderRows(); }
   else if(t.id==="checkAll"){ filtered().forEach(p => t.checked ? sel.add(p.id) : sel.delete(p.id)); renderRows(); }
-  else if(t.id==="aStatus") renderRows();
+  else if(t.id==="aStatus"){ renderRows(); navHi("products"); }
   else if(t.id==="aCat") renderRows();
   else if(d.onote !== undefined){ orders[+d.onote].note = t.value.trim().slice(0, 1000); saveOrders(); toast("Нотатку збережено"); }
   else if(t.id==="oSrc") renderOrders();
@@ -838,9 +838,10 @@ document.addEventListener("submit", async e => {
 
 // ---------- розділи ----------
 const VIEWS = {overview:"Огляд", products:"Товари", orders:"Замовлення", clients:"Клієнти", chat:"Чат", settings:"Налаштування"};
+const navHi = v => { const olx = v === "products" && $("#aStatus").value === "olx";
+  $$(".anav button, .mbar button").forEach(b => b.classList.toggle("on", b.dataset.view===v && !olx || b.dataset.go==="products:olx" && olx)); };
 function show(v){
-  const olx = v === "products" && $("#aStatus").value === "olx";
-  $$(".anav button, .mbar button").forEach(b => b.classList.toggle("on", b.dataset.view===v && !olx || b.dataset.go==="products:olx" && olx));
+  navHi(v);
   for(const k in VIEWS) $("#v"+k[0].toUpperCase()+k.slice(1)).hidden = k!==v;
   $("#addNew").hidden = !["overview", "products"].includes(v); // «+ Додати товар» лише там, де він доречний
   const h = new Date().getHours(), fresh = orders.filter(o => (o.status||"Нове")==="Нове").length;

@@ -371,8 +371,10 @@ function renderCheckout(){
     </form>`;
   $("#drawerFoot").innerHTML = `<div class="total"><span>До сплати</span><span>${money(sub())}</span></div><button class="btn" form="orderForm" type="submit">Підтвердити замовлення <span class="arrow">→</span></button><p class="co-trust">${ico('<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>')}Підтвердимо замовлення в обраному месенджері</p>`;
   const u = me(), form = $("#orderForm");
-  if(u) for(const k of ["name","phone","city","branch"]) form[k].value = k === "branch" ? (u[k] || "").replace(/\D/g, "") : u[k] || "";
-  else $("#orderForm .co-steps").insertAdjacentHTML("afterend", `<p class="acc-hint">Є акаунт? <button type="button" data-acc="login">Увійди</button> — дані заповняться самі.</p>`);
+  const last = JSON.parse(localStorage.getItem("r2man_orders") || "[]").at(-1)?.customer || {}; // постійний покупець не вводить дані вдруге
+  for(const k of ["name","phone","city","branch"]){ const v = String(u?.[k] || last[k] || ""); form[k].value = k === "branch" ? v.replace(/\D/g, "") : v; }
+  const m = [...form.msgr].find(r => r.value === last.msgr); if(m) m.checked = true;
+  if(!u) $("#orderForm .co-steps").insertAdjacentHTML("afterend", `<p class="acc-hint">Є акаунт? <button type="button" data-acc="login">Увійди</button> — дані заповняться самі.</p>`);
 }
 
 async function submitOrder(form){
@@ -416,6 +418,13 @@ function addToCart(p, size){
 }
 
 const closeAll = () => { document.body.classList.remove("open","fopen"); if(step==="done" || step==="account") step="cart"; };
+// кнопка «Назад» на телефоні закриває кошик / фільтри, а не весь сайт
+let backTrap = false;
+new MutationObserver(() => { const o = document.body.classList.contains("open") || document.body.classList.contains("fopen");
+  if(o && !backTrap){ backTrap = true; history.pushState({panel:1}, ""); }
+  else if(!o && backTrap){ backTrap = false; if(history.state?.panel) history.back(); }
+}).observe(document.body, {attributes:true, attributeFilter:["class"]});
+addEventListener("popstate", () => { if(backTrap){ backTrap = false; closeAll(); } });
 
 // ---------- акаунт ----------
 // shortcut: акаунти зберігаються в localStorage цього браузера (на іншому пристрої їх не буде), пароль — хеш у браузері, а не справжній захист; для справжніх акаунтів потрібен сервер.
