@@ -1,0 +1,25 @@
+# Заголовки безпеки й кешу для Apache-хостингу (те саме, що _headers на Netlify)
+Options -Indexes
+DirectoryIndex index.html
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+
+  <Files "admin.html">
+    Header always set X-Robots-Tag "noindex, nofollow"
+  </Files>
+  # бібліотека не змінюється — браузер бере її з кешу без запиту
+  <FilesMatch "^supabase\.js$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
+
+# службові файли не віддаємо
+<FilesMatch "\.(sql|md)$|^_headers$">
+  Require all denied
+</FilesMatch>
