@@ -913,3 +913,10 @@ html,body{overflow-x:clip}
   .open .drawer{transform:none}
   .chat-box{inset:auto 0 0 0;width:auto;height:min(82dvh,620px);border-radius:24px 24px 0 0;box-shadow:0 -12px 60px rgba(0,0,0,.35)}
 }
+/* товар під замовлення */
+.labels .pre{background:#ffb020;color:#1a1200}
+.stockline.pre{background:color-mix(in srgb,#ffb020 18%,transparent);color:#9a5b00}
+.stockline.pre i{background:#ffb020}
+[data-theme=dark] .stockline.pre{color:#ffc65c}
+.pre-note{color:#b56a00!important;font-weight:600}
+[data-theme=dark] .pre-note{color:#ffc65c!important}

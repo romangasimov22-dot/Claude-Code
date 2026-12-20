@@ -127,7 +127,7 @@ function clean(p){
   if(GENDERS.includes(p.gender)) out.gender = p.gender;
   if(num(p.old) > out.price) out.old = num(p.old);
   if(num(p.added)) out.added = num(p.added); // дата додавання — від неї 3 дні позначки NEW
-  for(const k of ["top","hidden"]) if(p[k]) out[k] = true;
+  for(const k of ["top","hidden","pre"]) if(p[k]) out[k] = true;
   if(p.olx) out.olx = /^https:\/\/([\w-]+\.)*olx\.ua\//.test(p.olx) ? String(p.olx).slice(0, 500) : true; // посилання на оголошення або просто «на OLX»
   const imgs = (Array.isArray(p.imgs) ? p.imgs : p.img ? [p.img] : []).map(String)
     .filter(u => /^(data:image\/(png|jpe?g|webp|gif);base64,|https?:\/\/|img\/|\.?\/?[\w-]+\/)[^"'<>\s]*$/i.test(u));
@@ -233,7 +233,7 @@ function openInfo(p){ if(!p) return;
   const copy = v => `<button type="button" class="ic-copy" data-skucopy="${esc(v)}" title="Скопіювати">${esc(v)}</button>`;
   $("#infoBody").innerHTML = `
     <div class="ic-top"><span class="th pic ${p.tone}">${thumb(p)}</span><div><small>${esc(p.brand)} · ${esc(p.sub || p.cat)}</small><h3>${esc(p.name)}</h3>
-      <div class="ic-tags">${p.hidden ? "<i>Приховано</i>" : "<i class=on>На сайті</i>"}${p.olx ? "<i class=olx>OLX</i>" : ""}${p.top ? "<i>★ TOP</i>" : ""}</div></div></div>
+      <div class="ic-tags">${p.hidden ? "<i>Приховано</i>" : "<i class=on>На сайті</i>"}${p.olx ? "<i class=olx>OLX</i>" : ""}${p.top ? "<i>★ TOP</i>" : ""}${p.pre ? "<i>Під замовлення</i>" : ""}</div></div></div>
     <div class="ic-money"><div><span>Ціна</span><b>${money(p.price)}</b>${p.old ? `<small><s>${money(p.old)}</s></small>` : ""}</div>
       <div><span>Закупівля</span><b>${p.cost ? money(p.cost) : "—"}</b></div>
       <div class="${m == null ? "" : m > 0 ? "pos" : "neg"}"><span>Маржа</span><b>${m == null ? "—" : money(m)}</b>${m == null ? "" : `<small>${Math.round(m / p.price * 100)}%</small>`}</div></div>
@@ -249,7 +249,7 @@ function filtered(){
   const q = $("#aq").value.trim().toLowerCase(), st = $("#aStatus").value, cat = $("#aCat").value;
   const list = items.filter(p => (!q || `${p.brand} ${p.name} ${p.cat} ${p.sub} ${(p.sups||[]).map(x => x.s+' '+x.sku).join(' ')} ${p.note||''} ${sku(p.id)}`.toLowerCase().includes(q))
     && (!cat || p.cat===cat)
-    && (st==="all" || (st==="live" && !p.hidden) || (st==="hidden" && p.hidden) || (st==="top" && p.top) || (st==="sale" && p.old)
+    && (st==="all" || (st==="live" && !p.hidden) || (st==="hidden" && p.hidden) || (st==="top" && p.top) || (st==="pre" && p.pre) || (st==="sale" && p.old)
         || (st==="nocost" && !p.cost) || (st==="nophoto" && !p.imgs?.length)
         || (st==="olx" && p.olx) || (st==="noolx" && !p.olx)));
   const k = psort.key, val = (p, k) => k==="margin" ? margin(p) ?? -1e9 : p[k];
@@ -271,7 +271,7 @@ function renderRows(){
         <button class="tag ${p.hidden?'':'on'}" data-tog="${p.id}:hidden" title="Показати / приховати">${p.hidden?'Приховано':'На сайті'}</button>
         <button class="tag top ${p.top?'on':''}" data-tog="${p.id}:top" title="Підняти в топ">${p.top?'★ TOP':'☆ У топ'}</button>
         <button class="tag olx ${p.olx?'on':''}" data-olx="${p.id}" title="Оголошення OLX">OLX</button>
-        ${isFresh(p)?'<span class="tag">NEW</span>':''}</div></td>
+        ${p.pre?'<span class="tag pre" title="Доставка до 14 днів">Під замовл.</span>':''}${isFresh(p)?'<span class="tag">NEW</span>':''}</div></td>
       <td><div class="order"><button data-mv="${p.id}:first" title="На самий верх" ${i?'':'disabled'}>⤒</button><button data-mv="${p.id}:-1" title="Вище" ${i?'':'disabled'}>↑</button><button data-mv="${p.id}:1" title="Нижче" ${i<items.length-1?'':'disabled'}>↓</button></div></td>
       <td><div class="rowact"><button data-ed="${p.id}">Змінити</button><button data-dup="${p.id}">Копія</button><a href="index.html#product-${p.id}" target="_blank" title="Подивитись на сайті">↗</a><button class="danger" data-del="${p.id}" aria-label="Видалити">✕</button></div></td>
     </tr>`;}).join("") : `<tr><td colspan="7" class="empty-row">Нічого не знайдено</td></tr>`;
@@ -356,7 +356,7 @@ function openForm(p){
   const v = p || {tone:"light", icon:"tee", sizes:[]};
   for(const k of ["name","price","cost","note","material","desc"]) F.elements[k].value = v[k] ?? "";
   if(v.old){ F.elements.price.value = v.old; F.elements.disc.value = v.price; }
-  for(const k of ["top","hidden"]) F.elements[k].checked = !!v[k];
+  for(const k of ["top","hidden","pre"]) F.elements[k].checked = !!v[k];
   F.querySelectorAll("[name=sizes]").forEach(c => c.checked = v.sizes.includes(c.value));
   setRadio("brand", v.brand, "brandOther"); setRadio("cat", v.cat); pickSubs(v.sub); setRadio("color", v.color, "colorOther");
   setRadio("icon", v.icon); setRadio("tone", v.tone); setRadio("cond", v.cond || "Нове"); setRadio("season", v.season || ""); setRadio("gender", v.gender || "Унісекс"); supRows(v.sups);
@@ -368,7 +368,7 @@ function readForm(){
   const fd = new FormData(F), d = Object.fromEntries(fd);
   d.brand = d.brandOther.trim() || d.brand || ""; d.color = d.colorOther.trim() || d.color || "";
   d.sizes = fd.getAll("sizes");
-  for(const k of ["top","hidden"]) d[k] = !!d[k];
+  for(const k of ["top","hidden","pre"]) d[k] = !!d[k];
   d.imgs = fphotos;
   d.sups = [...F.querySelectorAll(".sup-row")].map(r => ({s: r.querySelector("select").value, sku: r.querySelector("input").value.trim()})).filter(x => x.s || x.sku);
   if(+d.disc){ d.old = d.price; d.price = d.disc; } else d.old = "";
@@ -518,7 +518,7 @@ function renderPanel(){
   P.innerHTML = `<article class="ord printing-target">
     <div class="op-head"><button class="op-x" data-oclose aria-label="Закрити">×</button><h2>№ ${esc(o.id)}</h2>${srcPill(src(o))}</div>
     <div class="op-box op-client"><span class="ava big">${esc((c.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(c.name)}</b><small>${mine.length} замовл. · ${money(spent)}${mine.length > 1 ? " · постійний" : ""}</small></div><div class="op-call"><a class="abtn ghost sm" href="tel:${esc(c.phone)}">Подзвонити</a>${msgLinks(c.phone, c.msgr)}</div></div>
-    <div class="op-box"><ul class="op-items">${(o.items||[]).map(it => `<li>${!it.id ? "" : items.some(p => p.id==it.id) ? `<button class="osku" data-goprod="${it.id}" title="Показати у «Товарах»">${sku(it.id)}</button>` : `<span class="osku gone" title="Товар видалено">${sku(it.id)}</span>`}<span class="oname">${esc(it.brand)} ${esc(it.name)}<small>розмір ${esc(it.size)} × ${it.qty}</small>${priceOff(o, it) ? `<small class="pwarn">⚠ у каталозі ${money(priceOff(o, it))} — перевір ціну</small>` : ""}</span><b>${money(it.price*it.qty)}</b></li>`).join("")}</ul>
+    <div class="op-box"><ul class="op-items">${(o.items||[]).map(it => `<li>${!it.id ? "" : items.some(p => p.id==it.id) ? `<button class="osku" data-goprod="${it.id}" title="Показати у «Товарах»">${sku(it.id)}</button>` : `<span class="osku gone" title="Товар видалено">${sku(it.id)}</span>`}<span class="oname">${esc(it.brand)} ${esc(it.name)}<small>розмір ${esc(it.size)} × ${it.qty}${it.pre ? " · під замовлення" : ""}</small>${priceOff(o, it) ? `<small class="pwarn">⚠ у каталозі ${money(priceOff(o, it))} — перевір ціну</small>` : ""}</span><b>${money(it.price*it.qty)}</b></li>`).join("")}</ul>
       <div class="op-total"><span>Разом</span><b>${money(o.total)}</b></div>${src(o) === "Сайт" && o.total !== (o.items||[]).reduce((a, it) => a + it.price*it.qty, 0) ? `<p class="pwarn">⚠ Сума не збігається з товарами — замовлення могли підробити</p>` : ""}</div>
     <div class="op-box"><b class="op-h">Доставка<button class="abtn ghost sm" data-npcopy="${k}" title="Ім'я, телефон, місто й відділення — для накладної">Копіювати для НП</button></b><p class="muted">${esc(c.phone)} · ${esc(c.city||"—")}${c.branch ? `, НП ${esc(c.branch)}` : ""} · ${esc(c.pay||"")}${c.msgr ? ` · підтвердити в <b>${esc(c.msgr)}</b>` : ""}</p>${c.comment ? `<p class="muted">«${esc(c.comment)}»</p>` : ""}
       <form class="ttn" data-ttn="${k}"><input name="ttn" inputmode="numeric" placeholder="Номер ТТН" value="${esc(o.ttn||"")}"><button class="abtn sm" type="submit">Зберегти</button></form>

@@ -908,3 +908,4 @@ html,body{overflow-x:clip;max-width:100%}
 }
 @media(max-width:900px){.adm #rows .tags{flex-wrap:wrap}}
 @media(min-width:901px){.adm #rows .rowact [data-ed]{padding:0 14px}}
+.adm #rows span.tag.pre{background:#ffb020;color:#1a1200}

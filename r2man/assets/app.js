@@ -41,7 +41,7 @@ let step = "cart";
 const seen = JSON.parse(localStorage.getItem("r2man_seen") || "[]");
 let cols = Math.max(4, +localStorage.getItem("r2man_cols") || 4); // старий вибір «3» → 4
 // у кошику й замовленні — лише те, що треба, без фото (фото в base64 роздували замовлення понад ліміт бази й переповнювали пам'ять браузера)
-const slim = i => ({id:i.id, brand:i.brand, name:i.name, sub:i.sub, tone:i.tone, icon:i.icon, price:i.price, size:i.size, qty:i.qty});
+const slim = i => ({id:i.id, brand:i.brand, name:i.name, sub:i.sub, tone:i.tone, icon:i.icon, price:i.price, size:i.size, qty:i.qty, pre: PRODUCTS.find(p => p.id === i.id)?.pre || i.pre || undefined});
 const full = i => ({...PRODUCTS.find(p => p.id === i.id), ...i}); // фото для показу беремо з каталогу
 function save(){ localStorage.setItem("r2man_cart", JSON.stringify(cart.map(slim))); }
 // товари, які в адмінці видалили або приховали, прибираємо з кошика, обраного й переглянутих; ціну й назву беремо актуальні
@@ -116,7 +116,7 @@ const cardHTML = (p, i, q="") => `
     <article class="card" style="animation-delay:${Math.min(i,8)*.05}s">
       <div class="media ${p.tone}">
         <a class="pic main ${p.tone}" href="#product-${p.id}" aria-label="Переглянути ${esc(p.brand+' '+p.name)}">${art(p)}${altView(p)}</a>
-        <div class="labels">${p.top?'<span class="top">TOP</span>':''}${p.isNew?'<span>NEW</span>':''}${p.old?`<span class="sale">−${sale(p)}%</span>`:''}</div>
+        <div class="labels">${p.pre?'<span class="pre">Під замовлення</span>':''}${p.top?'<span class="top">TOP</span>':''}${p.isNew?'<span>NEW</span>':''}${p.old?`<span class="sale">−${sale(p)}%</span>`:''}</div>
         <button class="fav card-fav ${favs.has(p.id)?'on':''}" data-fav="${p.id}" aria-label="Додати в обране">${HEART}</button>
         <button class="madd" data-madd="${p.id}" aria-label="Додати в кошик">+</button>
         <div class="qa"><p>${p.sizes[0]==="ONE SIZE" ? "Швидке додавання" : "Обери розмір і додай"}</p><div>${p.sizes.map(s=>`<button data-qadd="${p.id}" data-qsize="${s}">${s==="ONE SIZE" ? "+ Додати в кошик" : s}</button>`).join("")}</div></div>
@@ -261,7 +261,7 @@ function openProduct(id){
     <h2 id="pmTitle">${esc(p.name)}</h2>
     <button class="pm-sku" data-copy="${sku(p.id)}" title="Скопіювати ID">ID <b>${sku(p.id)}</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
     <div class="prices big"><span class="price">${priceH(p.price)}</span>${p.old?`<span class="old">${money(p.old)}</span><span class="save">Економія ${money(p.old-p.price)}</span>`:''}</div>
-    <div class="pm-meta"><span>Колір: <b>${esc(p.color)}</b></span><span class="stockline"><i></i>В наявності</span></div>
+    <div class="pm-meta"><span>Колір: <b>${esc(p.color)}</b></span><span class="stockline${p.pre ? " pre" : ""}"><i></i>${p.pre ? "Під замовлення · доставка до 14 днів" : "В наявності"}</span></div>
     <div><div class="lbl">Розмір</div><div class="sizes big">${p.sizes.map(s=>`<button class="${picked[p.id]===s?'on':''}" data-size="${s}" data-id="${p.id}">${s}</button>`).join("")}</div></div>
     <div class="pm-actions">
       <button class="btn" data-add="${p.id}">Додати в кошик <span class="arrow">→</span></button>
@@ -326,7 +326,7 @@ function renderCart(){
   body.innerHTML = cart.map((i,k)=>`
     <div class="item">
       <a class="thumb pic ${i.tone}" href="#product-${i.id}">${art(i)}</a>
-      <div><small>${esc(i.brand)}</small><br><b>${esc(i.name)}</b><br><small>Розмір ${i.size} · ${money(i.price)}</small>
+      <div><small>${esc(i.brand)}</small><br><b>${esc(i.name)}</b><br><small>Розмір ${i.size} · ${money(i.price)}</small>${full(i).pre ? `<br><small class="pre-note">Під замовлення · доставка до 14 днів</small>` : ""}
         <div class="qty"><button data-dec="${k}" aria-label="Менше">−</button>${i.qty}<button data-inc="${k}" aria-label="Більше">+</button></div></div>
       <button class="del" data-del="${k}">Видалити</button>
     </div>`).join("") + recsHTML();
@@ -349,7 +349,7 @@ function renderCheckout(){
       <button type="button" class="back" id="back">← Назад до кошика</button>
       <ol class="co-steps" aria-label="Кроки"><li class="ok">Кошик</li><li class="on">Дані</li><li>Готово</li></ol>
       <div class="co-items"><div class="co-ih"><b>Твоє замовлення</b><span>${n} ${plural(n)} · ${money(sub())}</span></div>
-        ${cart.map(i => `<div class="co-it"><span class="pic ${i.tone}">${art(full(i))}</span><span><small>${esc(i.brand)}</small><b>${esc(i.name)}</b><em>Розмір ${esc(i.size)}${i.qty > 1 ? ` · ${i.qty} шт.` : ""}</em></span><strong>${money(i.price * i.qty)}</strong></div>`).join("")}</div>
+        ${cart.map(i => `<div class="co-it"><span class="pic ${i.tone}">${art(full(i))}</span><span><small>${esc(i.brand)}</small><b>${esc(i.name)}</b><em>Розмір ${esc(i.size)}${i.qty > 1 ? ` · ${i.qty} шт.` : ""}</em>${full(i).pre ? `<em class="pre-note">Під замовлення · доставка до 14 днів</em>` : ""}</span><strong>${money(i.price * i.qty)}</strong></div>`).join("")}</div>
       <fieldset class="co-sec"><legend><i>1</i>Контакти</legend>
         <label>Ім'я та прізвище<input name="name" required minlength="3" autocomplete="name" placeholder="Іван Петренко"></label>
         <label>Телефон<input name="phone" type="tel" required autocomplete="tel" pattern="^\\+?[\\d\\s\\(\\)\\-]{10,19}$" placeholder="+380XXXXXXXXX"></label>
