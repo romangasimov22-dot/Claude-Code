@@ -857,3 +857,40 @@ html,body{overflow-x:clip}
   .bx:not(:has(.bx-sale))>.bx-p.sm.ph:last-child .bx-art{width:42%}
   .bx:not(:has(.bx-sale))>.bx-p.sm.ph:last-child .bx-cap{margin:auto 0}
 }
+
+/* ---------- оформлення замовлення ---------- */
+.co{display:grid;gap:14px}
+.co-steps{list-style:none;margin:0;padding:0;display:flex;gap:6px}
+.co-steps li{flex:1;display:flex;flex-direction:column;gap:6px;font:600 12px var(--font-body);color:var(--muted)}
+.co-steps li::before{content:"";height:4px;border-radius:4px;background:var(--hair)}
+.co-steps li.ok::before{background:var(--ink)}
+.co-steps li.on{color:var(--ink)}.co-steps li.on::before{background:var(--accent)}
+.co-items{border:1px solid var(--hair);border-radius:18px;padding:12px;background:var(--paper);display:grid;gap:10px}
+.co-ih{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px}.co-ih span{color:var(--muted);font-size:13px}
+.co-it{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center}
+.co-it .pic{position:relative;width:48px;height:48px;border-radius:12px;overflow:hidden;display:grid;place-items:center}
+.co-it .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.co-it .pic svg{width:70%}
+.co-it span:not(.pic){min-width:0}
+.co-it small{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.co-it b{display:block;font-size:13px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.co-it em{font-style:normal;font-size:12px;color:var(--muted)}
+.co-it strong{font-size:14px;white-space:nowrap}
+.co-sec{border:1px solid var(--hair);border-radius:18px;padding:14px;margin:0;display:grid;gap:10px;background:var(--paper);min-width:0}
+.co-sec legend{float:left;width:100%;padding:0;display:flex;align-items:center;gap:10px;font:700 15px var(--font-body)}
+.co-sec legend i{width:24px;height:24px;flex:none;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 12px/1 var(--font-body);font-style:normal}
+.co-sec .np{margin-left:auto;font:700 11px/1 var(--font-body);background:#e8202a;color:#fff;padding:5px 9px;border-radius:99px}
+.co-note{margin:0;font-size:12px;color:var(--muted)}
+.co .payopt{display:grid!important;grid-template-columns:40px 1fr 20px;gap:12px;align-items:center;padding:12px 14px;border:1.5px solid var(--hair);border-radius:14px;background:var(--bg);transition:border-color .2s,box-shadow .2s,background .2s}
+.co .payopt::after{content:"";width:18px;height:18px;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 30%,transparent);box-sizing:border-box;transition:.2s}
+.co .payopt>span{all:unset}.co .payopt>span::before{content:none}
+.co .payopt>span:not(.pi){display:grid;gap:2px;min-width:0}
+.co .payopt .pi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink)}
+.co .payopt .pi svg{width:21px;height:21px}
+.co .payopt:has(input:checked){border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}
+.co .payopt:has(input:checked)::after{border-color:var(--ink);background:var(--ink);box-shadow:inset 0 0 0 3px var(--bg)}
+.co .payopt:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.co .acc-hint{margin:0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.co-trust{display:flex;gap:6px;align-items:center;justify-content:center;margin:10px 0 0;font-size:12px;color:var(--muted)}
+.co-trust svg{width:16px;height:16px;flex:none}
+/* кнопка внизу кошика/оформлення — в один рядок навіть на вузькому телефоні */
+.drawer-foot .btn{white-space:nowrap;letter-spacing:.04em;padding-inline:18px;font-size:clamp(13px,3.7vw,15px)}

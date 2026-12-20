@@ -338,24 +338,35 @@ function renderCart(){
 }
 
 function renderCheckout(){
+  const n = cart.reduce((s, i) => s + i.qty, 0);
+  const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   $("#drawerBody").innerHTML = `
-    <form id="orderForm" novalidate>
+    <form id="orderForm" class="co" novalidate>
       <button type="button" class="back" id="back">← Назад до кошика</button>
-      <label>Ім'я та прізвище<input name="name" required minlength="3" placeholder="Іван Петренко"></label>
-      <label>Телефон<input name="phone" type="tel" required pattern="^\\+?[\\d\\s\\(\\)\\-]{10,19}$" placeholder="+380XXXXXXXXX"></label>
-      <div class="row">
-        <label>Місто<input name="city" required placeholder="Київ"></label>
-        <label>Відділення НП<input name="branch" required inputmode="numeric" pattern="[0-9]+" maxlength="6" placeholder="12" title="Лише цифри — номер відділення"></label>
-      </div>
-      <div class="paypick" role="radiogroup" aria-label="Оплата"><span class="lbl">Оплата</span>
-        <label class="payopt"><input type="radio" name="pay" value="Накладений платіж" checked><span><b>Оплата при отриманні</b><small>Накладений платіж на пошті, можна приміряти</small></span></label>
-        <label class="payopt"><input type="radio" name="pay" value="Повна оплата"><span><b>Повна оплата</b><small>Оплата на картку — реквізити надішлемо після дзвінка</small></span></label></div>
-      <label>Коментар<textarea name="comment" rows="2" placeholder="Необов'язково"></textarea></label>
+      <ol class="co-steps" aria-label="Кроки"><li class="ok">Кошик</li><li class="on">Дані</li><li>Готово</li></ol>
+      <div class="co-items"><div class="co-ih"><b>Твоє замовлення</b><span>${n} ${plural(n)} · ${money(sub())}</span></div>
+        ${cart.map(i => `<div class="co-it"><span class="pic ${i.tone}">${art(full(i))}</span><span><small>${esc(i.brand)}</small><b>${esc(i.name)}</b><em>Розмір ${esc(i.size)}${i.qty > 1 ? ` · ${i.qty} шт.` : ""}</em></span><strong>${money(i.price * i.qty)}</strong></div>`).join("")}</div>
+      <fieldset class="co-sec"><legend><i>1</i>Контакти</legend>
+        <label>Ім'я та прізвище<input name="name" required minlength="3" autocomplete="name" placeholder="Іван Петренко"></label>
+        <label>Телефон<input name="phone" type="tel" required autocomplete="tel" pattern="^\\+?[\\d\\s\\(\\)\\-]{10,19}$" placeholder="+380XXXXXXXXX"></label>
+      </fieldset>
+      <fieldset class="co-sec"><legend><i>2</i>Доставка <span class="np">Нова Пошта</span></legend>
+        <div class="row">
+          <label>Місто<input name="city" required autocomplete="address-level2" placeholder="Київ"></label>
+          <label>Відділення<input name="branch" required inputmode="numeric" pattern="[0-9]+" maxlength="6" placeholder="№ 12" title="Лише цифри — номер відділення"></label>
+        </div>
+        <p class="co-note">Відправляємо в день замовлення · доставка за тарифами НП</p>
+      </fieldset>
+      <fieldset class="co-sec paypick" role="radiogroup" aria-label="Оплата"><legend><i>3</i>Оплата</legend>
+        <label class="payopt"><input type="radio" name="pay" value="Накладений платіж" checked><span class="pi">${ico('<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>')}</span><span><b>Оплата при отриманні</b><small>Накладений платіж на пошті, можна приміряти</small></span></label>
+        <label class="payopt"><input type="radio" name="pay" value="Повна оплата"><span class="pi">${ico('<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/>')}</span><span><b>Повна оплата</b><small>Оплата на картку — реквізити надішлемо після дзвінка</small></span></label>
+      </fieldset>
+      <label class="co-com">Коментар до замовлення<textarea name="comment" rows="2" placeholder="Необов'язково: зручний час для дзвінка, побажання…"></textarea></label>
     </form>`;
-  $("#drawerFoot").innerHTML = `<div class="total"><span>До сплати</span><span>${money(sub())}</span></div><button class="btn" form="orderForm" type="submit">Підтвердити замовлення</button>`;
+  $("#drawerFoot").innerHTML = `<div class="total"><span>До сплати</span><span>${money(sub())}</span></div><button class="btn" form="orderForm" type="submit">Підтвердити замовлення <span class="arrow">→</span></button><p class="co-trust">${ico('<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>')}Менеджер зателефонує для підтвердження</p>`;
   const u = me(), form = $("#orderForm");
   if(u) for(const k of ["name","phone","city","branch"]) form[k].value = k === "branch" ? (u[k] || "").replace(/\D/g, "") : u[k] || "";
-  else $("#orderForm .back").insertAdjacentHTML("afterend", `<p class="acc-hint">Є акаунт? <button type="button" data-acc="login">Увійди</button> — дані заповняться самі.</p>`);
+  else $("#orderForm .co-steps").insertAdjacentHTML("afterend", `<p class="acc-hint">Є акаунт? <button type="button" data-acc="login">Увійди</button> — дані заповняться самі.</p>`);
 }
 
 async function submitOrder(form){
