@@ -115,11 +115,14 @@ function clean(p){
   const out = {
     id: num(p.id), brand: str(p.brand), name: str(p.name), price: num(p.price), ...normCat({cat: str(p.cat), sub: str(p.sub)}),
     icon: ICONS[p.icon] ? p.icon : "tee", tone: TONES.includes(p.tone) ? p.tone : "light",
-    sizes: (Array.isArray(p.sizes) ? p.sizes : []).filter(s => SIZES.includes(s)),
-    color: str(p.color), material: str(p.material), desc: str(p.desc),
+    sizes: (Array.isArray(p.sizes) ? p.sizes : []).map(s => String(s).trim()).filter(SIZE_OK).slice(0, 30),
+    color: "", material: str(p.material), desc: str(p.desc),
     cond: COND.includes(p.cond) ? p.cond : "Нове",
   };
   if(SEASONS.includes(p.season)) out.season = p.season;
+  const colors = [...new Set((Array.isArray(p.colors) ? p.colors : [p.color]).map(c => str(c).slice(0, 30)).filter(Boolean))].slice(0, 12);
+  out.color = colors[0] || ""; // перший колір — головний (OLX, опис, старі замовлення)
+  if(colors.length > 1) out.colors = colors;
   // кілька постачальників: [{s: назва, sku: артикул}]; старий формат supplier/supSku переносимо сюди
   const sups = (Array.isArray(p.sups) ? p.sups : [{s: p.supplier, sku: p.supSku}])
     .map(x => ({s: str(x?.s).slice(0, 60), sku: str(x?.sku).slice(0, 60)})).filter(x => x.s || x.sku).slice(0, 20);
@@ -148,6 +151,9 @@ const nextId = () => Math.max(0, ...items.map(p => p.id)) + 1;
 console.assert(clean({supplier:"A", supSku:"X1"}).sups[0].sku === "X1" && !clean({sups:[{s:"",sku:""}]}).sups, "clean() sups");
 console.assert(clean({price:"100", old:"50", sizes:["M","<b>"], imgs:['x" onerror=1']}).old === undefined
   && clean({sizes:["M","<b>"]}).sizes.join() === "M"
+  && clean({sizes:["30×20 см","Mini"]}).sizes.join() === "30×20 см,Mini"
+  && clean({colors:["Чорний","Білий","Чорний"]}).colors.join() === "Чорний,Білий" && clean({colors:["Чорний","Білий"]}).color === "Чорний"
+  && !("colors" in clean({color:"Сірий"})) && clean({color:"Сірий"}).color === "Сірий"
   && !clean({imgs:['x" onerror=1']}).imgs && clean({olx:"javascript:alert(1)"}).olx === true, "clean() пропустив небезпечні дані");
 
 // ---------- статистика ----------
@@ -324,7 +330,7 @@ const pickers = () => {
   $("#pickBrand").innerHTML = radios("brand", brands);
   $("#pickCat").innerHTML = radios("cat", cats, c => CAT_ICON[c] ? svg(CAT_ICON[c]) + esc(c) : esc(c));
   pickSubs();
-  $("#pickColor").innerHTML = radios("color", Object.keys(COLORS), c => `<i style="background:${COLORS[c]}"></i>${esc(c)}`);
+  $("#pickColor").innerHTML = radios("colors", Object.keys(COLORS), c => `<i style="background:${COLORS[c]}"></i>${esc(c)}`).replaceAll('type="radio"', 'type="checkbox"'); // кілька кольорів
 };
 function setRadio(name, value, otherName){
   const r = F.querySelector(`input[name="${name}"][value="${CSS.escape(value||"")}"]`);
@@ -342,7 +348,7 @@ function formInfo(){
 // навігація по розділах форми з позначкою «заповнено»
 const FDONE = {main: () => F.elements.name.value.trim().length > 1 && F.elements.cat.value && (F.elements.brand.value || F.elements.brandOther.value.trim()),
   photo: () => fphotos.length > 0, price: () => +F.elements.price.value > 0, size: () => F.querySelectorAll("[name=sizes]:checked").length > 0,
-  color: () => !!(F.querySelector("[name=color]:checked") || F.elements.colorOther.value.trim()), desc: () => !!F.elements.desc.value.trim()};
+  color: () => !!(F.querySelector("[name=colors]:checked") || F.elements.colorOther.value.trim()), desc: () => !!F.elements.desc.value.trim()};
 function fnav(){
   $("#fnav").innerHTML = [...F.querySelectorAll(".fsec[data-nav]")].map(s => { const k = s.id.slice(3), ok = FDONE[k]?.();
     return `<button type="button" data-fgo="${s.id}" class="${ok ? "ok" : ""}">${ok ? "✓ " : ""}${s.dataset.nav}</button>`; }).join("");
@@ -365,7 +371,8 @@ function openForm(p){
   if(v.old){ F.elements.price.value = v.old; F.elements.disc.value = v.price; }
   for(const k of ["top","hidden","pre"]) F.elements[k].checked = !!v[k];
   F.querySelectorAll("[name=sizes]").forEach(c => c.checked = v.sizes.includes(c.value));
-  setRadio("brand", v.brand, "brandOther"); setRadio("cat", v.cat); pickSubs(v.sub); setRadio("color", v.color, "colorOther");
+  setRadio("brand", v.brand, "brandOther"); setRadio("cat", v.cat); pickSubs(v.sub); F.querySelectorAll("[name=colors]").forEach(c => c.checked = pcolors(v).includes(c.value)); F.elements.colorOther.value = pcolors(v).filter(c => !COLORS[c]).join(", ");
+  F.elements.sizeOther.value = v.sizes.filter(s => !ALL_SIZES.includes(s)).join(", ");
   setRadio("icon", v.icon); setRadio("tone", v.tone); setRadio("cond", v.cond || "Нове"); setRadio("season", v.season || ""); setRadio("gender", v.gender || "Унісекс"); supRows(v.sups);
   fphotos = [...(v.imgs||[])]; renderPhotos(); formInfo();
   F._snap = JSON.stringify(readForm()); // щоб попередити, якщо закривають із незбереженими змінами
@@ -373,8 +380,8 @@ function openForm(p){
 }
 function readForm(){
   const fd = new FormData(F), d = Object.fromEntries(fd);
-  d.brand = d.brandOther.trim() || d.brand || ""; d.color = d.colorOther.trim() || d.color || "";
-  d.sizes = fd.getAll("sizes");
+  d.brand = d.brandOther.trim() || d.brand || ""; d.colors = [...fd.getAll("colors"), ...d.colorOther.split(",")].map(s => s.trim()).filter(Boolean); d.color = d.colors[0] || "";
+  d.sizes = [...fd.getAll("sizes"), ...d.sizeOther.split(",").map(s => s.trim()).filter(Boolean)];
   for(const k of ["top","hidden","pre"]) d[k] = !!d[k];
   d.imgs = fphotos;
   d.sups = [...F.querySelectorAll(".sup-row")].map(r => ({s: r.querySelector("select").value, sku: r.querySelector("input").value.trim()})).filter(x => x.s || x.sku);
@@ -386,7 +393,8 @@ F.addEventListener("submit", e => {
   const d = readForm();
   const bad = [[!d.name.trim(), "Введи назву товару", "name"], [!d.brand, "Вибери бренд", "brand"], [!d.cat, "Вибери категорію", "cat"],
     [CAT_TREE[d.cat] && !d.sub, "Вибери підкатегорію", "sub"], [!(+d.price > 0) || +d.disc > 0 && !(+d.old > 0), "Вкажи ціну", "price"],
-    [!d.color, "Вибери колір", "color"], [!d.sizes.length, "Вибери хоча б один розмір", "sizes"],
+    [!d.color, "Вибери колір", "colors"], [!d.sizes.length, "Вибери хоча б один розмір", "sizes"],
+    [!d.sizes.every(SIZE_OK), "Свій розмір: лише літери, цифри, пробіл і × . / + ( ) -", "sizeOther"],
     [d.old && +d.old <= +d.price, "Ціна зі знижкою має бути меншою за звичайну", "disc"],
     [+d.prePrice > 0 && +d.prePrice >= +d.price, "Ціна під замовлення має бути нижчою за ціну з наявності", "prePrice"]].find(c => c[0]);
   if(bad) return fail(F, $("#ferr"), bad[1], bad[2]);
@@ -411,13 +419,11 @@ F.addEventListener("input", formInfo);
 F.addEventListener("change", e => {
   const t = e.target;
   if(t.name==="brand") F.elements.brandOther.value = "";
-  if(t.name==="color") F.elements.colorOther.value = "";
   if(t.name==="cat"){ pickSubs(); if(CAT_ICON[t.value]) setRadio("icon", CAT_ICON[t.value]); }
   if(t.name==="sub") setRadio("icon", SUB_ICON[t.value] || CAT_ICON[F.elements.cat.value] || "tee");
   formInfo();
 });
 F.elements.brandOther.addEventListener("input", () => F.querySelectorAll("[name=brand]").forEach(r => r.checked = false));
-F.elements.colorOther.addEventListener("input", () => F.querySelectorAll("[name=color]").forEach(r => r.checked = false));
 F.addEventListener("click", e => {
   const t = e.target.closest("button"); if(!t) return;
   const g = t.dataset.szall || t.dataset.sznone;
@@ -480,7 +486,7 @@ console.assert(msgLinks("+380 67 123 45 67").includes("number=%2B380671234567") 
 // ціна із сайту приходить від покупця — підсвічуємо, якщо вона нижча, ніж зараз у каталозі
 const priceOff = (o, it) => { const p = src(o) === "Сайт" && items.find(x => x.id === it.id), ok = p && (it.pre && p.prePrice ? p.prePrice : p.price); return p && it.price < ok ? ok : 0; };
 const phoneKey = ph => String(ph||"").replace(/\D/g, "").slice(-9);
-const orderText = o => { const c = o.customer||{}; return `Замовлення ${o.id}\n${c.name}, ${c.phone}\n${c.city}, НП ${c.branch}\n${c.pay}${c.msgr ? `, підтвердити в ${c.msgr}` : ""}\n` + (o.items||[]).map(i => `- ${i.id ? sku(i.id)+" " : ""}${i.brand} ${i.name}, ${i.size} × ${i.qty}${i.pre ? " (під замовлення)" : ""} — ${money(i.price*i.qty)}`).join("\n") + `\nРазом: ${money(o.total)}` + (c.comment ? `\nКоментар: ${c.comment}` : "") + (o.note ? `\nНотатка: ${o.note}` : ""); };
+const orderText = o => { const c = o.customer||{}; return `Замовлення ${o.id}\n${c.name}, ${c.phone}\n${c.city}, НП ${c.branch}\n${c.pay}${c.msgr ? `, підтвердити в ${c.msgr}` : ""}\n` + (o.items||[]).map(i => `- ${i.id ? sku(i.id)+" " : ""}${i.brand} ${i.name}, ${i.size}${i.color ? ", " + i.color : ""} × ${i.qty}${i.pre ? " (під замовлення)" : ""} — ${money(i.price*i.qty)}`).join("\n") + `\nРазом: ${money(o.total)}` + (c.comment ? `\nКоментар: ${c.comment}` : "") + (o.note ? `\nНотатка: ${o.note}` : ""); };
 // ---------- замовлення: таблиця + картка вибраного ----------
 let oSel = null; // індекс вибраного замовлення в orders
 const ago = d => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 1 ? "щойно" : m < 60 ? `${m} хв` : m < 1440 ? `${Math.round(m/60)} год` : m < 2880 ? "вчора" : `${Math.round(m/1440)} дн`; };
@@ -504,7 +510,7 @@ function renderOrders(){
     return `<tr class="${k===oSel?'sel':''}" data-orow="${k}">
       <td><b>${esc(o.id)}</b></td>
       <td><div class="who"><span class="ava">${esc((c.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(c.name)}</b><small>${esc(c.phone)}${c.city ? " · " + esc(c.city) : ""}</small></div></div></td>
-      <td class="oitems" title="${esc(its.map(i => `${i.name} · ${i.size} × ${i.qty}`).join("\n"))}">${esc(its[0] ? `${its[0].name} · ${its[0].size}` : "")}${its.length > 1 ? ` <em>+${its.length-1}</em>` : ""}</td>
+      <td class="oitems" title="${esc(its.map(i => `${i.name} · ${i.size} × ${i.qty}`).join("\n"))}">${esc(its[0] ? `${its[0].name} · ${its[0].size}${its[0].color ? " · " + its[0].color : ""}` : "")}${its.length > 1 ? ` <em>+${its.length-1}</em>` : ""}</td>
       <td>${srcPill(src(o))}</td><td>${stPill(o.status||"Нове")}</td><td><b>${money(o.total)}</b></td><td class="muted">${ago(o.date)}</td></tr>`; }).join("")
     : `<tr><td colspan="7" class="empty-row">Замовлень немає</td></tr>`;
   renderPanel();
@@ -526,7 +532,7 @@ function renderPanel(){
   P.innerHTML = `<article class="ord printing-target">
     <div class="op-head"><button class="op-x" data-oclose aria-label="Закрити">×</button><h2>№ ${esc(o.id)}</h2>${srcPill(src(o))}</div>
     <div class="op-box op-client"><span class="ava big">${esc((c.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(c.name)}</b><small>${mine.length} замовл. · ${money(spent)}${mine.length > 1 ? " · постійний" : ""}</small></div><div class="op-call"><a class="abtn ghost sm" href="tel:${esc(c.phone)}">Подзвонити</a>${msgLinks(c.phone, c.msgr)}</div></div>
-    <div class="op-box"><ul class="op-items">${(o.items||[]).map(it => `<li>${!it.id ? "" : items.some(p => p.id==it.id) ? `<button class="osku" data-goprod="${it.id}" title="Показати у «Товарах»">${sku(it.id)}</button>` : `<span class="osku gone" title="Товар видалено">${sku(it.id)}</span>`}<span class="oname">${esc(it.brand)} ${esc(it.name)}<small>розмір ${esc(it.size)} × ${it.qty}${it.pre ? " · під замовлення" : ""}</small>${priceOff(o, it) ? `<small class="pwarn">⚠ у каталозі ${money(priceOff(o, it))} — перевір ціну</small>` : ""}</span><b>${money(it.price*it.qty)}</b></li>`).join("")}</ul>
+    <div class="op-box"><ul class="op-items">${(o.items||[]).map(it => `<li>${!it.id ? "" : items.some(p => p.id==it.id) ? `<button class="osku" data-goprod="${it.id}" title="Показати у «Товарах»">${sku(it.id)}</button>` : `<span class="osku gone" title="Товар видалено">${sku(it.id)}</span>`}<span class="oname">${esc(it.brand)} ${esc(it.name)}<small>розмір ${esc(it.size)}${it.color ? ` · ${esc(it.color)}` : ""} × ${it.qty}${it.pre ? " · під замовлення" : ""}</small>${priceOff(o, it) ? `<small class="pwarn">⚠ у каталозі ${money(priceOff(o, it))} — перевір ціну</small>` : ""}</span><b>${money(it.price*it.qty)}</b></li>`).join("")}</ul>
       <div class="op-total"><span>Разом</span><b>${money(o.total)}</b></div>${(o.items||[]).some(it => it.pre) ? `<p class="muted pre-dep">Передоплата 50% за товари під замовлення: <b>${money(Math.round((o.items||[]).filter(it => it.pre).reduce((a, it) => a + it.price*it.qty, 0) / 2))}</b></p>` : ""}${src(o) === "Сайт" && o.total !== (o.items||[]).reduce((a, it) => a + it.price*it.qty, 0) ? `<p class="pwarn">⚠ Сума не збігається з товарами — замовлення могли підробити</p>` : ""}</div>
     <div class="op-box"><b class="op-h">Доставка<button class="abtn ghost sm" data-npcopy="${k}" title="Ім'я, телефон, місто й відділення — для накладної">Копіювати для НП</button></b><p class="muted">${esc(c.phone)} · ${esc(c.city||"—")}${c.branch ? `, НП ${esc(c.branch)}` : ""} · ${esc(c.pay||"")}${c.msgr ? ` · підтвердити в <b>${esc(c.msgr)}</b>` : ""}</p>${c.comment ? `<p class="muted">«${esc(c.comment)}»</p>` : ""}
       <form class="ttn" data-ttn="${k}"><input name="ttn" inputmode="numeric" placeholder="Номер ТТН" value="${esc(o.ttn||"")}"><button class="abtn sm" type="submit">Зберегти</button></form>
@@ -547,7 +553,7 @@ function setStatus(k, s){
 $("#oExport").onclick = () => {
   const rows = [["№","Дата","Джерело","Статус","Клієнт","Телефон","Місто","НП","Оплата","Месенджер","Товари","Сума","ТТН","Нотатка"],
     ...filteredOrders().map(({o}) => { const c = o.customer||{}; return [o.id, new Date(o.date).toLocaleString("uk-UA"), src(o), o.status||"Нове", c.name, c.phone, c.city, c.branch, c.pay, c.msgr,
-      (o.items||[]).map(i => `${i.brand} ${i.name} ${i.size} ×${i.qty}`).join(", "), o.total, o.ttn||"", o.note||""]; })];
+      (o.items||[]).map(i => `${i.brand} ${i.name} ${i.size}${i.color ? " " + i.color : ""} ×${i.qty}`).join(", "), o.total, o.ttn||"", o.note||""]; })];
   download(`r2man-orders-${new Date().toISOString().slice(0,10)}.csv`, "\ufeff" + rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n"), "text/csv");
 };
 
@@ -714,7 +720,7 @@ function olxDesc(p){
     olxHead(p),
     sizes.length && `${sizes.length > 1 ? "Розміри" : "Розмір"}: ${olxSizes(sizes)}.`,
     p.material && `Матеріал: ${lc1(p.material.trim())}`,
-    p.color && `Колір: ${lc1(p.color.trim())}`,
+    p.color && `Колір: ${pcolors(p).map(c => lc1(c.trim())).join(", ")}`,
     "За додатковими питаннями звертайтесь в особисті повідомлення.",
   ].filter(Boolean).join("\n");
 }
