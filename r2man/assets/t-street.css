@@ -934,7 +934,7 @@ html,body{overflow-x:clip}
 .pre-banner-wrap{padding-top:18px}
 .pre-banner{display:flex;align-items:center;gap:18px;padding:22px 28px;border-radius:24px;background:linear-gradient(120deg,#ffb020,#ffcf5c);color:#1a1200}
 .pre-banner .pb-ico{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:rgba(255,255,255,.45)}
-.pre-banner svg{width:28px;height:28px}
+.pre-banner svg{width:36px;height:36px}
 .pre-banner p{margin:0;display:grid;gap:4px}
 .pre-banner b{font:700 clamp(17px,2.2vw,24px)/1.2 var(--font-body)}
 .pre-banner small{font-size:14px;font-weight:600;opacity:.75}
