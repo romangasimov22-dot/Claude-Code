@@ -576,7 +576,7 @@ $("#resetAll").onclick = () => {
 document.addEventListener("click", e => {
   const t = e.target.closest("button"); if(!t) return;
   const d = t.dataset, [id, arg] = (d.st||d.tog||d.mv||"").split(":");
-  if(d.view) show(d.view);
+  if(d.view){ if(d.view === "products" && t.closest(".anav, .mbar") && $("#aStatus").value === "olx") $("#aStatus").value = "all"; show(d.view); } // «Товари» в меню скидає фільтр, який поставила кнопка OLX
   else if(d.go==="migrate") $("#photoMigrate").click();
   else if(d.go){ const [v, f] = d.go.split(":"); if(v==="orders") ost = f; else { $("#aStatus").value = f; $("#aCat").value = ""; $("#aq").value = ""; } show(v); }
   else if(d.sort){ psort = {key:d.sort, dir: psort.key===d.sort ? -psort.dir : 1}; renderRows(); }
@@ -839,7 +839,8 @@ document.addEventListener("submit", async e => {
 // ---------- розділи ----------
 const VIEWS = {overview:"Огляд", products:"Товари", orders:"Замовлення", clients:"Клієнти", chat:"Чат", settings:"Налаштування"};
 function show(v){
-  $$(".anav button, .mbar button").forEach(b => b.classList.toggle("on", b.dataset.view===v));
+  const olx = v === "products" && $("#aStatus").value === "olx";
+  $$(".anav button, .mbar button").forEach(b => b.classList.toggle("on", b.dataset.view===v && !olx || b.dataset.go==="products:olx" && olx));
   for(const k in VIEWS) $("#v"+k[0].toUpperCase()+k.slice(1)).hidden = k!==v;
   $("#addNew").hidden = !["overview", "products"].includes(v); // «+ Додати товар» лише там, де він доречний
   const h = new Date().getHours(), fresh = orders.filter(o => (o.status||"Нове")==="Нове").length;

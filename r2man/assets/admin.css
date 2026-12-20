@@ -883,3 +883,28 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{overflow-x:clip;max-width:100%}
 @media(max-width:900px){.adm input:not([type=checkbox]):not([type=radio]):not([type=range]),.adm select,.adm textarea,dialog input:not([type=checkbox]):not([type=radio]),dialog select,dialog textarea{font-size:16px!important}}
 .abtn.pick{background:var(--ink);color:var(--paper)}
+/* товари: акуратніші рядки */
+.adm #rows .prod{gap:14px}
+.adm #rows .th{width:58px;height:58px;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.adm #rows .pname{font-size:14.5px;line-height:1.3}
+.adm #rows .prod small{margin-top:2px}
+.adm #rows .price-ed b{font-size:15px;font-weight:800;letter-spacing:-.01em}
+.adm #rows .mg b{display:inline-block;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,#1b7a3d 11%,transparent);width:max-content}
+.adm #rows .mg.neg b{background:color-mix(in srgb,#c62828 11%,transparent)}
+.adm #rows .tags{gap:5px;flex-wrap:nowrap}
+.adm #rows .tag{margin:0;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;font-size:11.5px;cursor:pointer}
+.adm #rows button.tag:not(.top)::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.3}
+.adm #rows button.tag.on:not(.top):not(.olx){background:color-mix(in srgb,#1b7a3d 12%,var(--paper));color:#1b7a3d;border-color:color-mix(in srgb,#1b7a3d 45%,transparent)}
+.adm #rows button.tag.on::before{opacity:1}
+.adm #rows span.tag{background:var(--accent);color:var(--on-accent);border-color:transparent;letter-spacing:.06em}
+[data-theme=dark] .adm #rows button.tag.on:not(.top):not(.olx){color:#6fdc94;background:color-mix(in srgb,#6fdc94 12%,transparent);border-color:color-mix(in srgb,#6fdc94 40%,transparent)}
+.adm #rows .rowact [data-ed]{background:var(--ink);color:var(--inv);border-color:var(--ink)}
+.adm #rows .rowact [data-ed]:hover{background:var(--ink);opacity:.85}
+.adm #rows .rowact .danger{color:#c62828}
+@media(min-width:901px){
+  .adm #rows td{padding-block:12px}
+  .adm #rows .order{opacity:.35;transition:opacity .15s}
+  .adm #rows tr:hover .order,.adm #rows .order:focus-within{opacity:1}
+}
+@media(max-width:900px){.adm #rows .tags{flex-wrap:wrap}}
+@media(min-width:901px){.adm #rows .rowact [data-ed]{padding:0 14px}}
