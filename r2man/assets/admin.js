@@ -746,17 +746,16 @@ const DESC_WEAR = {"Взуття":"Легко поєднуються з джин
 function genDesc(d){
   const lc = s => (s || "").trim().toLowerCase(), name = `${d.brand || ""} ${d.name || ""}`;
   const who = {"Чоловіче":"Чоловіча модель.", "Жіноче":"Жіноча модель.", "Унісекс":"Модель унісекс — підійде і йому, і їй."}[d.gender] || "";
-  const sizes = (d.sizes || []).filter(Boolean), tech = DESC_TECH.filter(([re, , shoe]) => re.test(name) && (!shoe || d.cat === "Взуття")).map(t => t[1]).slice(0, 3);
+  const tech = DESC_TECH.filter(([re, , shoe]) => re.test(name) && (!shoe || d.cat === "Взуття")).map(t => t[1]).slice(0, 3);
   return [
     `${olxHead(d)}${d.cond === "Вживане" ? " (вживані, в хорошому стані)" : ""}. ${who}`.trim(),
     ...tech,
     DESC_WEAR[d.cat] || "Легко поєднується з базовим гардеробом.",
-    [d.color && `Колір: ${lc(d.color)}.`, d.season && `Сезон: ${lc(d.season)}.`, d.material && `Матеріал: ${d.material.trim().replace(/\.$/, "")}.`].filter(Boolean).join(" "),
-    sizes.length && `${sizes.length > 1 ? "Розміри" : "Розмір"} в наявності: ${olxSizes(sizes)}.`,
+    [d.season && `Сезон: ${lc(d.season)}.`, d.material && `Матеріал: ${d.material.trim().replace(/\.$/, "")}.`].filter(Boolean).join(" "),
   ].filter(Boolean).join("\n");
 }
 console.assert(genDesc({name:"Asics Gel-NYC Cream Putty", brand:"Asics", cat:"Взуття", sub:"Кросівки", gender:"Унісекс", color:"Кремовий", season:"Демісезон", sizes:["40","41","42"]})
-  === "Кросівки Asics Gel-NYC Cream Putty. Модель унісекс — підійде і йому, і їй.\nТехнологія GEL у підошві м'яко гасить удари — комфортно навіть після цілого дня на ногах.\nЛегко поєднуються з джинсами, карго чи спортивними штанами.\nКолір: кремовий. Сезон: демісезон.\nРозміри в наявності: 40-42.", "genDesc");
+  === "Кросівки Asics Gel-NYC Cream Putty. Модель унісекс — підійде і йому, і їй.\nТехнологія GEL у підошві м'яко гасить удари — комфортно навіть після цілого дня на ногах.\nЛегко поєднуються з джинсами, карго чи спортивними штанами.\nСезон: демісезон.", "genDesc");
 $("#genDesc").onclick = () => {
   const d = readForm();
   if(!d.name.trim()) return fail(F, $("#ferr"), "Спершу введи назву товару", "name");
