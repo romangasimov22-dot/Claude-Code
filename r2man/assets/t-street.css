@@ -970,3 +970,6 @@ html,body{overflow-x:clip}
 .t-street .labels span{white-space:nowrap}
 @media(max-width:700px){.t-street .labels{top:8px;left:8px;gap:4px}.t-street .labels span{padding:5px 8px;font-size:9px}.t-street .labels .pre,.t-street .labels .cheap{font-size:9.5px;letter-spacing:0}}
 @media(max-width:700px){.t-street .labels .cheap{white-space:normal;line-height:1.15;border-radius:12px;max-width:118px;align-items:flex-start}}
+/* схований тост повністю зникає: на телефоні він у 2-3 рядки й раніше визирав з-під краю */
+.toast{opacity:0;visibility:hidden;transition:transform .45s var(--ease),opacity .3s,visibility 0s .45s}
+.toast.show{opacity:1;visibility:visible;transition:transform .45s var(--ease),opacity .2s}
