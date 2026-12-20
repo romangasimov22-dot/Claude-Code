@@ -882,3 +882,4 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{overflow-x:clip;max-width:100%}
 @media(max-width:900px){.adm input:not([type=checkbox]):not([type=radio]):not([type=range]),.adm select,.adm textarea,dialog input:not([type=checkbox]):not([type=radio]),dialog select,dialog textarea{font-size:16px!important}}
+.abtn.pick{background:var(--ink);color:var(--paper)}

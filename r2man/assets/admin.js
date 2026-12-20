@@ -465,13 +465,14 @@ $("#photoUrlAdd").onclick = () => {
 let ost = "";
 const src = o => o.source || "Сайт";
 // Viber і Telegram за номером клієнта (лише для повного українського номера)
-const msgLinks = phone => { const d = String(phone || "").replace(/\D/g, ""); if(!/^380\d{9}$/.test(d)) return "";
-  return `<a class="abtn ghost sm" href="viber://chat?number=%2B${d}" title="Написати у Viber">Viber</a><a class="abtn ghost sm" target="_blank" rel="noopener" href="https://t.me/+${d}" title="Написати в Telegram">Telegram</a>`; };
-console.assert(msgLinks("+380 67 123 45 67").includes("number=%2B380671234567") && msgLinks("<x>") === "", "msgLinks");
+const msgLinks = (phone, pick) => { let d = String(phone || "").replace(/\D/g, ""); if(/^0\d{9}$/.test(d)) d = "38" + d; if(!/^380\d{9}$/.test(d)) return "";
+  const on = v => v === pick ? " pick" : " ghost", t = v => v === pick ? `Клієнт обрав ${v} для підтвердження` : `Написати в ${v}`;
+  return `<a class="abtn${on("Viber")} sm" href="viber://chat?number=%2B${d}" title="${t("Viber")}">Viber</a><a class="abtn${on("Telegram")} sm" target="_blank" rel="noopener" href="https://t.me/+${d}" title="${t("Telegram")}">Telegram</a><a class="abtn${on("WhatsApp")} sm" target="_blank" rel="noopener" href="https://wa.me/${d}" title="${t("WhatsApp")}">WhatsApp</a>`; };
+console.assert(msgLinks("+380 67 123 45 67").includes("number=%2B380671234567") && msgLinks("0671234567", "WhatsApp").includes('pick sm" target="_blank" rel="noopener" href="https://wa.me/380671234567"') && msgLinks("<x>") === "", "msgLinks");
 // ціна із сайту приходить від покупця — підсвічуємо, якщо вона нижча, ніж зараз у каталозі
 const priceOff = (o, it) => { const p = src(o) === "Сайт" && items.find(x => x.id === it.id); return p && it.price < p.price ? p.price : 0; };
 const phoneKey = ph => String(ph||"").replace(/\D/g, "").slice(-9);
-const orderText = o => { const c = o.customer||{}; return `Замовлення ${o.id}\n${c.name}, ${c.phone}\n${c.city}, НП ${c.branch}\n${c.pay}\n` + (o.items||[]).map(i => `- ${i.id ? sku(i.id)+" " : ""}${i.brand} ${i.name}, ${i.size} × ${i.qty} — ${money(i.price*i.qty)}`).join("\n") + `\nРазом: ${money(o.total)}` + (c.comment ? `\nКоментар: ${c.comment}` : "") + (o.note ? `\nНотатка: ${o.note}` : ""); };
+const orderText = o => { const c = o.customer||{}; return `Замовлення ${o.id}\n${c.name}, ${c.phone}\n${c.city}, НП ${c.branch}\n${c.pay}${c.msgr ? `, підтвердити в ${c.msgr}` : ""}\n` + (o.items||[]).map(i => `- ${i.id ? sku(i.id)+" " : ""}${i.brand} ${i.name}, ${i.size} × ${i.qty} — ${money(i.price*i.qty)}`).join("\n") + `\nРазом: ${money(o.total)}` + (c.comment ? `\nКоментар: ${c.comment}` : "") + (o.note ? `\nНотатка: ${o.note}` : ""); };
 // ---------- замовлення: таблиця + картка вибраного ----------
 let oSel = null; // індекс вибраного замовлення в orders
 const ago = d => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 1 ? "щойно" : m < 60 ? `${m} хв` : m < 1440 ? `${Math.round(m/60)} год` : m < 2880 ? "вчора" : `${Math.round(m/1440)} дн`; };
@@ -516,10 +517,10 @@ function renderPanel(){
   const hist = o.history?.length ? o.history : [{t:`Створено · ${src(o)}`, d:o.date}];
   P.innerHTML = `<article class="ord printing-target">
     <div class="op-head"><button class="op-x" data-oclose aria-label="Закрити">×</button><h2>№ ${esc(o.id)}</h2>${srcPill(src(o))}</div>
-    <div class="op-box op-client"><span class="ava big">${esc((c.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(c.name)}</b><small>${mine.length} замовл. · ${money(spent)}${mine.length > 1 ? " · постійний" : ""}</small></div><div class="op-call"><a class="abtn ghost sm" href="tel:${esc(c.phone)}">Подзвонити</a>${msgLinks(c.phone)}</div></div>
+    <div class="op-box op-client"><span class="ava big">${esc((c.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(c.name)}</b><small>${mine.length} замовл. · ${money(spent)}${mine.length > 1 ? " · постійний" : ""}</small></div><div class="op-call"><a class="abtn ghost sm" href="tel:${esc(c.phone)}">Подзвонити</a>${msgLinks(c.phone, c.msgr)}</div></div>
     <div class="op-box"><ul class="op-items">${(o.items||[]).map(it => `<li>${!it.id ? "" : items.some(p => p.id==it.id) ? `<button class="osku" data-goprod="${it.id}" title="Показати у «Товарах»">${sku(it.id)}</button>` : `<span class="osku gone" title="Товар видалено">${sku(it.id)}</span>`}<span class="oname">${esc(it.brand)} ${esc(it.name)}<small>розмір ${esc(it.size)} × ${it.qty}</small>${priceOff(o, it) ? `<small class="pwarn">⚠ у каталозі ${money(priceOff(o, it))} — перевір ціну</small>` : ""}</span><b>${money(it.price*it.qty)}</b></li>`).join("")}</ul>
       <div class="op-total"><span>Разом</span><b>${money(o.total)}</b></div>${src(o) === "Сайт" && o.total !== (o.items||[]).reduce((a, it) => a + it.price*it.qty, 0) ? `<p class="pwarn">⚠ Сума не збігається з товарами — замовлення могли підробити</p>` : ""}</div>
-    <div class="op-box"><b class="op-h">Доставка<button class="abtn ghost sm" data-npcopy="${k}" title="Ім'я, телефон, місто й відділення — для накладної">Копіювати для НП</button></b><p class="muted">${esc(c.phone)} · ${esc(c.city||"—")}${c.branch ? `, НП ${esc(c.branch)}` : ""} · ${esc(c.pay||"")}</p>${c.comment ? `<p class="muted">«${esc(c.comment)}»</p>` : ""}
+    <div class="op-box"><b class="op-h">Доставка<button class="abtn ghost sm" data-npcopy="${k}" title="Ім'я, телефон, місто й відділення — для накладної">Копіювати для НП</button></b><p class="muted">${esc(c.phone)} · ${esc(c.city||"—")}${c.branch ? `, НП ${esc(c.branch)}` : ""} · ${esc(c.pay||"")}${c.msgr ? ` · підтвердити в <b>${esc(c.msgr)}</b>` : ""}</p>${c.comment ? `<p class="muted">«${esc(c.comment)}»</p>` : ""}
       <form class="ttn" data-ttn="${k}"><input name="ttn" inputmode="numeric" placeholder="Номер ТТН" value="${esc(o.ttn||"")}"><button class="abtn sm" type="submit">Зберегти</button></form>
       ${o.ttn ? `<a class="track" href="https://novaposhta.ua/tracking/?cargo_number=${encodeURIComponent(o.ttn)}" target="_blank" rel="noopener">Відстежити посилку ↗</a>` : ""}</div>
     <div class="op-box"><b>Нотатка</b><textarea class="onote" data-onote="${k}" rows="2" placeholder="Домовились, передзвонити після 18:00…">${esc(o.note||"")}</textarea></div>
@@ -536,8 +537,8 @@ function setStatus(k, s){
 }
 // Excel відкриває CSV з крапкою з комою і BOM
 $("#oExport").onclick = () => {
-  const rows = [["№","Дата","Джерело","Статус","Клієнт","Телефон","Місто","НП","Оплата","Товари","Сума","ТТН","Нотатка"],
-    ...filteredOrders().map(({o}) => { const c = o.customer||{}; return [o.id, new Date(o.date).toLocaleString("uk-UA"), src(o), o.status||"Нове", c.name, c.phone, c.city, c.branch, c.pay,
+  const rows = [["№","Дата","Джерело","Статус","Клієнт","Телефон","Місто","НП","Оплата","Месенджер","Товари","Сума","ТТН","Нотатка"],
+    ...filteredOrders().map(({o}) => { const c = o.customer||{}; return [o.id, new Date(o.date).toLocaleString("uk-UA"), src(o), o.status||"Нове", c.name, c.phone, c.city, c.branch, c.pay, c.msgr,
       (o.items||[]).map(i => `${i.brand} ${i.name} ${i.size} ×${i.qty}`).join(", "), o.total, o.ttn||"", o.note||""]; })];
   download(`r2man-orders-${new Date().toISOString().slice(0,10)}.csv`, "\ufeff" + rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n"), "text/csv");
 };

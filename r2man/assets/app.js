@@ -340,6 +340,11 @@ function renderCart(){
 function renderCheckout(){
   const n = cart.reduce((s, i) => s + i.qty, 0);
   const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const NP = `<svg class="np-logo" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#DA291C"/><path fill="#fff" d="M12 4.2 15.6 7.8h-2.2v2.4h-2.8V7.8H8.4ZM12 19.8 8.4 16.2h2.2v-2.4h2.8v2.4h2.2ZM4.2 12 7.8 8.4v7.2ZM19.8 12 16.2 15.6V8.4ZM12 10.2 13.8 12 12 13.8 10.2 12Z"/></svg>`;
+  const MSGR = [
+    ["Viber", `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#7360F2"/><path fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" d="M7.5 6h9a2.2 2.2 0 0 1 2.2 2.2v5.6A2.2 2.2 0 0 1 16.5 16h-4.2l-3 2.6V16H7.5a2.2 2.2 0 0 1-2.2-2.2V8.2A2.2 2.2 0 0 1 7.5 6Z"/><path fill="#fff" d="M9.6 8.2c.2-.3.5-.3.7-.1l.8.9c.2.2.2.5 0 .7l-.4.4c.4.9 1.1 1.6 2 2l.4-.4c.2-.2.5-.2.7 0l.9.8c.2.2.2.5-.1.7-.6.6-1.3.8-2.1.4a7 7 0 0 1-3.3-3.3c-.4-.8-.2-1.5.4-2.1Z"/></svg>`],
+    ["Telegram", `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ED9"/><path fill="#fff" d="M5.4 11.7 17.3 7.1c.6-.2 1.1.1.9 1l-2 9.5c-.1.7-.6.8-1.1.5l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5.1c.2-.2 0-.3-.4-.1l-6.9 4.4-3-.9c-.6-.2-.7-.6.1-.9Z"/></svg>`],
+    ["WhatsApp", `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#25D366"/><path fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" d="M12 5.3a6.7 6.7 0 0 0-5.8 10l-1 3.4 3.5-.9A6.7 6.7 0 1 0 12 5.3Z"/><path fill="#fff" d="M9.5 8.8c.2-.3.4-.3.6-.3h.4c.1 0 .3 0 .4.3l.6 1.4v.4l-.4.5c-.1.1-.2.3-.1.4.5.9 1.2 1.6 2.1 2.1.2.1.3 0 .4-.1l.5-.6c.1-.2.3-.2.4-.1l1.4.7c.2.1.3.1.3.3 0 .4-.1 1-.5 1.3-.4.3-1 .5-1.7.3a7 7 0 0 1-4.3-3.9c-.3-.8-.2-1.5.3-2.1Z"/></svg>`]];
   $("#drawerBody").innerHTML = `
     <form id="orderForm" class="co" novalidate>
       <button type="button" class="back" id="back">← Назад до кошика</button>
@@ -349,8 +354,10 @@ function renderCheckout(){
       <fieldset class="co-sec"><legend><i>1</i>Контакти</legend>
         <label>Ім'я та прізвище<input name="name" required minlength="3" autocomplete="name" placeholder="Іван Петренко"></label>
         <label>Телефон<input name="phone" type="tel" required autocomplete="tel" pattern="^\\+?[\\d\\s\\(\\)\\-]{10,19}$" placeholder="+380XXXXXXXXX"></label>
+        <div class="msgr" role="radiogroup" aria-label="Месенджер для підтвердження"><span>Де підтвердити замовлення?</span>
+          <div class="mg">${MSGR.map(([v, svg], k) => `<label class="mopt"><input type="radio" name="msgr" value="${v}"${k ? "" : " checked"}>${svg}<b>${v}</b></label>`).join("")}</div></div>
       </fieldset>
-      <fieldset class="co-sec"><legend><i>2</i>Доставка <span class="np">Нова Пошта</span></legend>
+      <fieldset class="co-sec"><legend><i>2</i>Доставка <span class="np">${NP}Нова Пошта</span></legend>
         <div class="row">
           <label>Місто<input name="city" required autocomplete="address-level2" placeholder="Київ"></label>
           <label>Відділення<input name="branch" required inputmode="numeric" pattern="[0-9]+" maxlength="6" placeholder="№ 12" title="Лише цифри — номер відділення"></label>
@@ -359,11 +366,11 @@ function renderCheckout(){
       </fieldset>
       <fieldset class="co-sec paypick" role="radiogroup" aria-label="Оплата"><legend><i>3</i>Оплата</legend>
         <label class="payopt"><input type="radio" name="pay" value="Накладений платіж" checked><span class="pi">${ico('<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>')}</span><span><b>Оплата при отриманні</b><small>Накладений платіж на пошті, можна приміряти</small></span></label>
-        <label class="payopt"><input type="radio" name="pay" value="Повна оплата"><span class="pi">${ico('<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/>')}</span><span><b>Повна оплата</b><small>Оплата на картку — реквізити надішлемо після дзвінка</small></span></label>
+        <label class="payopt"><input type="radio" name="pay" value="Повна оплата"><span class="pi">${ico('<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/>')}</span><span><b>Повна оплата</b><small>Оплата на картку — реквізити надішлемо в месенджер</small></span></label>
       </fieldset>
-      <label class="co-com">Коментар до замовлення<textarea name="comment" rows="2" placeholder="Необов'язково: зручний час для дзвінка, побажання…"></textarea></label>
+      <label class="co-com">Коментар до замовлення<textarea name="comment" rows="2" placeholder="Необов'язково: побажання до замовлення…"></textarea></label>
     </form>`;
-  $("#drawerFoot").innerHTML = `<div class="total"><span>До сплати</span><span>${money(sub())}</span></div><button class="btn" form="orderForm" type="submit">Підтвердити замовлення <span class="arrow">→</span></button><p class="co-trust">${ico('<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>')}Менеджер зателефонує для підтвердження</p>`;
+  $("#drawerFoot").innerHTML = `<div class="total"><span>До сплати</span><span>${money(sub())}</span></div><button class="btn" form="orderForm" type="submit">Підтвердити замовлення <span class="arrow">→</span></button><p class="co-trust">${ico('<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>')}Підтвердимо замовлення в обраному месенджері</p>`;
   const u = me(), form = $("#orderForm");
   if(u) for(const k of ["name","phone","city","branch"]) form[k].value = k === "branch" ? (u[k] || "").replace(/\D/g, "") : u[k] || "";
   else $("#orderForm .co-steps").insertAdjacentHTML("afterend", `<p class="acc-hint">Є акаунт? <button type="button" data-acc="login">Увійди</button> — дані заповняться самі.</p>`);
@@ -390,7 +397,7 @@ async function submitOrder(form){
   $("#drawerBody").innerHTML = `<div class="done">
     <div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
     <h3>Дякуємо, ${esc(c.name.split(" ")[0])}!</h3>
-    <p>Замовлення прийнято. Скоро зателефонуємо, щоб підтвердити.</p>
+    <p>Замовлення прийнято. Скоро напишемо в ${esc(c.msgr || "месенджер")}, щоб підтвердити.</p>
     <div class="rcpt">
       <div class="rc-top"><span>Замовлення</span><b>${order.id}</b><small>${new Date(order.date).toLocaleString("uk-UA",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}</small></div>
       <div class="rc-items">${order.items.map(i => `<div class="rc-it"><span class="pic ${i.tone}">${art(full(i))}</span><span><small>${esc(i.brand)}</small><b>${esc(i.name)}</b><em>Розмір ${esc(i.size)} · ${i.qty} шт.</em></span><strong>${money(i.price*i.qty)}</strong></div>`).join("")}</div>
