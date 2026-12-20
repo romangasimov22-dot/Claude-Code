@@ -930,3 +930,12 @@ html,body{overflow-x:clip}
 .pre-why.dep{margin-top:-8px}
 .pre-dep{margin:0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#ffb020 16%,transparent);color:#7a4800;font-size:13px;font-weight:600}
 [data-theme=dark] .pre-dep{color:#ffc65c}
+/* банер про позиції під замовлення */
+.pre-banner-wrap{padding-top:18px}
+.pre-banner{display:flex;align-items:center;gap:18px;padding:22px 28px;border-radius:24px;background:linear-gradient(120deg,#ffb020,#ffcf5c);color:#1a1200}
+.pre-banner .pb-ico{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:rgba(255,255,255,.45)}
+.pre-banner svg{width:28px;height:28px}
+.pre-banner p{margin:0;display:grid;gap:4px}
+.pre-banner b{font:700 clamp(17px,2.2vw,24px)/1.2 var(--font-body)}
+.pre-banner small{font-size:14px;font-weight:600;opacity:.75}
+@media(max-width:800px){.pre-banner{padding:16px 18px;gap:14px;border-radius:20px}.pre-banner .pb-ico{width:44px;height:44px}}
