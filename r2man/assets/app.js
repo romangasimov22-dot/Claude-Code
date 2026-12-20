@@ -348,8 +348,8 @@ function renderCheckout(){
         <label>Відділення НП<input name="branch" required inputmode="numeric" pattern="[0-9]+" maxlength="6" placeholder="12" title="Лише цифри — номер відділення"></label>
       </div>
       <div class="paypick" role="radiogroup" aria-label="Оплата"><span class="lbl">Оплата</span>
-        <label class="payopt"><input type="radio" name="pay" value="Накладений платіж" checked><span><b>При отриманні</b><small>Накладений платіж на пошті, можна приміряти</small></span></label>
-        <label class="payopt"><input type="radio" name="pay" value="Карткою онлайн"><span><b>Карткою онлайн</b><small>Надішлемо посилання на оплату після дзвінка</small></span></label></div>
+        <label class="payopt"><input type="radio" name="pay" value="Накладений платіж" checked><span><b>Оплата при отриманні</b><small>Накладений платіж на пошті, можна приміряти</small></span></label>
+        <label class="payopt"><input type="radio" name="pay" value="Повна оплата"><span><b>Повна оплата</b><small>Оплата на картку — реквізити надішлемо після дзвінка</small></span></label></div>
       <label>Коментар<textarea name="comment" rows="2" placeholder="Необов'язково"></textarea></label>
     </form>`;
   $("#drawerFoot").innerHTML = `<div class="total"><span>До сплати</span><span>${money(sub())}</span></div><button class="btn" form="orderForm" type="submit">Підтвердити замовлення</button>`;
