@@ -8,10 +8,10 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/base.css?v=20261221e">
-<link rel="stylesheet" href="assets/t-street.css?v=20261221e">
-<link rel="stylesheet" href="assets/admin.css?v=20261221e">
-<script src="assets/theme.js?v=20261221e" data-admin></script>
+<link rel="stylesheet" href="assets/base.css?v=20261221f">
+<link rel="stylesheet" href="assets/t-street.css?v=20261221f">
+<link rel="stylesheet" href="assets/admin.css?v=20261221f">
+<script src="assets/theme.js?v=20261221f" data-admin></script>
 </head>
 <body class="t-street adm">
 
@@ -160,11 +160,13 @@
         <label class="fl">Instagram (посилання)<input name="instagram" maxlength="200" placeholder="https://instagram.com/…"></label>
         <label class="fl">TikTok (посилання)<input name="tiktok" maxlength="200" placeholder="https://tiktok.com/@…"></label>
       </div>
-      <h3>Реферальна програма</h3>
-      <p class="hint">Клієнт ділиться посиланням зі свого акаунта. Друг отримує знижку на перше замовлення, а той, хто запросив, — знижку на своє наступне замовлення, щойно ти підтвердиш замовлення друга. 0 — вимкнути. Потрібен referrals.sql у Supabase.</p>
+      <h3>Акції: «Приведи друга» і кожне N-те замовлення</h3>
+      <p class="hint">«Приведи друга» — одноразова акція: друг отримує знижку на перше замовлення, а той, хто привів, — одну знижку на своє замовлення, щойно ти підтвердиш замовлення друга. Окремо кожне N-те замовлення покупця з акаунтом — зі знижкою. 0 — вимкнути. Потрібен referrals.sql у Supabase.</p>
       <div class="cols2">
-        <label class="fl">Знижка другу, ₴<input name="refOff" type="number" min="0" max="5000" placeholder="100"></label>
-        <label class="fl">Знижка тому, хто запросив, ₴ (за кожне замовлення друга)<input name="refBonus" type="number" min="0" max="5000" placeholder="100"></label>
+        <label class="fl">Знижка другу на перше замовлення, ₴<input name="refOff" type="number" min="0" max="5000" placeholder="150"></label>
+        <label class="fl">Знижка тому, хто привів, ₴ (один раз)<input name="refBonus" type="number" min="0" max="5000" placeholder="200"></label>
+        <label class="fl">Кожне N-те замовлення зі знижкою, N<input name="loyalN" type="number" min="0" max="50" placeholder="5"></label>
+        <label class="fl">Знижка на кожне N-те замовлення, ₴<input name="loyalOff" type="number" min="0" max="5000" placeholder="200"></label>
       </div>
       <button class="abtn" type="submit">Зберегти налаштування</button>
     </form>
@@ -345,11 +347,11 @@
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/icons.js?v=20261221e"></script>
-<script src="assets/products.js?v=20261221e"></script>
-<script src="assets/config.js?v=20261221e"></script>
-<script src="assets/vendor/supabase.js?v=20261221e"></script>
-<script src="assets/cloud.js?v=20261221e"></script>
-<script src="assets/admin.js?v=20261221e"></script>
+<script src="assets/icons.js?v=20261221f"></script>
+<script src="assets/products.js?v=20261221f"></script>
+<script src="assets/config.js?v=20261221f"></script>
+<script src="assets/vendor/supabase.js?v=20261221f"></script>
+<script src="assets/cloud.js?v=20261221f"></script>
+<script src="assets/admin.js?v=20261221f"></script>
 </body>
 </html>

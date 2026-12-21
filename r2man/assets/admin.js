@@ -487,7 +487,7 @@ console.assert(msgLinks("+380 67 123 45 67").includes("number=%2B380671234567") 
 // ціна із сайту приходить від покупця — підсвічуємо, якщо вона нижча, ніж зараз у каталозі
 const priceOff = (o, it) => { const p = src(o) === "Сайт" && items.find(x => x.id === it.id), ok = p && (it.pre && p.prePrice ? p.prePrice : p.price); return p && it.price < ok ? ok : 0; };
 const phoneKey = ph => String(ph||"").replace(/\D/g, "").slice(-9);
-const orderText = o => { const c = o.customer||{}; return `Замовлення ${o.id}\n${c.name}, ${c.phone}\n${c.city}, НП ${c.branch}\n${c.pay}${c.msgr ? `, підтвердити в ${c.msgr}` : ""}\n` + (o.items||[]).map(i => `- ${i.id ? sku(i.id)+" " : ""}${i.brand} ${i.name}, ${i.size}${i.color ? ", " + i.color : ""} × ${i.qty}${i.pre ? " (під замовлення)" : ""} — ${money(i.price*i.qty)}`).join("\n") + (o.ref ? `\nЗа запрошенням @${o.ref}${o.refOff ? `, знижка −${money(o.refOff)}` : ""}` : "") + (o.refUse ? `\nЗнижка за друзів −${money(o.refUseOff || 0)}` : "") + `\nРазом: ${money(o.total)}` + (c.comment ? `\nКоментар: ${c.comment}` : "") + (o.note ? `\nНотатка: ${o.note}` : ""); };
+const orderText = o => { const c = o.customer||{}; return `Замовлення ${o.id}\n${c.name}, ${c.phone}\n${c.city}, НП ${c.branch}\n${c.pay}${c.msgr ? `, підтвердити в ${c.msgr}` : ""}\n` + (o.items||[]).map(i => `- ${i.id ? sku(i.id)+" " : ""}${i.brand} ${i.name}, ${i.size}${i.color ? ", " + i.color : ""} × ${i.qty}${i.pre ? " (під замовлення)" : ""} — ${money(i.price*i.qty)}`).join("\n") + (o.ref ? `\nЗа запрошенням @${o.ref}${o.refOff ? `, знижка −${money(o.refOff)}` : ""}` : "") + (o.refUse ? `\nЗнижка «Приведи друга» −${money(o.refUseOff || 0)}` : "") + (o.loyalOff ? `\nЗнижка на кожне ${setN("loyalN", 5)}-те замовлення −${money(o.loyalOff)}` : "") + `\nРазом: ${money(o.total)}` + (c.comment ? `\nКоментар: ${c.comment}` : "") + (o.note ? `\nНотатка: ${o.note}` : ""); };
 // ---------- замовлення: таблиця + картка вибраного ----------
 let oSel = null; // індекс вибраного замовлення в orders
 const ago = d => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 1 ? "щойно" : m < 60 ? `${m} хв` : m < 1440 ? `${Math.round(m/60)} год` : m < 2880 ? "вчора" : `${Math.round(m/1440)} дн`; };
@@ -535,7 +535,8 @@ function renderPanel(){
     <div class="op-box op-client"><span class="ava big">${esc((c.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(c.name)}</b><small>${mine.length} замовл. · ${money(spent)}${mine.length > 1 ? " · постійний" : ""}</small></div><div class="op-call"><a class="abtn ghost sm" href="tel:${esc(c.phone)}">Подзвонити</a>${msgLinks(c.phone, c.msgr)}</div></div>
     <div class="op-box"><ul class="op-items">${(o.items||[]).map(it => `<li>${!it.id ? "" : items.some(p => p.id==it.id) ? `<button class="osku" data-goprod="${it.id}" title="Показати у «Товарах»">${sku(it.id)}</button>` : `<span class="osku gone" title="Товар видалено">${sku(it.id)}</span>`}<span class="oname">${esc(it.brand)} ${esc(it.name)}<small>розмір ${esc(it.size)}${it.color ? ` · ${esc(it.color)}` : ""} × ${it.qty}${it.pre ? " · під замовлення" : ""}</small>${priceOff(o, it) ? `<small class="pwarn">⚠ у каталозі ${money(priceOff(o, it))} — перевір ціну</small>` : ""}</span><b>${money(it.price*it.qty)}</b></li>`).join("")}</ul>
       ${o.ref ? `<p class="op-ref"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:4px"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>За запрошенням <b>@${esc(o.ref)}</b>${o.refOff ? ` · знижка −${money(o.refOff)}` : ""}${mine.some(x => x !== o && x.date < o.date) ? ` <span class="danger">· ⚠ цей телефон уже замовляв — знижка лише на перше замовлення</span>` : ""}</p>` : ""}
-      ${o.refUse ? `<p class="op-ref">Знижка за друзів <b>−${money(o.refUseOff || o.refUse * refBonus())}</b> · @${esc(o.user || "")}${(() => { const x = refStats().find(r => r.login === String(o.user).toLowerCase()); return x && x.used > x.earned ? ` <span class="danger">· ⚠ друзі ще не мають стільки підтверджених замовлень — перевір</span>` : ""; })()}</p>` : ""}
+      ${o.refUse ? `<p class="op-ref">Знижка «Приведи друга» <b>−${money(o.refUseOff || refBonus())}</b> · @${esc(o.user || "")}${(() => { const x = refStats().find(r => r.login === String(o.user).toLowerCase()); return x && x.used > Math.min(1, x.earned) ? ` <span class="danger">· ⚠ акція одноразова або друг ще не має підтвердженого замовлення — перевір</span>` : ""; })()}</p>` : ""}
+      ${o.loyalOff ? `<p class="op-ref">Кожне ${setN("loyalN", 5)}-те замовлення <b>−${money(o.loyalOff)}</b>${(() => { const N = setN("loyalN", 5), u = String(o.user || "").toLowerCase(), n = orders.filter(x => x !== o && String(x.user || "").toLowerCase() === u && x.status !== "Скасовано" && x.date < o.date).length; return u && N > 0 && (n + 1) % N === 0 ? ` · це ${n + 1}-те замовлення @${esc(u)}` : ` <span class="danger">· ⚠ це ${n + 1}-те замовлення @${esc(u)} — перевір</span>`; })()}</p>` : ""}
       <div class="op-total"><span>Разом</span><b>${money(o.total)}</b></div>${(o.items||[]).some(it => it.pre) ? `<p class="muted pre-dep">Передоплата 50% за товари під замовлення: <b>${money(Math.round((o.items||[]).filter(it => it.pre).reduce((a, it) => a + it.price*it.qty, 0) / 2))}</b></p>` : ""}${src(o) === "Сайт" && o.total !== (o.items||[]).reduce((a, it) => a + it.price*it.qty, 0) ? `<p class="pwarn">⚠ Сума не збігається з товарами — замовлення могли підробити</p>` : ""}</div>
     <div class="op-box"><b class="op-h">Доставка<button class="abtn ghost sm" data-npcopy="${k}" title="Ім'я, телефон, місто й відділення — для накладної">Копіювати для НП</button></b><p class="muted">${esc(c.phone)} · ${esc(c.city||"—")}${c.branch ? `, НП ${esc(c.branch)}` : ""} · ${esc(c.pay||"")}${c.msgr ? ` · підтвердити в <b>${esc(c.msgr)}</b>` : ""}</p>${c.comment ? `<p class="muted">«${esc(c.comment)}»</p>` : ""}
       <form class="ttn" data-ttn="${k}"><input name="ttn" inputmode="numeric" placeholder="Номер ТТН" value="${esc(o.ttn||"")}"><button class="abtn sm" type="submit">Зберегти</button></form>
@@ -941,11 +942,11 @@ function editPrice(btn, id){
 }
 
 // ---------- налаштування сайту ----------
-const S_KEYS = ["announce","phone","hours","instagram","tiktok","refOff","refBonus"];
+const S_KEYS = ["announce","phone","hours","instagram","tiktok","refOff","refBonus","loyalN","loyalOff"];
 const cleanSettings = o => Object.fromEntries(S_KEYS.map(k => {
   let v = String(o?.[k] ?? "").trim().slice(0, 200);
   if((k==="instagram"||k==="tiktok") && v && !/^https?:\/\//.test(v)) v = "";
-  if(k==="refOff"||k==="refBonus") v = v === "" ? "" : String(Math.min(5000, Math.max(0, Math.round(+v) || 0)));
+  if(["refOff","refBonus","loyalN","loyalOff"].includes(k)) v = v === "" ? "" : String(Math.min(k === "loyalN" ? 50 : 5000, Math.max(0, Math.round(+v) || 0)));
   return [k, v];
 }));
 console.assert(cleanSettings({refOff:"-5"}).refOff === "0" && cleanSettings({refOff:"150.4"}).refOff === "150" && cleanSettings({}).refOff === "", "cleanSettings refOff");
@@ -1079,7 +1080,8 @@ if(!CLOUD) revPull();
 // ---------- реферальна програма ----------
 // замовлення друга має ref (логін того, хто запросив); підтверджене замовлення друга = одна знижка refBonus,
 // її витрачає замовлення самого клієнта (refUse — скільки знижок). Ті самі правила, що й ref_bonus у referrals.sql
-const refBonus = () => settings.refBonus === "" ? 100 : +settings.refBonus;
+function setN(k, d){ return settings[k] === "" || settings[k] == null ? d : +settings[k]; }
+function refBonus(){ return setN("refBonus", 200); }
 const REF_ST = ["Підтверджено", "Відправлено", "Виконано"];
 function refStats(){
   const by = {}, get = l => by[l] ||= {login:l, n:0, earned:0, used:0};
@@ -1087,10 +1089,10 @@ function refStats(){
     if(o.ref){ const x = get(o.ref); x.n++; if(REF_ST.includes(o.status)) x.earned++; }
     if(+o.refUse && o.user && o.status !== "Скасовано") get(String(o.user).toLowerCase()).used += +o.refUse;
   }
-  return Object.values(by).map(x => ({...x, left: Math.max(0, x.earned - x.used)})).sort((a,b) => b.left - a.left || b.n - a.n);
+  return Object.values(by).map(x => ({...x, left: Math.max(0, Math.min(1, x.earned) - x.used)})) // одноразова акція.sort((a,b) => b.left - a.left || b.n - a.n);
 }
 function renderRefs(){
   const list = refStats(), P = $("#refPanel"); P.hidden = !list.length; if(!list.length) return;
-  P.innerHTML = `<h3>Реферальна програма</h3><p class="hint">За кожне підтверджене замовлення друга клієнт отримує −${money(refBonus())} на своє замовлення — знижка сама з'являється в нього в кошику.</p>
-    <div class="ref-rows">${list.map(x => `<div class="ref-r"><b>@${esc(x.login)}</b><span>друзі замовили: ${x.n} · підтверджено: ${x.earned} · використано знижок: ${x.used}</span><strong>${x.left ? `−${money(x.left * refBonus())}` : "—"}</strong></div>`).join("")}</div>`;
+  P.innerHTML = `<h3>Приведи друга</h3><p class="hint">Одноразова акція: коли ти підтвердиш перше замовлення друга, клієнт отримує −${money(refBonus())} на своє замовлення — знижка сама з'являється в нього в кошику.</p>
+    <div class="ref-rows">${list.map(x => `<div class="ref-r"><b>@${esc(x.login)}</b><span>друзі замовили: ${x.n} · підтверджено: ${x.earned}</span><strong>${x.left ? `доступно −${money(refBonus())}` : x.used ? "використано" : "—"}</strong></div>`).join("")}</div>`;
 }

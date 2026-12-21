@@ -12,9 +12,9 @@ const ALL_PRODUCTS = ((!window.R2_CLOUD && JSON.parse(localStorage.getItem("r2ma
     else if(/^https?:\/\//.test(v)) el.href = v; });
 }
 const PRODUCTS = ALL_PRODUCTS.filter(p => !p.hidden);
-// ---------- реферальна програма: ?ref=логін у посиланні → знижка на перше замовлення ----------
-const REF = {off: window.R2_SETTINGS?.refOff === "" || window.R2_SETTINGS?.refOff == null ? 100 : +window.R2_SETTINGS.refOff || 0,
-  bonus: window.R2_SETTINGS?.refBonus === "" || window.R2_SETTINGS?.refBonus == null ? 100 : +window.R2_SETTINGS.refBonus || 0};
+// ---------- акції: «Приведи друга» (?ref=логін) і кожне N-те замовлення зі знижкою ----------
+const setN = (k, d) => { const v = window.R2_SETTINGS?.[k]; return v === "" || v == null ? d : +v || 0; };
+const REF = {off: setN("refOff", 150), bonus: setN("refBonus", 200), loyalN: setN("loyalN", 5), loyalOff: setN("loyalOff", 200)};
 const GIFT = '<svg class="gift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>';
 const refOk = v => /^[\w.-]{2,40}$/.test(v || "");
 { const u = new URL(location.href), r = u.searchParams.get("ref");
@@ -22,18 +22,23 @@ const refOk = v => /^[\w.-]{2,40}$/.test(v || "");
 // знижка діє, якщо прийшов за чужим посиланням і ще не замовляв із цього браузера (менеджер додатково бачить у CRM, чи телефон уже замовляв)
 const refCode = () => { const r = localStorage.getItem("r2man_ref"); return REF.off > 0 && refOk(r) && r !== me()?.key && r !== me()?.login?.toLowerCase() && !JSON.parse(localStorage.getItem("r2man_orders") || "[]").length ? r : ""; };
 const refOff = () => refCode() ? Math.min(REF.off, sub()) : 0;
-// знижка «за друзів»: за кожне підтверджене замовлення друга — REF.bonus на наступне замовлення того, хто запросив
+// «Приведи друга» одноразова: перше підтверджене замовлення друга дає REF.bonus на власне замовлення того, хто привів.
+// Кожне REF.loyalN-те замовлення акаунта — мінус REF.loyalOff. Ті самі правила, що й у referrals.sql
 const BONUS_ST = ["Підтверджено", "Відправлено", "Виконано"];
-const bonusLocal = (l, os = JSON.parse(localStorage.getItem("r2man_orders") || "[]")) => { // без бази — ті самі правила, що й ref_bonus у referrals.sql
-  return Math.max(0, os.filter(o => o.ref === l && BONUS_ST.includes(o.status)).length - os.filter(o => String(o.user).toLowerCase() === l && o.status !== "Скасовано").reduce((s, o) => s + (+o.refUse || 0), 0)); };
-let myBonus = 0, bonusFor = "";
+const localOrders = () => JSON.parse(localStorage.getItem("r2man_orders") || "[]");
+const myOrders = (l, os) => os.filter(o => String(o.user).toLowerCase() === l && o.status !== "Скасовано");
+const bonusLocal = (l, os = localOrders()) => Math.max(0, Math.min(1, os.filter(o => o.ref === l && BONUS_ST.includes(o.status)).length) - myOrders(l, os).reduce((s, o) => s + (+o.refUse || 0), 0));
+let myBonus = 0, myCount = 0, bonusFor = "";
 async function loadBonus(){
-  const u = me(); bonusFor = u?.key || ""; if(!u || !REF.bonus){ myBonus = 0; return; }
+  const u = me(); bonusFor = u?.key || ""; myBonus = myCount = 0; if(!u) return;
   const l = String(u.login || u.key).toLowerCase();
-  try { myBonus = HAS_CLOUD ? await CLOUD.refBonus(l) : bonusLocal(l); } catch(e){ myBonus = 0; console.warn("Бонуси недоступні — запусти referrals.sql", e); }
+  try { [myBonus, myCount] = HAS_CLOUD ? await Promise.all([REF.bonus ? CLOUD.refBonus(l) : 0, REF.loyalN ? CLOUD.orderCount(l) : 0]) : [bonusLocal(l), myOrders(l, localOrders()).length]; }
+  catch(e){ myBonus = myCount = 0; console.warn("Акції недоступні — запусти referrals.sql", e); }
 }
 const bonusOff = () => me() ? Math.min(myBonus * REF.bonus, Math.max(0, sub() - refOff())) : 0;
-const disc = () => refOff() + bonusOff();
+const loyalNow = () => !!me() && REF.loyalN > 0 && REF.loyalOff > 0 && (myCount + 1) % REF.loyalN === 0; // це замовлення — кожне N-те
+const loyalOff = () => loyalNow() ? Math.min(REF.loyalOff, Math.max(0, sub() - refOff() - bonusOff())) : 0;
+const disc = () => refOff() + bonusOff() + loyalOff();
 
 const $ = s => document.querySelector(s);
 const money = n => n.toLocaleString("uk-UA") + " ₴";
@@ -369,7 +374,8 @@ function renderCart(){
     <div class="sum"><span>Товари</span><span>${money(sub())}</span></div>
     <div class="sum"><span>Доставка</span><span>За тарифами НП</span></div>
     ${refOff() ? `<div class="sum ref-sum"><span>${GIFT}Знижка за запрошенням</span><span>−${money(refOff())}</span></div>` : ""}
-    ${bonusOff() ? `<div class="sum ref-sum"><span>${GIFT}Знижка за друзів</span><span>−${money(bonusOff())}</span></div>` : ""}
+    ${bonusOff() ? `<div class="sum ref-sum"><span>${GIFT}Знижка «Приведи друга»</span><span>−${money(bonusOff())}</span></div>` : ""}
+    ${loyalOff() ? `<div class="sum ref-sum"><span>${GIFT}Кожне ${REF.loyalN}-те замовлення</span><span>−${money(loyalOff())}</span></div>` : ""}
     <div class="total"><span>Разом</span><span>${money(sub() - disc())}</span></div>
     <button class="btn" id="toCheckout">Оформити замовлення <span class="arrow">→</span></button>`;
 }
@@ -408,7 +414,7 @@ function renderCheckout(){
       </fieldset>
       <label class="co-com">Коментар до замовлення<textarea name="comment" rows="2" placeholder="Необов'язково: побажання до замовлення…"></textarea></label>
     </form>`;
-  $("#drawerFoot").innerHTML = `${refOff() ? `<div class="sum ref-sum"><span>${GIFT}Знижка за запрошенням @${esc(refCode())}</span><span>−${money(refOff())}</span></div>` : ""}${bonusOff() ? `<div class="sum ref-sum"><span>${GIFT}Знижка за друзів</span><span>−${money(bonusOff())}</span></div>` : ""}<div class="total"><span>До сплати</span><span>${money(sub() - disc())}</span></div><button class="btn" form="orderForm" type="submit">Підтвердити замовлення <span class="arrow">→</span></button><p class="co-trust">${ico('<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>')}Підтвердимо замовлення в обраному месенджері</p>`;
+  $("#drawerFoot").innerHTML = `${refOff() ? `<div class="sum ref-sum"><span>${GIFT}Знижка за запрошенням @${esc(refCode())}</span><span>−${money(refOff())}</span></div>` : ""}${bonusOff() ? `<div class="sum ref-sum"><span>${GIFT}Знижка «Приведи друга»</span><span>−${money(bonusOff())}</span></div>` : ""}${loyalOff() ? `<div class="sum ref-sum"><span>${GIFT}Кожне ${REF.loyalN}-те замовлення</span><span>−${money(loyalOff())}</span></div>` : ""}<div class="total"><span>До сплати</span><span>${money(sub() - disc())}</span></div><button class="btn" form="orderForm" type="submit">Підтвердити замовлення <span class="arrow">→</span></button><p class="co-trust">${ico('<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>')}Підтвердимо замовлення в обраному месенджері</p>`;
   const u = me(), form = $("#orderForm");
   const last = JSON.parse(localStorage.getItem("r2man_orders") || "[]").at(-1)?.customer || {}; // постійний покупець не вводить дані вдруге
   for(const k of ["name","phone","city","branch"]){ const v = String(u?.[k] || last[k] || ""); form[k].value = k === "branch" ? v.replace(/\D/g, "") : v; }
@@ -421,7 +427,7 @@ async function submitOrder(form){
   form.phone.setCustomValidity(/^\+?3?8?0\d{9}$/.test(form.phone.value) ? "" : "Введи номер у форматі +380XXXXXXXXX");
   if(!form.checkValidity()){ form.reportValidity(); return; }
   const order = { id: "R" + Date.now().toString().slice(-6), date:new Date().toISOString(),
-    customer:Object.fromEntries(new FormData(form)), items:cart.map(slim), total:sub() - disc(), user: me()?.key, ...(refOff() ? {ref: refCode(), refOff: refOff()} : {}), ...(bonusOff() ? {refUse: Math.ceil(bonusOff() / REF.bonus), refUseOff: bonusOff()} : {}) };
+    customer:Object.fromEntries(new FormData(form)), items:cart.map(slim), total:sub() - disc(), user: me()?.key, ...(refOff() ? {ref: refCode(), refOff: refOff()} : {}), ...(bonusOff() ? {refUse: 1, refUseOff: bonusOff()} : {}), ...(loyalOff() ? {loyalOff: loyalOff()} : {}) };
   if(window.R2_CLOUD){ // спершу надсилаємо в базу; якщо не вийшло — кошик лишається, клієнт пробує ще раз
     const btn = document.querySelector("[form=orderForm][type=submit]") || {}; btn.disabled = true;
     try { await CLOUD.addOrder(order).catch(e => { if(e.code !== "23505") throw e; order.id = "R" + String(Math.random()).slice(2, 8); return CLOUD.addOrder(order); }); }
@@ -431,7 +437,7 @@ async function submitOrder(form){
   // копія в браузері — для «Моїх замовлень»; без бази це єдина копія (shortcut: тоді CRM їх не бачить)
   const orders = JSON.parse(localStorage.getItem("r2man_orders") || "[]");
   orders.push(order); localStorage.setItem("r2man_orders", JSON.stringify(orders));
-  myBonus = Math.max(0, myBonus - (order.refUse || 0));
+  myBonus = Math.max(0, myBonus - (order.refUse || 0)); if(order.user) myCount++;
   cart=[]; save(); step="done"; localStorage.removeItem("r2man_ref"); // знижка — лише на перше замовлення
   $("#drawerTitle").textContent="Готово";
   const c = order.customer, n = order.items.reduce((s, i) => s + i.qty, 0);
@@ -536,10 +542,12 @@ function renderAccount(){
   $("#drawerTitle").textContent = "Мій акаунт";
   body.innerHTML = `<div class="acc-head"><span class="ava">${esc(u.name.trim()[0]||"R").toUpperCase()}</span><div><b>${esc(u.name)}</b><small>${esc([u.login && "@"+u.login, u.phone].filter(Boolean).join(" · "))}</small></div></div>
     <div class="acc-stats"><div><b>${mine.length}</b><span>замовлень</span></div><div><b>${money(mine.filter(o=>o.status!=="Скасовано").reduce((s,o)=>s+o.total,0))}</b><span>витрачено</span></div><div><b>${favs.size}</b><span>в обраному</span></div></div>
-    ${REF.off || REF.bonus ? `<div class="ref-box"><div class="ref-top"><span class="ref-ico">${GIFT}</span><div><b>Запроси друга</b><small>Поділись своїм посиланням</small></div></div>
-      <div class="ref-perks">${REF.off ? `<div><small>Другу</small><b>−${money(REF.off)}</b><em>на перше замовлення</em></div>` : ""}${REF.bonus ? `<div><small>Тобі</small><b>−${money(REF.bonus)}</b><em>на своє замовлення за кожне замовлення друга</em></div>` : ""}</div>
+    ${REF.off || REF.bonus ? `<div class="ref-box"><div class="ref-top"><span class="ref-ico">${GIFT}</span><div><b>Приведи друга</b><small>Одноразова акція · поділись своїм посиланням</small></div></div>
+      <div class="ref-perks">${REF.off ? `<div><small>Другу</small><b>−${money(REF.off)}</b><em>на перше замовлення</em></div>` : ""}${REF.bonus ? `<div><small>Тобі</small><b>−${money(REF.bonus)}</b><em>на своє замовлення, коли друг замовить</em></div>` : ""}</div>
       ${myBonus && REF.bonus ? `<div class="ref-bal">${GIFT}<span>У тебе <b>−${money(myBonus * REF.bonus)}</b> на наступне замовлення — знижка сама з'явиться в кошику</span></div>` : ""}
-      <div class="ref-link"><input readonly value="${esc(location.origin + location.pathname + "?ref=" + encodeURIComponent(u.login || u.key))}" aria-label="Твоє посилання"><button type="button" class="ref-copy" data-refcopy>Копіювати</button></div>${REF.bonus ? `<p class="ref-fine">Знижка нараховується, щойно менеджер підтвердить замовлення друга.</p>` : ""}</div>` : ""}
+      <div class="ref-link"><input readonly value="${esc(location.origin + location.pathname + "?ref=" + encodeURIComponent(u.login || u.key))}" aria-label="Твоє посилання"><button type="button" class="ref-copy" data-refcopy>Копіювати</button></div>${REF.bonus ? `<p class="ref-fine">Знижка тобі нараховується один раз — щойно менеджер підтвердить замовлення друга.</p>` : ""}</div>` : ""}
+    ${REF.loyalN > 1 && REF.loyalOff ? (() => { const k = myCount % REF.loyalN, left = REF.loyalN - 1 - k; return `<div class="loyal-box"><div class="ly-top"><b>Кожне ${REF.loyalN}-те замовлення −${money(REF.loyalOff)}</b><small>${left ? `Ще ${left} ${left === 1 ? "замовлення" : left < 5 ? "замовлення" : "замовлень"} — і наступне буде зі знижкою` : "Твоє наступне замовлення — зі знижкою!"}</small></div>
+      <div class="ly-dots">${Array.from({length: REF.loyalN}, (_, n) => `<i class="${n < k ? "on" : n === REF.loyalN - 1 ? "gift-dot" : ""}">${n === REF.loyalN - 1 ? GIFT : ""}</i>`).join("")}</div></div>`; })() : ""}
     <h4 class="acc-h">Мої замовлення</h4>
     ${mine.length ? mine.map(o => `<div class="acc-ord"><div><b>№ ${esc(o.id)}</b><small>${new Date(o.date).toLocaleDateString("uk-UA")} · ${o.items.reduce((n,i)=>n+i.qty,0)} шт</small></div><em class="ost s${ORDER_ST_CLS[o.status||"Нове"]}">${esc(o.status||"Нове")}</em><b>${money(o.total)}</b></div>`).join("") : `<p class="acc-empty">Замовлень ще немає — саме час щось обрати.</p>`}
     <h4 class="acc-h">Дані для доставки</h4>
@@ -805,11 +813,12 @@ document.addEventListener("click", async e => { const b = e.target.closest("[dat
 });
 if(refCode()) setTimeout(() => toast(`Тобі −${money(REF.off)} на перше замовлення — знижка вже в кошику`), 1200);
 loadBonus();
-console.assert(bonusLocal("zz", [{ref:"zz", status:"Виконано"}, {ref:"zz", status:"Підтверджено"}, {ref:"zz", status:"Нове"}, {user:"zz", refUse:1, status:"Нове"}, {user:"zz", refUse:5, status:"Скасовано"}]) === 1, "bonusLocal()");
+console.assert(bonusLocal("zz", [{ref:"zz", status:"Виконано"}, {ref:"zz", status:"Підтверджено"}]) === 1 && bonusLocal("zz", [{ref:"zz", status:"Нове"}]) === 0
+  && bonusLocal("zz", [{ref:"zz", status:"Виконано"}, {user:"zz", refUse:1, status:"Нове"}]) === 0 && bonusLocal("zz", [{ref:"zz", status:"Виконано"}, {user:"zz", refUse:1, status:"Скасовано"}]) === 1, "bonusLocal(): одноразова");
 // банер «Запроси друга» на головній: гостя веде на реєстрацію, покупця — до його посилання в акаунті
 if(REF.off || REF.bonus){
   $("#refBannerW").hidden = false;
-  $("#refBTitle").textContent = REF.off && REF.bonus ? (REF.off === REF.bonus ? `Запроси друга — ви обоє отримаєте −${money(REF.off)}` : `Запроси друга: йому −${money(REF.off)}, тобі −${money(REF.bonus)}`) : `Запроси друга — ${REF.off ? `йому −${money(REF.off)}` : `тобі −${money(REF.bonus)}`}`;
-  $("#refBSub").textContent = (REF.off ? "Друг — на перше замовлення" : "") + (REF.off && REF.bonus ? ", " : "") + (REF.bonus ? "ти — за кожне його замовлення" : "");
+  $("#refBTitle").textContent = REF.bonus && REF.off ? `Приведи друга — отримай −${money(REF.bonus)}, а другу −${money(REF.off)}` : REF.bonus ? `Приведи друга — отримай −${money(REF.bonus)}` : `Приведи друга — йому −${money(REF.off)} на перше замовлення`;
+  $("#refBSub").textContent = "Одноразова акція" + (REF.loyalN > 1 && REF.loyalOff ? ` · а кожне ${REF.loyalN}-те замовлення −${money(REF.loyalOff)}` : "");
   $("#refBanner").onclick = () => { openAccount(me() ? null : "reg"); setTimeout(() => $(".ref-box")?.scrollIntoView({behavior:"smooth", block:"center"}), 350); };
 }
