@@ -1102,3 +1102,39 @@ html,body{overflow-x:clip}
   .cat-float select option{color:#0b0b0b}
 }
 .cat-float b[hidden]{display:none}
+/* ===== каталог v2: фільтри-«чіпси» замість галочок, охайніші картки ===== */
+#fFlags,#fGender,#fCats,#fBrands,#fColors{display:flex;flex-wrap:wrap;gap:7px}
+.t-street .side .check{position:relative;margin:0;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:99px;font-size:13.5px;font-weight:600;color:var(--ink);background:var(--bg);border:1.5px solid transparent;transition:background .2s,color .2s,border-color .2s,transform .15s}
+.t-street .side .check:hover{background:var(--bg);border-color:color-mix(in srgb,var(--ink) 35%,transparent)}
+.t-street .side .check:active{transform:scale(.96)}
+.t-street .side .check input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.t-street .side .check:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.t-street .side .check em{background:none;padding:0;font-size:11px;font-weight:700;color:var(--muted)}
+.t-street .side .check:has(input:checked){background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.t-street .side .check:has(input:checked) em{color:var(--accent)}
+.t-street .side .check:has(input:checked)::before{content:"✓";font-size:12px;font-weight:900;color:var(--accent);margin-right:-1px}
+.t-street .side .colorpick .check .sw{width:14px;height:14px;margin:0;border:1.5px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+#fCats .subs{display:none;flex-basis:100%;flex-wrap:wrap;gap:6px;padding:4px 0 4px 14px;border-left:2px solid var(--accent);margin:2px 0 4px 8px}
+#fCats .check:has(input:checked) + .subs{display:flex}
+#fCats .subs .check{font-size:12.5px;padding:6px 11px}
+.t-street .sizepick{grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:7px}
+.t-street .sizepick button{height:38px;border:1.5px solid transparent!important;background:var(--bg);border-radius:99px;font-weight:700;transition:background .2s,color .2s,transform .15s}
+.t-street .sizepick button:hover{border-color:color-mix(in srgb,var(--ink) 35%,transparent)!important}
+.t-street .sizepick button.on{background:var(--ink);color:var(--paper)}
+.t-street .fgroup h4{display:flex;align-items:center;gap:8px}
+.t-street .fgroup h4::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+/* картки: мітки в рядок, назва в 2 рядки, м'якша тінь */
+.t-street .labels{flex-direction:row;flex-wrap:wrap;align-items:center}
+.t-street .info h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.t-street .card{border-radius:22px;transition:transform .35s var(--ease),box-shadow .35s}
+.t-street .card .media{overflow:hidden}
+@media(hover:hover){.t-street .card:hover{transform:translateY(-6px);box-shadow:0 22px 44px -18px rgba(0,0,0,.28)}
+  .t-street .card .pic.main img{transition:transform .7s var(--ease)}.t-street .card:hover .pic.main img{transform:scale(1.05)}}
+.t-street .range .fill{height:4px;top:8px;border-radius:99px;background:var(--accent);box-shadow:none}
+.t-street .range::before{content:"";position:absolute;left:0;right:0;top:8px;height:4px;border-radius:99px;background:var(--bg)}
+.t-street .range input::-webkit-slider-thumb{width:22px;height:22px;border-radius:50%;background:var(--paper);border:3px solid var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.t-street .range input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--paper);border:3px solid var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.t-street .side .pricebox input{border:1.5px solid transparent!important;background:var(--bg);border-radius:12px;font-weight:700}
+.t-street .side .pricebox input:focus{border-color:var(--ink)!important;outline:0}
+.t-street .side .reset{border:0;border-radius:99px;background:var(--bg);padding:12px;transition:background .2s,color .2s}
+.t-street .side .reset:hover{background:var(--ink);color:var(--paper)}
