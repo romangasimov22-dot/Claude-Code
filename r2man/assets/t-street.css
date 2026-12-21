@@ -1045,3 +1045,31 @@ html,body{overflow-x:clip}
 .ly-dots .gift{width:18px;height:18px}
 [data-theme=dark] .ly-dots i{background:#2e2d2a}[data-theme=dark] .ly-dots i.on{background:#f3f1ec}[data-theme=dark] .ly-dots i.gift-dot{background:#ff8fb8}
 .ref-top small{display:block;line-height:1.35}
+
+/* ---------- телефон: зручність ---------- */
+.cat-float{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:800px){
+  /* бренди — один рядок, гортається вбік, а не стіна на весь екран */
+  .brands .wrap{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+  .brands .wrap::-webkit-scrollbar{display:none}
+  .brands button{flex:none}
+  .brands span{flex:none}
+  /* чат ховається, поки гортаєш вниз, — не закриває «+» на картках */
+  .chat-fab{transition:transform .3s var(--ease),opacity .3s}
+  body.sdown .chat-fab{transform:translateY(160%);opacity:0;pointer-events:none}
+  /* «або X ₴ під замовлення» в один рядок — картки однакової висоти */
+  .pre-from{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* плаваюча панель «Фільтри + сортування» над нижнім меню */
+  .cat-float{display:flex;position:fixed;left:50%;bottom:calc(72px + env(safe-area-inset-bottom));z-index:29;transform:translate(-50%,24px);opacity:0;pointer-events:none;transition:transform .3s var(--ease),opacity .3s;
+    align-items:center;background:var(--ink);color:var(--on-ink);border-radius:99px;padding:4px;box-shadow:0 10px 30px -8px rgba(0,0,0,.45)}
+  .cat-float.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+  body.open .cat-float,body.pmopen .cat-float,body.fopen .cat-float{opacity:0;pointer-events:none}
+  .cat-float button{display:flex;align-items:center;gap:6px;padding:10px 14px;border:0;background:none;color:inherit;font:700 13px var(--font-body);cursor:pointer}
+  .cat-float svg{width:16px;height:16px}
+  .cat-float b{min-width:18px;height:18px;border-radius:99px;background:var(--accent);color:#0d0c10;font-size:11px;display:grid;place-items:center;padding:0 5px}
+  .cat-float label{border-left:1px solid #ffffff33}
+  .cat-float select{appearance:none;-webkit-appearance:none;border:0;background:none;color:inherit;font:600 13px var(--font-body);padding:10px 14px;max-width:150px}
+  .cat-float select option{color:#0b0b0b}
+}
+.cat-float b[hidden]{display:none}

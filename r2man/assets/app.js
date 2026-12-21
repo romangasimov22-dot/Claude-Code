@@ -132,7 +132,7 @@ function syncControls(){
   document.querySelectorAll("[data-f]").forEach(c => c.checked = f[c.dataset.f].has(c.value));
   document.querySelectorAll("[data-flag]").forEach(c => c.checked = f.flags.has(c.dataset.flag));
   document.querySelectorAll("[data-fsize]").forEach(b => b.classList.toggle("on", f.sizes.has(b.dataset.fsize)));
-  $("#pMin").value = f.min ?? PMIN; $("#pMax").value = f.max ?? PMAX; $("#q").value = f.q; $("#sort").value = f.sort;
+  $("#pMin").value = f.min ?? PMIN; $("#pMax").value = f.max ?? PMAX; $("#q").value = f.q; $("#sort").value = f.sort; $("#sort2").value = f.sort;
   // поки людина друкує в полі «від/до», не переписуємо його значення
   if(document.activeElement !== $("#pFrom")) $("#pFrom").value = f.min ?? "";
   if(document.activeElement !== $("#pTo"))   $("#pTo").value   = f.max ?? "";
@@ -142,6 +142,7 @@ function syncControls(){
   for(const el of [$("#favCount"), $("#favCount2")]){ el.textContent = favs.size; el.hidden = !favs.size; }
   $("#openFavs").classList.toggle("on", f.fav);
   $("#openFilters").dataset.n = (f.cats.size + f.brands.size + f.colors.size + f.sizes.size + f.flags.size + (priceSet() ? 1 : 0)) || "";
+  $("#cfN").textContent = $("#openFilters").dataset.n; $("#cfN").hidden = !$("#openFilters").dataset.n;
 }
 
 const altView = p => photos(p)[1] ? `<img class="alt" src="${photos(p)[1]}" alt="" loading="lazy" decoding="async" draggable="false">` : `<span class="pic alt zoom ${p.tone}">${svg(p.icon)}</span>`;
@@ -661,7 +662,7 @@ document.addEventListener("change", e => {
   else if(c.dataset.f){ c.checked ? f[c.dataset.f].add(c.value) : f[c.dataset.f].delete(c.value);
     if(c.dataset.f==="cats" && !c.checked) (CAT_TREE[c.value] || []).forEach(s => f.subs.delete(s)); // зняли категорію — знімаємо її підкатегорії
     renderCatalog(); }
-  else if(c.id==="sort"){ f.sort = c.value; renderCatalog(); }
+  else if(c.id==="sort" || c.id==="sort2"){ f.sort = c.value; renderCatalog(); }
   else if(c.id==="pFrom" || c.id==="pTo"){ if(f.min!=null && f.max!=null && f.min > f.max) [f.min, f.max] = [f.max, f.min]; c.blur(); renderCatalog(); }
 });
 document.addEventListener("input", e => {
@@ -708,7 +709,7 @@ addEventListener("scroll", () => {
   const y = scrollY, h = $("#top");
   h.classList.toggle("scrolled", y > 10); $("#toTop").classList.toggle("show", y > 900);
   // на телефоні шапка ховається, коли гортаєш вниз, і повертається, коли вгору
-  if(Math.abs(y - lastY) > 6){ h.classList.toggle("hide", y > lastY && y > 240 && document.activeElement !== $("#q")); lastY = y; }
+  if(Math.abs(y - lastY) > 6){ const down = y > lastY && y > 240; h.classList.toggle("hide", down && document.activeElement !== $("#q")); document.body.classList.toggle("sdown", down); lastY = y; }
 }, {passive:true});
 
 renderCatalog(); renderCart(); renderSeen(); route();
@@ -822,3 +823,10 @@ if(REF.off || REF.bonus){
   $("#refBSub").textContent = "Одноразова акція" + (REF.loyalN > 1 && REF.loyalOff ? ` · а кожне ${REF.loyalN}-те замовлення −${money(REF.loyalOff)}` : "");
   $("#refBanner").onclick = () => { openAccount(me() ? null : "reg"); setTimeout(() => $(".ref-box")?.scrollIntoView({behavior:"smooth", block:"center"}), 350); };
 }
+// телефон: коли гортаєш каталог, фільтри й сортування завжди під рукою — плаваюча панель унизу
+$("#sort2").innerHTML = $("#sort").innerHTML; $("#sort2").value = f.sort;
+$("#cfBtn").onclick = () => $("#openFilters").click();
+{ let gridIn = false, barIn = true;
+  const upd = () => { const on = gridIn && !barIn; $("#catFloat").classList.toggle("show", on); $("#catFloat").setAttribute("aria-hidden", !on); $("#catFloat").querySelectorAll("button,select").forEach(x => x.tabIndex = on ? 0 : -1); };
+  new IntersectionObserver(([e]) => { gridIn = e.isIntersecting; upd(); }).observe($("#grid"));
+  new IntersectionObserver(([e]) => { barIn = e.isIntersecting; upd(); }).observe($("#openFilters")); }
