@@ -78,6 +78,7 @@ const CLOUD = (() => {
     async customerBlock(login, b){ ok(await sb.rpc("customer_block", {l: login, b})); },
     async customerDelete(login){ ok(await sb.rpc("customer_delete", {l: login})); },
     // відгуки: сайт бачить лише схвалені (RLS), новий відгук іде на перевірку
+    async refBonus(login){ return ok(await sb.rpc("ref_bonus", {l: login})) || 0; }, // скільки знижок «за друзів» доступно
     async reviews(){ return ok(await sb.from("reviews").select("id,created_at,name,stars,body").order("created_at", {ascending: false}).limit(60)); },
     async reviewAdd(r){ ok(await sb.from("reviews").insert(r)); },
     async reviewsAll(){ return ok(await sb.from("reviews").select("*").order("created_at", {ascending: false}).limit(500)); },

@@ -1027,3 +1027,4 @@ html,body{overflow-x:clip}
 .ref-copy{border:0;border-radius:10px;background:#0d0c10;color:#fff;font-weight:700;font-size:13px;padding:0 16px;white-space:nowrap;cursor:pointer}
 .ref-copy:hover{background:#ff5a9a}
 .ref-fine{margin:0;font-size:12px;color:#ffffff99;line-height:1.4}
+.ref-bal{display:flex;gap:10px;align-items:center;background:#ff8fb8;color:#0d0c10;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.35}.ref-bal .gift{width:22px;height:22px;flex-shrink:0}

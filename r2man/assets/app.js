@@ -22,6 +22,18 @@ const refOk = v => /^[\w.-]{2,40}$/.test(v || "");
 // знижка діє, якщо прийшов за чужим посиланням і ще не замовляв із цього браузера (менеджер додатково бачить у CRM, чи телефон уже замовляв)
 const refCode = () => { const r = localStorage.getItem("r2man_ref"); return REF.off > 0 && refOk(r) && r !== me()?.key && r !== me()?.login?.toLowerCase() && !JSON.parse(localStorage.getItem("r2man_orders") || "[]").length ? r : ""; };
 const refOff = () => refCode() ? Math.min(REF.off, sub()) : 0;
+// знижка «за друзів»: за кожне підтверджене замовлення друга — REF.bonus на наступне замовлення того, хто запросив
+const BONUS_ST = ["Підтверджено", "Відправлено", "Виконано"];
+const bonusLocal = (l, os = JSON.parse(localStorage.getItem("r2man_orders") || "[]")) => { // без бази — ті самі правила, що й ref_bonus у referrals.sql
+  return Math.max(0, os.filter(o => o.ref === l && BONUS_ST.includes(o.status)).length - os.filter(o => String(o.user).toLowerCase() === l && o.status !== "Скасовано").reduce((s, o) => s + (+o.refUse || 0), 0)); };
+let myBonus = 0, bonusFor = "";
+async function loadBonus(){
+  const u = me(); bonusFor = u?.key || ""; if(!u || !REF.bonus){ myBonus = 0; return; }
+  const l = String(u.login || u.key).toLowerCase();
+  try { myBonus = HAS_CLOUD ? await CLOUD.refBonus(l) : bonusLocal(l); } catch(e){ myBonus = 0; console.warn("Бонуси недоступні — запусти referrals.sql", e); }
+}
+const bonusOff = () => me() ? Math.min(myBonus * REF.bonus, Math.max(0, sub() - refOff())) : 0;
+const disc = () => refOff() + bonusOff();
 
 const $ = s => document.querySelector(s);
 const money = n => n.toLocaleString("uk-UA") + " ₴";
@@ -357,7 +369,8 @@ function renderCart(){
     <div class="sum"><span>Товари</span><span>${money(sub())}</span></div>
     <div class="sum"><span>Доставка</span><span>За тарифами НП</span></div>
     ${refOff() ? `<div class="sum ref-sum"><span>${GIFT}Знижка за запрошенням</span><span>−${money(refOff())}</span></div>` : ""}
-    <div class="total"><span>Разом</span><span>${money(sub() - refOff())}</span></div>
+    ${bonusOff() ? `<div class="sum ref-sum"><span>${GIFT}Знижка за друзів</span><span>−${money(bonusOff())}</span></div>` : ""}
+    <div class="total"><span>Разом</span><span>${money(sub() - disc())}</span></div>
     <button class="btn" id="toCheckout">Оформити замовлення <span class="arrow">→</span></button>`;
 }
 
@@ -395,7 +408,7 @@ function renderCheckout(){
       </fieldset>
       <label class="co-com">Коментар до замовлення<textarea name="comment" rows="2" placeholder="Необов'язково: побажання до замовлення…"></textarea></label>
     </form>`;
-  $("#drawerFoot").innerHTML = `${refOff() ? `<div class="sum ref-sum"><span>${GIFT}Знижка за запрошенням @${esc(refCode())}</span><span>−${money(refOff())}</span></div>` : ""}<div class="total"><span>До сплати</span><span>${money(sub() - refOff())}</span></div><button class="btn" form="orderForm" type="submit">Підтвердити замовлення <span class="arrow">→</span></button><p class="co-trust">${ico('<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>')}Підтвердимо замовлення в обраному месенджері</p>`;
+  $("#drawerFoot").innerHTML = `${refOff() ? `<div class="sum ref-sum"><span>${GIFT}Знижка за запрошенням @${esc(refCode())}</span><span>−${money(refOff())}</span></div>` : ""}${bonusOff() ? `<div class="sum ref-sum"><span>${GIFT}Знижка за друзів</span><span>−${money(bonusOff())}</span></div>` : ""}<div class="total"><span>До сплати</span><span>${money(sub() - disc())}</span></div><button class="btn" form="orderForm" type="submit">Підтвердити замовлення <span class="arrow">→</span></button><p class="co-trust">${ico('<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>')}Підтвердимо замовлення в обраному месенджері</p>`;
   const u = me(), form = $("#orderForm");
   const last = JSON.parse(localStorage.getItem("r2man_orders") || "[]").at(-1)?.customer || {}; // постійний покупець не вводить дані вдруге
   for(const k of ["name","phone","city","branch"]){ const v = String(u?.[k] || last[k] || ""); form[k].value = k === "branch" ? v.replace(/\D/g, "") : v; }
@@ -408,7 +421,7 @@ async function submitOrder(form){
   form.phone.setCustomValidity(/^\+?3?8?0\d{9}$/.test(form.phone.value) ? "" : "Введи номер у форматі +380XXXXXXXXX");
   if(!form.checkValidity()){ form.reportValidity(); return; }
   const order = { id: "R" + Date.now().toString().slice(-6), date:new Date().toISOString(),
-    customer:Object.fromEntries(new FormData(form)), items:cart.map(slim), total:sub() - refOff(), user: me()?.key, ...(refOff() ? {ref: refCode(), refOff: refOff()} : {}) };
+    customer:Object.fromEntries(new FormData(form)), items:cart.map(slim), total:sub() - disc(), user: me()?.key, ...(refOff() ? {ref: refCode(), refOff: refOff()} : {}), ...(bonusOff() ? {refUse: Math.ceil(bonusOff() / REF.bonus), refUseOff: bonusOff()} : {}) };
   if(window.R2_CLOUD){ // спершу надсилаємо в базу; якщо не вийшло — кошик лишається, клієнт пробує ще раз
     const btn = document.querySelector("[form=orderForm][type=submit]") || {}; btn.disabled = true;
     try { await CLOUD.addOrder(order).catch(e => { if(e.code !== "23505") throw e; order.id = "R" + String(Math.random()).slice(2, 8); return CLOUD.addOrder(order); }); }
@@ -418,6 +431,7 @@ async function submitOrder(form){
   // копія в браузері — для «Моїх замовлень»; без бази це єдина копія (shortcut: тоді CRM їх не бачить)
   const orders = JSON.parse(localStorage.getItem("r2man_orders") || "[]");
   orders.push(order); localStorage.setItem("r2man_orders", JSON.stringify(orders));
+  myBonus = Math.max(0, myBonus - (order.refUse || 0));
   cart=[]; save(); step="done"; localStorage.removeItem("r2man_ref"); // знижка — лише на перше замовлення
   $("#drawerTitle").textContent="Готово";
   const c = order.customer, n = order.items.reduce((s, i) => s + i.qty, 0);
@@ -500,6 +514,7 @@ const ORDER_ST_CLS = {"Нове":0,"Підтверджено":1,"Відправ�
 function openAccount(tab){ if(tab) accTab = tab; closeProduct(); step = "account"; document.body.classList.add("open"); renderAccount(); }
 function renderAccount(){
   const u = me(), body = $("#drawerBody"), foot = $("#drawerFoot");
+  if(u && bonusFor !== u.key) loadBonus().then(() => step === "account" && me()?.key === bonusFor && renderAccount()); // свіжі бонуси для цього акаунта
   accBtn();
   if(!u){
     $("#drawerTitle").textContent = accTab==="login" ? "Вхід" : "Реєстрація";
@@ -522,8 +537,9 @@ function renderAccount(){
   body.innerHTML = `<div class="acc-head"><span class="ava">${esc(u.name.trim()[0]||"R").toUpperCase()}</span><div><b>${esc(u.name)}</b><small>${esc([u.login && "@"+u.login, u.phone].filter(Boolean).join(" · "))}</small></div></div>
     <div class="acc-stats"><div><b>${mine.length}</b><span>замовлень</span></div><div><b>${money(mine.filter(o=>o.status!=="Скасовано").reduce((s,o)=>s+o.total,0))}</b><span>витрачено</span></div><div><b>${favs.size}</b><span>в обраному</span></div></div>
     ${REF.off || REF.bonus ? `<div class="ref-box"><div class="ref-top"><span class="ref-ico">${GIFT}</span><div><b>Запроси друга</b><small>Поділись своїм посиланням</small></div></div>
-      <div class="ref-perks">${REF.off ? `<div><small>Другу</small><b>−${money(REF.off)}</b><em>на перше замовлення</em></div>` : ""}${REF.bonus ? `<div><small>Тобі</small><b>+${money(REF.bonus)}</b><em>за кожне його виконане замовлення</em></div>` : ""}</div>
-      <div class="ref-link"><input readonly value="${esc(location.origin + location.pathname + "?ref=" + encodeURIComponent(u.login || u.key))}" aria-label="Твоє посилання"><button type="button" class="ref-copy" data-refcopy>Копіювати</button></div>${REF.bonus ? `<p class="ref-fine">Бонус нараховує менеджер — напиши нам у чат, коли друг отримає замовлення.</p>` : ""}</div>` : ""}
+      <div class="ref-perks">${REF.off ? `<div><small>Другу</small><b>−${money(REF.off)}</b><em>на перше замовлення</em></div>` : ""}${REF.bonus ? `<div><small>Тобі</small><b>−${money(REF.bonus)}</b><em>на своє замовлення за кожне замовлення друга</em></div>` : ""}</div>
+      ${myBonus && REF.bonus ? `<div class="ref-bal">${GIFT}<span>У тебе <b>−${money(myBonus * REF.bonus)}</b> на наступне замовлення — знижка сама з'явиться в кошику</span></div>` : ""}
+      <div class="ref-link"><input readonly value="${esc(location.origin + location.pathname + "?ref=" + encodeURIComponent(u.login || u.key))}" aria-label="Твоє посилання"><button type="button" class="ref-copy" data-refcopy>Копіювати</button></div>${REF.bonus ? `<p class="ref-fine">Знижка нараховується, щойно менеджер підтвердить замовлення друга.</p>` : ""}</div>` : ""}
     <h4 class="acc-h">Мої замовлення</h4>
     ${mine.length ? mine.map(o => `<div class="acc-ord"><div><b>№ ${esc(o.id)}</b><small>${new Date(o.date).toLocaleDateString("uk-UA")} · ${o.items.reduce((n,i)=>n+i.qty,0)} шт</small></div><em class="ost s${ORDER_ST_CLS[o.status||"Нове"]}">${esc(o.status||"Нове")}</em><b>${money(o.total)}</b></div>`).join("") : `<p class="acc-empty">Замовлень ще немає — саме час щось обрати.</p>`}
     <h4 class="acc-h">Дані для доставки</h4>
@@ -653,7 +669,7 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("submit", e => {
   e.preventDefault(); const form = e.target;
-  if(form.id==="chatForm") return; // чат має власний обробник
+  if(form.id==="chatForm" || form.id==="revForm") return; // чат і відгуки мають власні обробники
   if(form.id==="accForm") submitAcc(form);
   else if(form.id==="profForm"){
     const ph = form.phone.value.trim() ? normPhone(form.phone.value) : "";
@@ -788,3 +804,5 @@ document.addEventListener("click", async e => { const b = e.target.closest("[dat
   catch(err){ if(err?.name !== "AbortError"){ b.previousElementSibling.select(); toast("Скопіюй посилання вручну"); } }
 });
 if(refCode()) setTimeout(() => toast(`Тобі −${money(REF.off)} на перше замовлення — знижка вже в кошику`), 1200);
+loadBonus();
+console.assert(bonusLocal("zz", [{ref:"zz", status:"Виконано"}, {ref:"zz", status:"Підтверджено"}, {ref:"zz", status:"Нове"}, {user:"zz", refUse:1, status:"Нове"}, {user:"zz", refUse:5, status:"Скасовано"}]) === 1, "bonusLocal()");
