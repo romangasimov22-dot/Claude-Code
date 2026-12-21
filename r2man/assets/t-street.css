@@ -1006,3 +1006,4 @@ html,body{overflow-x:clip}
 [data-theme=dark] .rev-st i,[data-theme=dark] .rev-stars label{color:#4a4844}
 [data-theme=dark] .rev-stars input:checked~label{color:#ff8fb8}
 .rev-form[hidden]{display:none}.rev-stars{position:relative}.rev-row{contain:inline-size}
+.foot-rep{margin:14px 0 0;font-size:12px;opacity:.6;text-align:center}
