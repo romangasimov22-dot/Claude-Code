@@ -229,7 +229,7 @@ $("#cntSale").textContent = PRODUCTS.filter(p => p.old).length;
 $("#cntPre").textContent = PRODUCTS.filter(p => p.pre || mix(p)).length;
 { // банер «Зимовий одяг» — лише коли є товари з сезоном «Зима»
   const n = PRODUCTS.filter(p => p.season==="Зима").length;
-  $("#cntWinter").textContent = n; $("#cntWinterB").textContent = `${n} ${plural(n)}`; $("#winterB").hidden = !n;
+  $("#cntWinter").textContent = n; $("#cntWinterB").textContent = `${n} ${plural(n)}`; $("#winterB").hidden = !n; $(".promo-grid").scrollLeft = 0; // показаний банер зсуває прокрутку на телефоні
   // порожня добірка у фільтрах не показується («Зі знижкою 0»)
   document.querySelectorAll("#fFlags em").forEach(e => e.closest(".check").hidden = e.textContent === "0");
 }
@@ -818,7 +818,7 @@ console.assert(bonusLocal("zz", [{ref:"zz", status:"Виконано"}, {ref:"zz
   && bonusLocal("zz", [{ref:"zz", status:"Виконано"}, {user:"zz", refUse:1, status:"Нове"}]) === 0 && bonusLocal("zz", [{ref:"zz", status:"Виконано"}, {user:"zz", refUse:1, status:"Скасовано"}]) === 1, "bonusLocal(): одноразова");
 // банер «Запроси друга» на головній: гостя веде на реєстрацію, покупця — до його посилання в акаунті
 if(REF.off || REF.bonus){
-  $("#refBannerW").hidden = false;
+  $("#refBanner").hidden = false;
   $("#refBTitle").textContent = REF.bonus && REF.off ? `Приведи друга — отримай −${money(REF.bonus)}, а другу −${money(REF.off)}` : REF.bonus ? `Приведи друга — отримай −${money(REF.bonus)}` : `Приведи друга — йому −${money(REF.off)} на перше замовлення`;
   $("#refBSub").textContent = "Одноразова акція" + (REF.loyalN > 1 && REF.loyalOff ? ` · а кожне ${REF.loyalN}-те замовлення −${money(REF.loyalOff)}` : "");
   $("#refBanner").onclick = () => { openAccount(me() ? null : "reg"); setTimeout(() => $(".ref-box")?.scrollIntoView({behavior:"smooth", block:"center"}), 350); };
