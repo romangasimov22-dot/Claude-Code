@@ -819,8 +819,8 @@ console.assert(bonusLocal("zz", [{ref:"zz", status:"Виконано"}, {ref:"zz
 // банер «Запроси друга» на головній: гостя веде на реєстрацію, покупця — до його посилання в акаунті
 if(REF.off || REF.bonus){
   $("#refBanner").hidden = false;
-  $("#refBTitle").textContent = REF.bonus && REF.off ? `Приведи друга — отримай −${money(REF.bonus)}, а другу −${money(REF.off)}` : REF.bonus ? `Приведи друга — отримай −${money(REF.bonus)}` : `Приведи друга — йому −${money(REF.off)} на перше замовлення`;
-  $("#refBSub").textContent = "Одноразова акція" + (REF.loyalN > 1 && REF.loyalOff ? ` · а кожне ${REF.loyalN}-те замовлення −${money(REF.loyalOff)}` : "");
+  $("#refBTitle").textContent = REF.bonus && REF.off ? `Тобі −${money(REF.bonus)}, другу −${money(REF.off)}` : REF.bonus ? `Тобі −${money(REF.bonus)}` : `Другу −${money(REF.off)} на перше замовлення`;
+  $("#refBSub").textContent = "Одноразова акція" + (REF.loyalN > 1 && REF.loyalOff ? ` · кожне ${REF.loyalN}-те замовлення −${money(REF.loyalOff)}` : "");
   $("#refBanner").onclick = () => { openAccount(me() ? null : "reg"); setTimeout(() => $(".ref-box")?.scrollIntoView({behavior:"smooth", block:"center"}), 350); };
 }
 // телефон: коли гортаєш каталог, фільтри й сортування завжди під рукою — плаваюча панель унизу

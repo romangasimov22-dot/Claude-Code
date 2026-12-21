@@ -1038,11 +1038,22 @@ html,body{overflow-x:clip}
 .promo-grid>[hidden]{display:none}
 .promo-grid:not(:has(.winter:not([hidden]))){grid-template-columns:1fr 1fr}
 .promo-grid .winter{grid-row:span 2;flex-direction:column;align-items:flex-start;justify-content:space-between;min-height:230px;padding:28px 30px}
-.promo-grid .pre-banner{padding:18px 20px;gap:14px;border-radius:22px}
-.promo-grid .pre-banner b{font-size:17px;line-height:1.25}
+.promo-grid>*{position:relative;overflow:hidden;isolation:isolate}
+.promo-grid .pre-banner{padding:20px 24px;gap:14px;border-radius:24px}
+.promo-grid .pb-txt{gap:5px;position:relative;z-index:1}
+.pb-eye{font:700 11px/1 var(--font-body);font-style:normal;letter-spacing:.22em;text-transform:uppercase;opacity:.7}
+.promo-grid .pre-banner b{font:700 clamp(22px,2.2vw,30px)/1 var(--font-display);text-transform:uppercase;letter-spacing:.01em}
 .promo-grid .pre-banner small{font-size:12.5px}
-.promo-grid .pb-ico{width:46px;height:46px;border-radius:14px}.promo-grid .pb-ico svg{width:28px;height:28px}
-.promo-grid .pb-go{width:38px;height:38px;font-size:17px}
+/* іконка — великий напівпрозорий знак у кутку, а не квадратик */
+.promo-grid .pb-ico{position:absolute;z-index:0;right:64px;top:50%;width:150px;height:150px;margin-top:-75px;background:none;border-radius:0;opacity:.22;transform:rotate(-14deg);transition:transform .5s var(--ease)}
+.promo-grid .pb-ico svg{width:100%;height:100%}
+.promo-grid .pre-banner:hover .pb-ico{transform:rotate(-4deg) scale(1.08)}
+.promo-grid .ref-banner .pb-ico{background:none;color:#ff8fb8;opacity:.45}
+.promo-grid .pb-go{position:relative;z-index:1;width:40px;height:40px;font-size:17px;margin-left:auto}
+/* відблиск при наведенні */
+.promo-grid>*::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.28) 50%,transparent 65%);transform:translateX(-110%);transition:transform .8s var(--ease)}
+.promo-grid>*:hover::after{transform:translateX(110%)}
+@media(prefers-reduced-motion:reduce){.promo-grid>*::after{display:none}}
 .promo-grid{grid-auto-rows:1fr}
 /* телефон: банери гортаються вбік, а не стоять стовпчиком */
 @media(max-width:800px){.promo-grid{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;scrollbar-width:none;padding-bottom:4px}
@@ -1050,7 +1061,8 @@ html,body{overflow-x:clip}
   .promo-grid>*{flex:0 0 86%;scroll-snap-align:start}
   .promo-grid .winter{min-height:0;padding:20px}
   .promo-grid .pre-banner{align-items:center;padding:16px}
-  .promo-grid .pre-banner b{font-size:15px}.promo-grid .pre-banner small{font-size:12px}}
+  .promo-grid .pre-banner b{font-size:22px}.promo-grid .pre-banner small{font-size:12px}
+  .promo-grid .pb-ico{right:-18px;top:auto;bottom:-22px;width:120px;height:120px;margin-top:0;opacity:.16}.promo-grid .ref-banner .pb-ico{opacity:.3}}
 /* кожне N-те замовлення зі знижкою */
 .loyal-box{margin:0 0 22px;padding:16px 18px;border-radius:20px;background:var(--paper);border:1px solid var(--hair,#e5e1da);display:grid;gap:12px}
 .ly-top b{display:block;font:700 18px/1.15 var(--font-display);text-transform:uppercase;letter-spacing:.02em}
