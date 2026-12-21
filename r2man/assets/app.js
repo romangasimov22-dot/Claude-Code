@@ -806,3 +806,10 @@ document.addEventListener("click", async e => { const b = e.target.closest("[dat
 if(refCode()) setTimeout(() => toast(`Тобі −${money(REF.off)} на перше замовлення — знижка вже в кошику`), 1200);
 loadBonus();
 console.assert(bonusLocal("zz", [{ref:"zz", status:"Виконано"}, {ref:"zz", status:"Підтверджено"}, {ref:"zz", status:"Нове"}, {user:"zz", refUse:1, status:"Нове"}, {user:"zz", refUse:5, status:"Скасовано"}]) === 1, "bonusLocal()");
+// банер «Запроси друга» на головній: гостя веде на реєстрацію, покупця — до його посилання в акаунті
+if(REF.off || REF.bonus){
+  $("#refBannerW").hidden = false;
+  $("#refBTitle").textContent = REF.off && REF.bonus ? (REF.off === REF.bonus ? `Запроси друга — ви обоє отримаєте −${money(REF.off)}` : `Запроси друга: йому −${money(REF.off)}, тобі −${money(REF.bonus)}`) : `Запроси друга — ${REF.off ? `йому −${money(REF.off)}` : `тобі −${money(REF.bonus)}`}`;
+  $("#refBSub").textContent = (REF.off ? "Друг — на перше замовлення" : "") + (REF.off && REF.bonus ? ", " : "") + (REF.bonus ? "ти — за кожне його замовлення" : "");
+  $("#refBanner").onclick = () => { openAccount(me() ? null : "reg"); setTimeout(() => $(".ref-box")?.scrollIntoView({behavior:"smooth", block:"center"}), 350); };
+}
