@@ -923,3 +923,8 @@ html,body{overflow-x:clip;max-width:100%}
 .rev-st{color:#ff8fb8;letter-spacing:1px}.rev-st i{font-style:normal;color:#d9d4cc}
 .rev-it p{margin:0;white-space:pre-line;line-height:1.5}
 .rev-act{display:flex;gap:8px;flex-wrap:wrap}
+.ref-panel{margin-bottom:14px}.ref-panel h3 small{font-weight:400;font-size:13px;margin-left:6px}
+.op-ref{margin:8px 0 0;font-size:14px}
+.ref-rows{display:grid;gap:8px}
+.ref-r{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 0;border-top:1px solid var(--line,#0002)}
+.ref-r span{color:var(--muted);font-size:13px;flex:1;min-width:160px}
