@@ -736,3 +736,33 @@ if(HAS_CLOUD){
   });
   poll();
 }
+
+// ---------- відгуки ----------
+// без бази — у localStorage цього браузера (як замовлення), з базою — у таблиці reviews (RLS показує лише схвалені)
+const revLocal = () => JSON.parse(localStorage.getItem("r2man_reviews") || "[]");
+const starsH = n => "★".repeat(n) + `<i>${"★".repeat(5 - n)}</i>`;
+async function loadReviews(){
+  let list;
+  try { list = HAS_CLOUD ? await CLOUD.reviews() : revLocal().filter(r => r.approved); }
+  catch(e){ return console.warn("Відгуки недоступні", e); } // таблицю ще не створили (reviews.sql) — блок лишається схованим
+  $("#reviews").hidden = false;
+  const avg = list.length ? list.reduce((s, r) => s + r.stars, 0) / list.length : 0;
+  $("#revAvg").innerHTML = list.length ? `<b>★ ${avg.toFixed(1).replace(".", ",")}</b> · ${list.length} ${list.length % 10 === 1 && list.length % 100 !== 11 ? "відгук" : [2,3,4].includes(list.length % 10) && ![12,13,14].includes(list.length % 100) ? "відгуки" : "відгуків"}` : "Будь першим, хто залишить відгук";
+  $("#revRow").innerHTML = list.slice(0, 12).map(r => `<article class="rev-card"><div class="rev-st" aria-label="${r.stars} з 5">${starsH(r.stars)}</div><p>${esc(r.body)}</p><footer><b>${esc(r.name)}</b><time>${new Date(r.created_at).toLocaleDateString("uk-UA", {day:"numeric", month:"long", year:"numeric"})}</time></footer></article>`).join("");
+}
+$("#revOpen").onclick = () => { const f = $("#revForm"); f.hidden = !f.hidden; if(!f.hidden){ f.elements.rname.value ||= me()?.name || ""; (f.elements.rname.value ? f.elements.rbody : f.elements.rname).focus(); } };
+$("#revForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target, r = {name: f.elements.rname.value.trim().slice(0, 60), stars: +f.elements.stars.value || 5, body: f.elements.rbody.value.trim().slice(0, 1000)};
+  if(!r.name) return f.elements.rname.focus(), toast("Вкажи своє ім'я");
+  if(r.body.length < 3) return f.elements.rbody.focus(), toast("Напиши кілька слів про покупку");
+  const btn = f.querySelector("[type=submit]"); btn.disabled = true;
+  try {
+    if(HAS_CLOUD) await CLOUD.reviewAdd(r);
+    else localStorage.setItem("r2man_reviews", JSON.stringify([...revLocal(), {...r, id: Date.now(), created_at: new Date().toISOString(), approved: false}]));
+    f.reset(); f.hidden = true; toast("Дякуємо! Відгук з'явиться після перевірки");
+  } catch(err){ console.warn(err); toast("Не вдалося надіслати — спробуй ще раз"); }
+  btn.disabled = false;
+});
+console.assert(starsH(4) === "★★★★<i>★</i>", "starsH()");
+loadReviews();

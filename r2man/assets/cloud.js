@@ -77,6 +77,12 @@ const CLOUD = (() => {
     async customers(){ return ok(await sb.from("customers").select("*").order("created_at")); },
     async customerBlock(login, b){ ok(await sb.rpc("customer_block", {l: login, b})); },
     async customerDelete(login){ ok(await sb.rpc("customer_delete", {l: login})); },
+    // відгуки: сайт бачить лише схвалені (RLS), новий відгук іде на перевірку
+    async reviews(){ return ok(await sb.from("reviews").select("id,created_at,name,stars,body").order("created_at", {ascending: false}).limit(60)); },
+    async reviewAdd(r){ ok(await sb.from("reviews").insert(r)); },
+    async reviewsAll(){ return ok(await sb.from("reviews").select("*").order("created_at", {ascending: false}).limit(500)); },
+    async reviewSet(id, approved){ ok(await sb.from("reviews").update({approved}).eq("id", id)); },
+    async reviewDel(id){ ok(await sb.from("reviews").delete().eq("id", id)); },
     async chatAll(after = 0){ return ok(await sb.from("chat").select("*").gt("id", after).order("id").limit(1000)); },
   };
 })();

@@ -73,6 +73,7 @@ async function enterCloud(){
   const refresh = () => { if(document.hidden || busy() || $("dialog[open]") || Date.now() - last < 15000) return; last = Date.now(); pull(); };
   addEventListener("focus", refresh); setInterval(refresh, 60000);
   chatPull(true); setInterval(() => document.hidden || chatPull(), 8000);
+  revPull(); setInterval(() => document.hidden || revPull(), 60000);
   loadAccounts(); setInterval(() => document.hidden || loadAccounts(), 60000);
 }
 
@@ -899,7 +900,7 @@ document.addEventListener("submit", async e => {
 });
 
 // ---------- розділи ----------
-const VIEWS = {overview:"Огляд", products:"Товари", orders:"Замовлення", clients:"Клієнти", chat:"Чат", settings:"Налаштування"};
+const VIEWS = {overview:"Огляд", products:"Товари", orders:"Замовлення", clients:"Клієнти", chat:"Чат", reviews:"Відгуки", settings:"Налаштування"};
 const navHi = v => { const olx = v === "products" && $("#aStatus").value === "olx";
   $$(".anav button, .mbar button").forEach(b => b.classList.toggle("on", b.dataset.view===v && !olx || b.dataset.go==="products:olx" && olx)); };
 function show(v){
@@ -913,12 +914,13 @@ function show(v){
     products: `${items.length} товарів · ${items.filter(p => !p.hidden).length} на сайті`,
     orders: `${orders.length} замовлень · нових: ${fresh}`,
     clients: "Хто купував, скільки разів і на яку суму",
+    reviews: "Нові відгуки з сайту чекають на перевірку — на сайті видно лише опубліковані",
     chat: CLOUD ? "Питання клієнтів із сайту — відповідай тут, клієнт побачить відповідь у чаті на сайті" : "Чат працює лише зі спільною базою (Supabase)",
     settings: "Магазин, постачальники, пароль і резервні копії",
   }[v];
   $("#ovPeriod").hidden = v !== "overview";
   document.body.classList.remove("rail-open");
-  ({overview:renderStats, products:renderRows, orders:renderOrders, clients:renderClients, chat:renderChat, settings:fillSettings})[v]();
+  ({overview:renderStats, products:renderRows, orders:renderOrders, clients:renderClients, chat:renderChat, reviews:renderReviews, settings:fillSettings})[v]();
   scrollTo(0,0);
 }
 
@@ -1036,3 +1038,35 @@ $("#themeBtn").addEventListener("click", () => {
   document.documentElement.dataset.theme = dark ? "dark" : "";
   try { localStorage.setItem("r2man_theme", dark ? "dark" : "light"); } catch {}
 });
+
+// ---------- відгуки ----------
+// без бази — localStorage цього браузера (як і на сайті), з базою — таблиця reviews
+let reviews = [];
+const revLocal = () => JSON.parse(localStorage.getItem("r2man_reviews") || "[]");
+async function revPull(){
+  try { reviews = CLOUD ? await CLOUD.reviewsAll() : revLocal().sort((a,b) => String(b.created_at).localeCompare(String(a.created_at))); }
+  catch(e){ reviews = []; console.warn("Відгуки недоступні — запусти reviews.sql у Supabase", e); }
+  renderReviews();
+}
+function renderReviews(){
+  const n = reviews.filter(r => !r.approved).length;
+  $("#revCount").textContent = n; $("#revCount").hidden = !n;
+  if($("#vReviews").hidden) return;
+  const fv = $("#revF").value, list = reviews.filter(r => fv === "new" ? !r.approved : fv === "ok" ? r.approved : true);
+  $("#revList").innerHTML = list.map(r => `<div class="panel rev-it${r.approved ? "" : " pending"}"><div class="rev-h"><b>${esc(r.name)}</b><span class="rev-st">${"★".repeat(r.stars)}<i>${"★".repeat(5 - r.stars)}</i></span><small>${new Date(r.created_at).toLocaleString("uk-UA", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"})}</small></div>
+    <p>${esc(r.body)}</p><div class="rev-act">${r.approved ? `<button class="abtn ghost" data-rev="hide" data-id="${r.id}">Сховати з сайту</button>` : `<button class="abtn" data-rev="ok" data-id="${r.id}">✓ Опублікувати</button>`}<button class="abtn ghost danger" data-rev="del" data-id="${r.id}">Видалити</button></div></div>`).join("")
+    || `<p class="hint">${fv === "new" ? "Нових відгуків немає." : "Тут поки порожньо."}${CLOUD ? "" : " Без спільної бази видно лише відгуки, залишені в цьому браузері."}</p>`;
+}
+$("#revF").onchange = renderReviews;
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-rev]"); if(!b) return;
+  const id = +b.dataset.id, act = b.dataset.rev;
+  if(act === "del" && !confirm("Видалити відгук назавжди?")) return;
+  b.disabled = true;
+  try {
+    if(CLOUD) act === "del" ? await CLOUD.reviewDel(id) : await CLOUD.reviewSet(id, act === "ok");
+    else localStorage.setItem("r2man_reviews", JSON.stringify(act === "del" ? revLocal().filter(r => r.id !== id) : revLocal().map(r => r.id === id ? {...r, approved: act === "ok"} : r)));
+    toast({ok: "Відгук опубліковано", hide: "Відгук сховано з сайту", del: "Відгук видалено"}[act]); await revPull();
+  } catch(err){ console.warn(err); toast("Не вдалося — перевір інтернет або reviews.sql"); b.disabled = false; }
+});
+if(!CLOUD) revPull();

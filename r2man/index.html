@@ -9,11 +9,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://mkhuffncxnqvrytjapuv.supabase.co" crossorigin><!-- shortcut: адреса бази продубльована з config.js; при переїзді бази заміни й тут -->
-<link rel="preload" href="assets/vendor/supabase.js?v=20261220l" as="script">
+<link rel="preload" href="assets/vendor/supabase.js?v=20261221a" as="script">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/base.css?v=20261220l">
-<link rel="stylesheet" href="assets/t-street.css?v=20261220l">
-<script src="assets/theme.js?v=20261220l"></script>
+<link rel="stylesheet" href="assets/base.css?v=20261221a">
+<link rel="stylesheet" href="assets/t-street.css?v=20261221a">
+<script src="assets/theme.js?v=20261221a"></script>
 </head>
 <body class="t-street">
 
@@ -111,6 +111,18 @@
     </div>
   </div>
 </section>
+<section class="wrap reviews" id="reviews" hidden>
+  <div class="sec-head"><h2>Відгуки</h2><span id="revAvg"></span></div>
+  <div class="rev-row" id="revRow"></div>
+  <button type="button" class="btn ghost rev-open" id="revOpen">Залишити відгук</button>
+  <form class="rev-form" id="revForm" hidden novalidate>
+    <div class="rev-stars" role="radiogroup" aria-label="Оцінка"><input type="radio" name="stars" id="rs5" value="5" checked><label for="rs5" title="5 з 5">★</label><input type="radio" name="stars" id="rs4" value="4"><label for="rs4" title="4 з 5">★</label><input type="radio" name="stars" id="rs3" value="3"><label for="rs3" title="3 з 5">★</label><input type="radio" name="stars" id="rs2" value="2"><label for="rs2" title="2 з 5">★</label><input type="radio" name="stars" id="rs1" value="1"><label for="rs1" title="1 з 5">★</label></div>
+    <input name="rname" maxlength="60" placeholder="Твоє ім'я" autocomplete="given-name">
+    <textarea name="rbody" maxlength="1000" rows="4" placeholder="Як тобі покупка, доставка, якість речі?"></textarea>
+    <button class="btn" type="submit">Надіслати відгук</button>
+    <p class="rev-note">Відгук з'явиться на сайті після перевірки менеджером.</p>
+  </form>
+</section>
 <section class="wrap faq reveal" id="help">
   <div class="sec-head"><h2>Допомога</h2><span>Не знайшов відповідь — напиши нам в Instagram</span></div>
   <div class="faq-list">
@@ -170,7 +182,7 @@
   </div>
 </div>
 
-<script src="assets/icons.js?v=20261220l"></script>
+<script src="assets/icons.js?v=20261221a"></script>
 <!-- чат з менеджером (з'являється, коли підключена спільна база) -->
 <button class="chat-fab" id="chatFab" type="button" hidden aria-label="Чат з менеджером"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Чат</span><b id="chatDot" hidden></b></button>
 <section class="chat-box" id="chatBox" hidden aria-label="Чат з менеджером">
@@ -182,8 +194,8 @@
     <div><textarea id="chatMsg" rows="1" maxlength="2000" placeholder="Напиши повідомлення…" aria-label="Повідомлення"></textarea><button type="submit" aria-label="Надіслати">→</button></div>
   </form>
 </section>
-<script src="assets/products.js?v=20261220l"></script>
-<script src="assets/config.js?v=20261220l"></script>
-<script src="assets/boot.js?v=20261220l"></script>
+<script src="assets/products.js?v=20261221a"></script>
+<script src="assets/config.js?v=20261221a"></script>
+<script src="assets/boot.js?v=20261221a"></script>
 </body>
 </html>

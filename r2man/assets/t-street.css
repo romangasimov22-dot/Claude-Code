@@ -983,3 +983,26 @@ html,body{overflow-x:clip}
 @media(max-width:800px){.pre-banner .pb-go{width:36px;height:36px;font-size:17px}}
 /* чат на телефоні — на весь екран, нічого під ним не видно */
 @media(max-width:800px){.chat-box{inset:0;height:auto;border-radius:0;border:0;padding-bottom:env(safe-area-inset-bottom)}.chat-box header{padding-top:calc(14px + env(safe-area-inset-top))}}
+/* відгуки клієнтів */
+.reviews{padding-top:40px}
+.sec-head #revAvg b{color:var(--ink)}
+.rev-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,320px);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:thin}
+.rev-row:empty{display:none}
+.rev-card{scroll-snap-align:start;background:var(--paper);border:1px solid var(--hair,#e5e1da);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.rev-st{color:#ff8fb8;font-size:18px;letter-spacing:2px}
+.rev-st i{font-style:normal;color:#d9d4cc}
+.rev-card p{margin:0;line-height:1.55;white-space:pre-line;flex:1;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
+.rev-card footer{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
+.rev-card footer b{color:var(--ink)}
+.rev-open{margin-top:16px}
+.rev-form{display:grid;gap:10px;max-width:560px;margin-top:16px;background:var(--paper);border:1px solid var(--hair,#e5e1da);border-radius:16px;padding:18px}
+.rev-form input:not([type=radio]),.rev-form textarea{width:100%;padding:12px 14px;border-radius:12px;font:inherit;background:var(--bg);color:var(--ink)}
+.rev-stars{display:inline-flex;flex-direction:row-reverse;justify-content:flex-end;gap:4px}
+.rev-stars input{position:absolute;opacity:0;pointer-events:none}
+.rev-stars label{font-size:32px;line-height:1;color:#d9d4cc;cursor:pointer;transition:color .15s}
+.rev-stars input:checked~label,.rev-stars label:hover,.rev-stars label:hover~label{color:#ff8fb8}
+.rev-stars input:focus-visible+label{outline:2px solid var(--ink);border-radius:4px}
+.rev-note{margin:0;font-size:13px;color:var(--muted)}
+[data-theme=dark] .rev-st i,[data-theme=dark] .rev-stars label{color:#4a4844}
+[data-theme=dark] .rev-stars input:checked~label{color:#ff8fb8}
+.rev-form[hidden]{display:none}.rev-stars{position:relative}.rev-row{contain:inline-size}
