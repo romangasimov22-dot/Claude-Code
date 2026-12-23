@@ -285,7 +285,7 @@ function renderRows(){
         <button class="tag olx ${p.olx?'on':''}" data-olx="${p.id}" title="Оголошення OLX">OLX</button>
         ${p.pre?'<span class="tag pre" title="Доставка до 14 днів">Під замовл.</span>':''}${isFresh(p)?'<span class="tag">NEW</span>':''}</div></td>
       <td><div class="order"><button data-mv="${p.id}:first" title="На самий верх" ${i?'':'disabled'}>⤒</button><button data-mv="${p.id}:-1" title="Вище" ${i?'':'disabled'}>↑</button><button data-mv="${p.id}:1" title="Нижче" ${i<items.length-1?'':'disabled'}>↓</button></div></td>
-      <td><div class="rowact"><button data-ed="${p.id}">Змінити</button><button data-dup="${p.id}">Копія</button><a href="index.html#product-${p.id}" target="_blank" title="Подивитись на сайті">↗</a><button class="danger" data-del="${p.id}" aria-label="Видалити">✕</button></div></td>
+      <td><div class="rowact"><button data-ed="${p.id}">Змінити</button><button data-dup="${p.id}">Копія</button><a href="./#product-${p.id}" target="_blank" title="Подивитись на сайті">↗</a><button class="danger" data-del="${p.id}" aria-label="Видалити">✕</button></div></td>
     </tr>`;}).join("") : `<tr><td colspan="7" class="empty-row">Нічого не знайдено</td></tr>`;
   $("#checkAll").checked = list.length && list.every(p => sel.has(p.id));
   $("#bulk").hidden = !sel.size; $("#bulkN").textContent = `Вибрано: ${sel.size}`;
