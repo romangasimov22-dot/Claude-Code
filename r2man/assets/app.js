@@ -854,3 +854,4 @@ $("#cfBtn").onclick = () => $("#openFilters").click();
   const upd = () => { const on = gridIn && !barIn; $("#catFloat").classList.toggle("show", on); $("#catFloat").setAttribute("aria-hidden", !on); $("#catFloat").querySelectorAll("button,select").forEach(x => x.tabIndex = on ? 0 : -1); };
   new IntersectionObserver(([e]) => { gridIn = e.isIntersecting; upd(); }).observe($("#grid"));
   new IntersectionObserver(([e]) => { barIn = e.isIntersecting; upd(); }).observe($("#openFilters")); }
+window.R2_READY = true; // дійшли до кінця без помилок — boot.js перевіряє

@@ -4,7 +4,18 @@
 (function(){
   var V = (document.currentScript.src.split("?")[1] || ""); V = V ? "?" + V : ""; // версія з index.html, щоб після оновлення не брався старий кеш
   var load = function(src){ return new Promise(function(ok, no){ var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.body.append(s); }); };
-  var app = function(){ load("assets/app.js" + V); };
+  // app.js не дійшов до кінця — у кеші браузера змішались старі й нові файли (сайт відкрили під час заливки):
+  // перекачуємо все повз кеш і перезавантажуємо; до 6 спроб, бо заливка може ще тривати
+  var heal = function(){
+    if(window.R2_READY){ try { sessionStorage.removeItem("r2man_heal"); } catch(e){} return; }
+    var n = 6; try { n = +sessionStorage.getItem("r2man_heal") || 0; sessionStorage.setItem("r2man_heal", n + 1); } catch(e){}
+    if(n >= 6) return;
+    setTimeout(function(){
+      var urls = ["assets/app.js" + V, "assets/cloud.js" + V].concat([].map.call(document.querySelectorAll('script[src*="assets/"],link[href*="assets/"]'), function(x){ return x.src || x.href; }));
+      Promise.all(urls.map(function(u){ return fetch(u, {cache: "reload"}).catch(function(){}); })).then(function(){ location.reload(); });
+    }, n ? 20000 : 0);
+  };
+  var app = function(){ load("assets/app.js" + V).then(heal, heal); };
   var C = window.R2_SUPABASE;
   if(!(C && C.url && C.key)) return app();
 
