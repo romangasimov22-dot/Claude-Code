@@ -163,10 +163,16 @@ const cardHTML = (p, i, q="") => `
       </div>
     </article>`;
 
+// каталог показуємо порціями: інакше на телефоні до відгуків і контактів — 20 екранів гортання
+const PAGE = () => innerWidth < 800 ? 12 : 24;
+let shown = 0, shownKey = "";
+const moreHTML = list => list.length > shown ? `<div class="more"><p>Показано ${shown} з ${list.length}</p><i style="--w:${shown / list.length * 100}%"></i><button class="btn ghost" id="moreBtn">Показати ще ${Math.min(PAGE(), list.length - shown)}</button></div>` : "";
 function renderCatalog(){
   syncControls();
   const list = PRODUCTS.filter(matches).sort(SORTS[f.sort]);
   const q = f.q.trim();
+  const key = JSON.stringify([q, f.sort, f.fav, f.min, f.max, ...["genders","cats","subs","brands","colors","sizes","flags"].map(k => [...f[k]])]);
+  if(key !== shownKey){ shownKey = key; shown = PAGE(); } // інші фільтри — знову з першої порції
   $("#found").textContent = `${list.length} ${plural(list.length)}`;
   $("#closeFilters2").textContent = `Показати ${list.length} ${plural(list.length)}`;
 
@@ -190,7 +196,7 @@ function renderCatalog(){
   }).join("");
   $("#grid").style.setProperty("--cols", cols); $("#grid").removeAttribute("aria-busy");
   document.querySelectorAll("[data-cols]").forEach(b => b.classList.toggle("on", +b.dataset.cols===cols));
-  $("#grid").innerHTML = list.length ? list.map((p,i) => cardHTML(p,i,q)).join("")
+  $("#grid").innerHTML = list.length ? list.slice(0, shown).map((p,i) => cardHTML(p,i,q)).join("") + moreHTML(list)
     : window.R2_OFFLINE ? `<div class="nores"><b>Не вдалося завантажити товари</b><p>Схоже, слабкий інтернет. Перевір з'єднання і спробуй ще раз</p><button class="btn" id="reloadShop">Спробувати ще раз</button></div>`
     : !PRODUCTS.length ? `<div class="nores"><b>Товари скоро з'являться</b><p>Ми саме оновлюємо каталог — заглянь трохи пізніше</p></div>`
     : `<div class="nores"><b>${f.fav && !favs.size ? "В обраному поки порожньо" : "Нічого не знайдено"}</b><p>${f.fav && !favs.size ? "Натисни на сердечко на товарі, щоб зберегти його тут" : "Спробуй змінити фільтри або пошуковий запит"}</p><button class="btn" id="resetFilters3">${f.fav && !favs.size ? "До каталогу" : "Скинути фільтри"}</button></div>`;
@@ -322,7 +328,7 @@ function openProduct(id){
   $(".pm-box").scrollTop = 0;
   seen.splice(0, seen.length, id, ...seen.filter(x => x!==id).slice(0,7));
   localStorage.setItem("r2man_seen", JSON.stringify(seen)); renderSeen();
-  document.body.classList.add("pmopen");
+  document.body.classList.add("pmopen"); setTimeout(pmBar, 450);
 }
 function closeProduct(){
   document.body.classList.remove("pmopen");
@@ -700,10 +706,16 @@ document.addEventListener("keydown", e => {
   else if(e.key==="/" && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){ e.preventDefault(); $("#q").focus(); }
 });
 // у картці товару: коли головна кнопка «Додати в кошик» сховалась угорі — показуємо липку панель
-$(".pm-box").addEventListener("scroll", e => {
-  const act = $("#pmInfo .pm-actions"), bar = $("#pmInfo .pm-bar");
-  if(act && bar) bar.classList.toggle("show", act.getBoundingClientRect().bottom < e.currentTarget.getBoundingClientRect().top);
-}, {passive:true});
+// на телефоні кнопка часто нижче екрана одразу після відкриття — тоді панель теж видно
+const pmBar = () => { const act = $("#pmInfo .pm-actions"), bar = $("#pmInfo .pm-bar"), box = $(".pm-box").getBoundingClientRect();
+  if(act && bar){ const r = act.getBoundingClientRect(); bar.classList.toggle("show", r.bottom < box.top || r.top > box.bottom); } };
+$(".pm-box").addEventListener("scroll", pmBar, {passive:true});
+document.addEventListener("click", e => {
+  if(e.target.id !== "moreBtn") return;
+  const list = PRODUCTS.filter(matches).sort(SORTS[f.sort]), from = shown;
+  shown += PAGE(); $("#grid .more").remove();
+  $("#grid").insertAdjacentHTML("beforeend", list.slice(from, shown).map((p,i) => cardHTML(p,i,f.q.trim())).join("") + moreHTML(list));
+});
 let lastY = 0;
 addEventListener("scroll", () => {
   const y = scrollY, h = $("#top");

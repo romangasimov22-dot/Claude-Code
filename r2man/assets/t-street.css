@@ -1138,3 +1138,9 @@ html,body{overflow-x:clip}
 .t-street .side .pricebox input:focus{border-color:var(--ink)!important;outline:0}
 .t-street .side .reset{border:0;border-radius:99px;background:var(--bg);padding:12px;transition:background .2s,color .2s}
 .t-street .side .reset:hover{background:var(--ink);color:var(--paper)}
+/* «Показати ще» в каталозі */
+.grid .more{grid-column:1/-1;display:grid;justify-items:center;gap:12px;padding:18px 0 6px;text-align:center}
+.grid .more p{margin:0;font-size:13px;font-weight:600;color:var(--muted)}
+.grid .more i{width:min(240px,60%);height:4px;border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;position:relative}
+.grid .more i::after{content:"";position:absolute;inset:0;width:var(--w);border-radius:inherit;background:var(--accent)}
+.grid .more .btn{min-width:240px;border-radius:99px}
