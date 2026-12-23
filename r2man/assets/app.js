@@ -145,7 +145,7 @@ function syncControls(){
   $("#cfN").textContent = $("#openFilters").dataset.n; $("#cfN").hidden = !$("#openFilters").dataset.n;
 }
 
-const altView = p => photos(p)[1] ? `<img class="alt" src="${photos(p)[1]}" alt="" loading="lazy" decoding="async" draggable="false">` : `<span class="pic alt zoom ${p.tone}">${svg(p.icon)}</span>`;
+const altView = p => photos(p)[1] ? `<img class="alt" src="${photos(p)[1]}" alt="" loading="lazy" decoding="async" draggable="false">` : photos(p).length ? "" : `<span class="pic alt zoom ${p.tone}">${svg(p.icon)}</span>`; // одне фото — без підміни на іконку при наведенні
 const cardHTML = (p, i, q="") => `
     <article class="card" style="animation-delay:${Math.min(i,8)*.05}s">
       <div class="media ${p.tone}">
