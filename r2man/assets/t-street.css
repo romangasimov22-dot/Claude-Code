@@ -595,7 +595,7 @@ body:has(.chat-fab:not([hidden])) .totop{bottom:84px}
 .chat-form button{flex:none;width:44px;border-radius:12px;background:var(--ink);color:var(--paper);font-size:20px;font-weight:700}
 .chat-form button:disabled{opacity:.5}
 @media(max-width:800px){
-  .chat-fab{right:14px;bottom:76px;padding:12px}
+  .chat-fab{right:14px;bottom:calc(76px + env(safe-area-inset-bottom));padding:12px}
   .chat-fab span{display:none}
   .chat-box{inset:0;width:auto;height:auto;border-radius:0;border:0}
 }
@@ -1144,3 +1144,5 @@ html,body{overflow-x:clip}
 .grid .more i{width:min(240px,60%);height:4px;border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;position:relative}
 .grid .more i::after{content:"";position:absolute;inset:0;width:var(--w);border-radius:inherit;background:var(--accent)}
 .grid .more .btn{min-width:240px;border-radius:99px}
+/* телефон: картки без прив'язаної до прокрутки появи — інакше вони бліді й стоять нерівно, поки гортаєш */
+@media(max-width:800px){.t-street .card{animation:none!important}}

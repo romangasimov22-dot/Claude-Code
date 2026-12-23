@@ -145,7 +145,9 @@ function syncControls(){
   $("#cfN").textContent = $("#openFilters").dataset.n; $("#cfN").hidden = !$("#openFilters").dataset.n;
 }
 
-const altView = p => photos(p)[1] ? `<img class="alt" src="${photos(p)[1]}" alt="" loading="lazy" decoding="async" draggable="false">` : photos(p).length ? "" : `<span class="pic alt zoom ${p.tone}">${svg(p.icon)}</span>`; // одне фото — без підміни на іконку при наведенні
+// друге фото — лише для наведення мишкою; на телефоні його не видно, тож і не вантажимо
+const HOVER = matchMedia("(hover:hover)").matches;
+const altView = p => !HOVER && photos(p).length ? "" : photos(p)[1] ? `<img class="alt" src="${photos(p)[1]}" alt="" loading="lazy" decoding="async" draggable="false">` : photos(p).length ? "" : `<span class="pic alt zoom ${p.tone}">${svg(p.icon)}</span>`; // одне фото — без підміни на іконку при наведенні
 const cardHTML = (p, i, q="") => `
     <article class="card" style="animation-delay:${Math.min(i,8)*.05}s">
       <div class="media ${p.tone}">
@@ -164,6 +166,14 @@ const cardHTML = (p, i, q="") => `
     </article>`;
 
 // каталог показуємо порціями: інакше на телефоні до відгуків і контактів — 20 екранів гортання
+// фото вантажимо за ~2 екрани до появи: сам loading="lazy" у Safari та Instagram стартує запізно
+const ahead = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ e.target.loading = "eager"; ahead.unobserve(e.target); } }), {rootMargin: "1500px 0px"});
+const loadAhead = () => { ahead.disconnect(); document.querySelectorAll('#grid .main > img[loading="lazy"]').forEach(i => ahead.observe(i)); };
+// фото не завантажилось (збій мережі) — ще дві спроби
+document.addEventListener("error", e => { const i = e.target, n = +(i.dataset?.retry || 0);
+  if(i.tagName !== "IMG" || n > 1 || !/^http/.test(i.src)) return;
+  i.dataset.retry = n + 1; setTimeout(() => { const u = new URL(i.src); u.searchParams.set("r", n + 1); i.src = u; }, 1200 * (n + 1));
+}, true);
 const PAGE = () => innerWidth < 800 ? 12 : 24;
 let shown = 0, shownKey = "";
 const moreHTML = list => list.length > shown ? `<div class="more"><p>Показано ${shown} з ${list.length}</p><i style="--w:${shown / list.length * 100}%"></i><button class="btn ghost" id="moreBtn">Показати ще ${Math.min(PAGE(), list.length - shown)}</button></div>` : "";
@@ -200,6 +210,7 @@ function renderCatalog(){
     : window.R2_OFFLINE ? `<div class="nores"><b>Не вдалося завантажити товари</b><p>Схоже, слабкий інтернет. Перевір з'єднання і спробуй ще раз</p><button class="btn" id="reloadShop">Спробувати ще раз</button></div>`
     : !PRODUCTS.length ? `<div class="nores"><b>Товари скоро з'являться</b><p>Ми саме оновлюємо каталог — заглянь трохи пізніше</p></div>`
     : `<div class="nores"><b>${f.fav && !favs.size ? "В обраному поки порожньо" : "Нічого не знайдено"}</b><p>${f.fav && !favs.size ? "Натисни на сердечко на товарі, щоб зберегти його тут" : "Спробуй змінити фільтри або пошуковий запит"}</p><button class="btn" id="resetFilters3">${f.fav && !favs.size ? "До каталогу" : "Скинути фільтри"}</button></div>`;
+  loadAhead();
 }
 
 const priceSet = () => f.min!=null || f.max!=null;
@@ -714,7 +725,7 @@ document.addEventListener("click", e => {
   if(e.target.id !== "moreBtn") return;
   const list = PRODUCTS.filter(matches).sort(SORTS[f.sort]), from = shown;
   shown += PAGE(); $("#grid .more").remove();
-  $("#grid").insertAdjacentHTML("beforeend", list.slice(from, shown).map((p,i) => cardHTML(p,i,f.q.trim())).join("") + moreHTML(list));
+  $("#grid").insertAdjacentHTML("beforeend", list.slice(from, shown).map((p,i) => cardHTML(p,i,f.q.trim())).join("") + moreHTML(list)); loadAhead();
 });
 let lastY = 0;
 addEventListener("scroll", () => {
