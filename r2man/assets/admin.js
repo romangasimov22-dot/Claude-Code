@@ -585,6 +585,65 @@ $("#import").addEventListener("change", async e => {
     saveItems(); renderRows(); renderOrders(); toast("Імпортовано");
   } catch { toast("Це не схоже на файл резервної копії R2MAN"); }
 });
+// ---------- імпорт з MyDrop: XML/YML-вивантаження (формат як для Prom/Rozetka) ----------
+// варіанти одного товару (group_id) зливаються в один: розміри, кольори й фото разом
+const DROP_KEYS = [...Object.entries(CAT_TREE).flatMap(([c, subs]) => subs.map(s => [/[\s-]/.test(s) ? s.toLowerCase() : s.toLowerCase().slice(0, 6), c, s])), // фраза з кількох слів — лише цілком
+  ["кросів",  "Взуття", "Кросівки"], ["снікер", "Взуття", "Кросівки"], ["ugg", "Взуття", "Уггі"], ["кофт", "Худі та світшоти", "Кофти"],
+  ["лонгсл", "Футболки та поло", "Лонгсліви"], ["футбол", "Футболки та поло", "Футболки"], ["майк", "Футболки та поло", "Майки"],
+  ["пухов", "Верхній одяг", "Пуховики"], ["куртк", "Верхній одяг", "Куртки"], ["жилет", "Верхній одяг", "Жилетки"],
+  ["шкарпет", "Білизна та шкарпетки", "Шкарпетки"], ["носк", "Білизна та шкарпетки", "Шкарпетки"], ["термо", "Білизна та шкарпетки", "Термобілизна"],
+  ["шапк", "Головні убори", "Шапки"], ["кепк", "Головні убори", "Кепки"], ["бейсбол", "Головні убори", "Кепки"]]
+  .sort((a, b) => b[0].length - a[0].length); // довші збіги важливіші («зіп-худі» раніше за «худі»)
+function mydropParse(xml, markup = 0, known = new Set()){
+  const doc = new DOMParser().parseFromString(xml, "text/xml");
+  if(doc.querySelector("parsererror") || !doc.querySelector("offer")) throw new Error("not a feed");
+  const txt = (el, sel) => el.querySelector(sel)?.textContent.trim() || "";
+  const plain = h => new DOMParser().parseFromString(h.replace(/<\/(p|li|div|h\d)>|<br\s*\/?>/gi, "$&\n"), "text/html").body.textContent.replace(/\s+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  const cats = Object.fromEntries([...doc.querySelectorAll("category")].map(c => [c.getAttribute("id"), c.textContent.trim()]));
+  const groups = new Map();
+  for(const o of doc.querySelectorAll("offer")){
+    const key = o.getAttribute("group_id") || txt(o, "vendorCode") || txt(o, "name") || o.getAttribute("id");
+    const param = re => [...o.querySelectorAll("param")].filter(x => re.test(x.getAttribute("name") || "")).map(x => x.textContent.trim()).filter(Boolean);
+    const g = groups.get(key) || {key, name: txt(o, "name") || txt(o, "model"), brand: txt(o, "vendor"), price: +txt(o, "price") || 0, old: +(txt(o, "oldprice") || txt(o, "price_old")) || 0,
+      cat: cats[txt(o, "categoryId")] || "", desc: txt(o, "description"), sku: txt(o, "vendorCode") || key, sizes: [], colors: [], imgs: [], material: param(/склад|матеріал|состав|материал/i)[0] || "",
+      gender: param(/стать|пол\b|гендер/i)[0] || "", avail: false};
+    g.price = g.price && +txt(o, "price") ? Math.min(g.price, +txt(o, "price")) : g.price || +txt(o, "price") || 0;
+    g.avail ||= o.getAttribute("available") !== "false";
+    g.sizes.push(...param(/розмір|размер|size/i)); g.colors.push(...param(/колір|цвет|color/i));
+    g.imgs.push(...[...o.querySelectorAll("picture")].map(x => x.textContent.trim()));
+    groups.set(key, g);
+  }
+  const uniq = a => [...new Set(a)];
+  let id = nextId(), skipped = 0;
+  const list = [];
+  for(const g of groups.values()){
+    if(known.has(g.sku)){ skipped++; continue; }
+    const hay = `${g.cat} ${g.name}`.toLowerCase(), m = DROP_KEYS.find(([k]) => hay.includes(k));
+    const price = markup > 0 ? Math.round(g.price * (1 + markup / 100) / 10) * 10 : g.price;
+    const gen = `${g.gender} ${hay}`.toLowerCase();
+    list.push(clean({id: id++, name: g.name.replace(new RegExp(`\\s*${g.brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*`, "i"), " ").trim() || g.name, brand: g.brand,
+      price, old: g.old > g.price ? Math.round(g.old * price / g.price) : 0, cost: markup > 0 ? g.price : 0,
+      cat: m?.[1] || "", sub: m?.[2] || "", icon: SUB_ICON[m?.[2]] || CAT_ICON[m?.[1]] || "tee",
+      sizes: uniq(g.sizes.flatMap(s => s.split(/[,;]/)).map(s => s.trim()).filter(Boolean)), colors: uniq(g.colors.map(c => c[0].toUpperCase() + c.slice(1).toLowerCase())),
+      imgs: uniq(g.imgs).slice(0, 12), desc: plain(g.desc), material: g.material,
+      gender: /жін|жен|дівч/.test(gen) ? "Жіноче" : /чол|муж|хлоп/.test(gen) ? "Чоловіче" : "Унісекс", season: /зим|утепл|пухов/.test(hay) ? "Зима" : "",
+      sups: [{s: "MyDrop", sku: g.sku}], note: g.avail ? "" : "У MyDrop: немає в наявності", hidden: true, added: Date.now()}));
+  }
+  return {list, skipped, total: groups.size};
+}
+$("#mydrop").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+  const m = prompt("Націнка, % (0 — ціна як у файлі MyDrop; інакше ціна з файлу стане собівартістю)", "0");
+  if(m === null) return;
+  let r;
+  try { r = mydropParse(await f.text(), Math.max(0, +m || 0), new Set(items.flatMap(p => (p.sups || []).filter(x => x.s === "MyDrop").map(x => x.sku)))); }
+  catch { return toast("Це не схоже на XML-вивантаження товарів"); }
+  if(!r.list.length) return toast(r.skipped ? `Усі ${r.skipped} товарів уже є в CRM` : "У файлі немає товарів");
+  if(!confirm(`Знайдено ${r.total} товарів${r.skipped ? `, ${r.skipped} уже є в CRM` : ""}.\nДодати ${r.list.length} як приховані? Переглянь категорію, ціну й фото — і зніми «Приховати», щоб вони з'явились на сайті.`)) return;
+  items.push(...r.list); saveItems();
+  $("#aStatus").value = "hidden"; renderRows(); // одразу показуємо нові приховані
+  toast(`Додано ${r.list.length} товарів з MyDrop (приховані)${r.list.some(p => !p.cat) ? " · у деяких вибери категорію" : ""}`);
+});
 $("#resetAll").onclick = () => {
   if(!confirm("Скасувати всі зміни в товарах і повернутись до assets/products.js?")) return;
   localStorage.removeItem("r2man_products"); items = window.R2_PRODUCTS.map(clean); sel.clear(); renderRows(); toast("Повернуто товари з файлу");
