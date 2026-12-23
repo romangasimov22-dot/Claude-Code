@@ -89,17 +89,17 @@ function save(){ localStorage.setItem("r2man_cart", JSON.stringify(cart.map(slim
 addEventListener("storage", e => { if(e.key==="r2man_products") location.reload(); });
 
 // ---------- фільтри ----------
-const checks = (key, list, field) => list.map(v => `<label class="check"><input type="checkbox" data-f="${key}" value="${esc(v)}">${esc(v)}<em>${PRODUCTS.filter(p=>p[field]===v).length}</em></label>`).join("");
+const checks = (key, list, field, icons) => list.map(v => `<label class="check"><input type="checkbox" data-f="${key}" value="${esc(v)}">${icons ? uiIcon(icons[v]) : ""}<span>${esc(v)}</span><em>${PRODUCTS.filter(p=>p[field]===v).length}</em></label>`).join("");
 // категорія + її підкатегорії (показуються, коли категорію відмічено)
 $("#fCats").innerHTML = CATS.map(c => { const subs = (CAT_TREE[c] || []).filter(s => PRODUCTS.some(p => p.sub===s));
-  return checks("cats", [c], "cat") + (subs.length ? `<div class="subs">${checks("subs", subs, "sub")}</div>` : ""); }).join("");
+  return checks("cats", [c], "cat", CAT_ICON) + (subs.length ? `<div class="subs">${checks("subs", subs, "sub")}</div>` : ""); }).join("");
 $("#fBrands").innerHTML = checks("brands", BRANDS, "brand");
 // фільтр за кольором: кружечок кольору + кількість; група прихована, якщо кольорів менше двох
 const colN = c => PRODUCTS.filter(p => pcolors(p).includes(c)).length;
 const COLS = [...new Set(PRODUCTS.flatMap(pcolors))].sort((a,b) => colN(b) - colN(a));
 $("#fColorG").hidden = COLS.length < 2;
-$("#fColors").innerHTML = COLS.map(c => `<label class="check"><input type="checkbox" data-f="colors" value="${esc(c)}"><i class="sw" style="background:${COLORS[c] || "#ccc"}"></i>${esc(c)}<em>${colN(c)}</em></label>`).join("");
-$("#fGender").innerHTML = [["Чоловіче","Чоловікам"],["Жіноче","Жінкам"]].map(([v,t]) => `<label class="check"><input type="checkbox" data-f="genders" value="${v}">${t}<em>${PRODUCTS.filter(p => (p.gender || "Унісекс") === v || (p.gender || "Унісекс") === "Унісекс").length}</em></label>`).join("");
+$("#fColors").innerHTML = COLS.map(c => `<label class="check"><input type="checkbox" data-f="colors" value="${esc(c)}"><i class="sw" style="background:${colorBg(c)}"></i>${esc(c)}<em>${colN(c)}</em></label>`).join("");
+$("#fGender").innerHTML = [["Чоловіче","Чоловікам"],["Жіноче","Жінкам"]].map(([v,t]) => `<label class="check"><input type="checkbox" data-f="genders" value="${v}">${uiIcon(v==="Жіноче" ? "women" : "men")}<span>${t}</span><em>${PRODUCTS.filter(p => (p.gender || "Унісекс") === v || (p.gender || "Унісекс") === "Унісекс").length}</em></label>`).join("");
 $("#fSizes").innerHTML = SIZES.map(s => `<button data-fsize="${s}">${s}</button>`).join("");
 $("#brandRow").insertAdjacentHTML("beforeend", BRANDS.map(b => `<button data-brandpick="${esc(b)}">${esc(b)}</button>`).join(""));
 for (const el of [$("#pMin"), $("#pMax")]) Object.assign(el, {min:PMIN, max:PMAX, step:PSTEP});
@@ -161,7 +161,7 @@ const cardHTML = (p, i, q="") => `
         <span class="brand">${hl(p.brand,q)}</span>
         <h3><a href="#product-${p.id}">${hl(p.name,q)}</a></h3>
         <div class="cost">${priceH(p.price)}${p.old?`<s>${money(p.old)}</s>`:''}</div>${mix(p) ? `<div class="pre-from">або ${money(p.prePrice)} під замовлення</div>` : ""}
-        <div class="meta">${p.sizes[0]==="ONE SIZE" ? "<span>One size</span>" : `<span class="szs">${p.sizes.slice(0,5).map(s=>`<i class="${f.sizes.has(s)?'hit':''}">${s}</i>`).join("")}${p.sizes.length>5?`<i>+${p.sizes.length-5}</i>`:''}</span>`}${p.colors ? `<span class="cdots" title="${esc(p.colors.join(", "))}">${p.colors.slice(0,4).map(c => `<i style="background:${COLORS[c] || "#ccc"}"></i>`).join("")}${p.colors.length > 4 ? `+${p.colors.length-4}` : ""}</span>` : ""}</div>
+        <div class="meta">${p.sizes[0]==="ONE SIZE" ? "<span>One size</span>" : `<span class="szs">${p.sizes.slice(0,5).map(s=>`<i class="${f.sizes.has(s)?'hit':''}">${s}</i>`).join("")}${p.sizes.length>5?`<i>+${p.sizes.length-5}</i>`:''}</span>`}${p.colors ? `<span class="cdots" title="${esc(p.colors.join(", "))}">${p.colors.slice(0,4).map(c => `<i style="background:${colorBg(c)}"></i>`).join("")}${p.colors.length > 4 ? `+${p.colors.length-4}` : ""}</span>` : ""}</div>
       </div>
     </article>`;
 
@@ -202,7 +202,7 @@ function renderCatalog(){
 
   $("#tabs").innerHTML = ["Усі", ...CATS].map(c => {
     const on = c==="Усі" ? !f.cats.size : f.cats.size===1 && f.cats.has(c);
-    return `<button class="${on?'on':''}" data-tab="${esc(c)}">${esc(c)}<sup>${c==="Усі" ? PRODUCTS.length : PRODUCTS.filter(p=>p.cat===c).length}</sup></button>`;
+    return `<button class="${on?'on':''}" data-tab="${esc(c)}">${uiIcon(c==="Усі" ? "all" : CAT_ICON[c])}${esc(c)}<sup>${c==="Усі" ? PRODUCTS.length : PRODUCTS.filter(p=>p.cat===c).length}</sup></button>`;
   }).join("");
   $("#grid").style.setProperty("--cols", cols); $("#grid").removeAttribute("aria-busy");
   document.querySelectorAll("[data-cols]").forEach(b => b.classList.toggle("on", +b.dataset.cols===cols));
@@ -223,8 +223,9 @@ console.assert(PRODUCTS.filter(matches).length === PRODUCTS.length, "без фі
 // ---------- плитки категорій ----------
 $("#catTiles").innerHTML = CATS.map(c => {
   const list = PRODUCTS.filter(p => p.cat===c), p = list[0];
-  return `<button class="tile ${p.tone}${photos(p).length ? " ph" : ""}" data-cattile="${esc(c)}">${photos(p).length ? `<img src="${photos(p)[0]}" alt="" loading="lazy" decoding="async">` : svg(p.icon)}<span><b>${esc(c)}</b><small>${list.length} ${plural(list.length)}</small></span><i>→</i></button>`;
+  return `<button class="tile ${p.tone}${photos(p).length ? " ph" : ""}" data-cattile="${esc(c)}">${photos(p).length ? `<img src="${photos(p)[0]}" alt="" loading="lazy" decoding="async">` : svg(p.icon)}<em class="t-ico">${uiIcon(CAT_ICON[c])}</em><span><b>${esc(c)}</b><small>${list.length} ${plural(list.length)}</small></span><i>→</i></button>`;
 }).join("");
+document.querySelectorAll("#fFlags [data-flag]").forEach(i => i.insertAdjacentHTML("afterend", uiIcon(i.dataset.flag)));
 $("#cntNew").textContent = PRODUCTS.filter(p => p.isNew).length;
 // банер (bento): найбільша знижка, плитка знижок, цифри магазину і дві новинки — все з каталогу
 {
@@ -318,7 +319,7 @@ function openProduct(id){
     ${mix(p) ? `<div><div class="lbl">Як отримати</div><div class="ways">
       <button class="way${preMode[p.id] ? "" : " on"}" data-way="now" data-id="${p.id}"><b>Відправка сьогодні</b><span>${money(p.price)}</span></button>
       <button class="way${preMode[p.id] ? " on" : ""}" data-way="pre" data-id="${p.id}"><b>Під замовлення · до 14 днів</b><span>${money(p.prePrice)}</span></button></div></div>` : ""}
-    ${p.colors ? `<div><div class="lbl">Колір · ${p.colors.length} варіанти</div><div class="sizes big cpick">${p.colors.map(c => `<button class="${(pcol[p.id] || p.color)===c?'on':''}" data-pcol="${esc(c)}" data-id="${p.id}"><i style="background:${COLORS[c] || "#ccc"}"></i>${esc(c)}</button>`).join("")}</div></div>` : ""}
+    ${p.colors ? `<div><div class="lbl">Колір · ${p.colors.length} варіанти</div><div class="sizes big cpick">${p.colors.map(c => `<button class="${(pcol[p.id] || p.color)===c?'on':''}" data-pcol="${esc(c)}" data-id="${p.id}"><i style="background:${colorBg(c)}"></i>${esc(c)}</button>`).join("")}</div></div>` : ""}
     <div><div class="lbl">Розмір</div><div class="sizes big">${p.sizes.map(s=>`<button class="${picked[p.id]===s?'on':''}" data-size="${s}" data-id="${p.id}">${s}</button>`).join("")}</div></div>
     <div class="pm-actions">
       <button class="btn" data-add="${p.id}">Додати в кошик <span class="arrow">→</span></button>

@@ -29,6 +29,17 @@ const ICONS = {
   glasses: '<circle cx="12" cy="12" r="10"/><path d="M9 16c.836.628 1.874 1 3 1a4.98 4.98 0 0 0 3-1m-3.5-6.5C9 8 6 8 4 8c0 0 0 5 3 5c2.5 0 4.5-3.5 4.5-3.5m1 0C15 8 18 8 20 8c0 0 0 5-3 5c-2.5 0-4.5-3.5-4.5-3.5"/>',
   watch: '<circle cx="12" cy="12" r="7"/><path d="m16 6l-.272-1.09c-.335-1.338-.502-2.007-.978-2.42a2 2 0 0 0-.165-.129C14.07 2 13.38 2 12 2s-2.069 0-2.585.361q-.086.06-.165.129c-.476.413-.643 1.082-.978 2.42L8 6m0 12l.272 1.09c.335 1.338.502 2.007.978 2.42q.08.069.165.129C9.93 22 10.62 22 12 22s2.069 0 2.585-.361q.085-.06.165-.129c.476-.413.643-1.082.978-2.42L16 18"/><path d="M12 10v2.005L13 13"/>',
 };
+// іконки інтерфейсу (не одяг): добірки, заголовки фільтрів
+const UI_ICONS = {
+  new: '<path d="M12 3l2.2 6.3L20.5 12l-6.3 2.7L12 21l-2.2-6.3L3.5 12l6.3-2.7z"/>',
+  sale: '<path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8a1.4 1.4 0 0 1 0 2l-7 7a1.4 1.4 0 0 1-2 0z"/><path d="M8 8h.01"/>',
+  winter: '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.8M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
+  pre: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/>',
+  men: '<circle cx="10" cy="14" r="5.5"/><path d="M14 10l6-6M15 4h5v5"/>',
+  women: '<circle cx="12" cy="8.5" r="5.5"/><path d="M12 14v7.5M8.5 18h7"/>',
+  all: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
+};
+const uiIcon = k => `<svg class="ui-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${UI_ICONS[k] || ICONS[k] || ""}</svg>`;
 const svg = (k, cls="cloth") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICONS[k] || ICONS.tee}</svg>`;
 const ICON_NAMES = {tee:"Футболка",long:"Лонгслів",shirt:"Сорочка",polo:"Майка",hoodie:"Худі",sweat:"Світшот",jacket:"Куртка",vest:"Жилетка",suit:"Костюм",pants:"Штани",jeans:"Джинси",shorts:"Шорти",sneaker:"Кросівки",shoes:"Кеди",boot:"Черевики",sandals:"Шльопанці",cap:"Кепка",beanie:"Шапка",panama:"Панама",bag:"Сумка",backpack:"Рюкзак",shopper:"Шопер",socks:"Шкарпетки",glove:"Рукавички",belt:"Ремінь",glasses:"Окуляри",watch:"Годинник"};
 
@@ -81,6 +92,23 @@ const COLORS = { // палітра для товарів: назва → кол�
   "Блакитний":"#7fb8e6","Синій":"#2f5fd0","Електрик":"#3d5afe","Темно-синій":"#1d2b53","Лавандовий":"#c3b1e1","Бузковий":"#b48cc8","Фіолетовий":"#7a4fc9",
   "Камуфляж":"repeating-linear-gradient(45deg,#556b2f 0 4px,#8a8452 4px 8px,#3b3a26 8px 11px)","Леопард":"radial-gradient(circle at 30% 30%,#3a2414 0 2px,transparent 3px),radial-gradient(circle at 70% 65%,#3a2414 0 2px,transparent 3px),#d6a75c",
   "Мультиколор":"conic-gradient(#fe9cc3,#f5d142,#3c9a4f,#2f5fd0,#fe9cc3)"};
+// двоколірні речі: «Червоно-чорний» — кружечок навпіл; збираються з будь-яких однотонних кольорів палітри (2 або 3)
+const colorStem = c => c.toLowerCase().replace(/ий$/, "о").replace(/ій$/, "ьо");
+const mixName = list => list.map((c, i) => i < list.length - 1 ? colorStem(c) : c.toLowerCase()).join("-").replace(/^./, x => x.toUpperCase());
+const SOLID = Object.keys(COLORS).filter(c => COLORS[c][0] === "#");
+function mixParts(name, left = 3){ // «Червоно-чорний» → ["Червоний","Чорний"]; не суміш → null
+  const w = name.toLowerCase().match(/^(.+) (?:з|із) (.+)$/); // «Чорний з білим» — так уже записані деякі товари
+  if(w){ const x = SOLID.find(c => c.toLowerCase() === w[1]), y = SOLID.find(c => c.toLowerCase().replace(/ий$/, "им").replace(/ій$/, "ім") === w[2]); return x && y ? [x, y] : null; }
+  const n = name.toLowerCase(), last = SOLID.find(c => c.toLowerCase() === n);
+  if(last) return [last];
+  if(left > 1) for(const c of SOLID) if(n.startsWith(colorStem(c) + "-")){ const r = mixParts(n.slice(colorStem(c).length + 1), left - 1); if(r) return [c, ...r]; }
+  return null;
+}
+const isMix = c => !COLORS[c] && !!mixParts(c);
+const colorBg = c => { if(COLORS[c]) return COLORS[c]; const m = mixParts(c), k = m && 100 / m.length;
+  return m ? `linear-gradient(135deg,${m.map((x, i) => `${COLORS[x]} ${k * i}% ${k * (i + 1)}%`).join(",")})` : "#ccc"; };
+console.assert(mixName(["Червоний","Чорний"]) === "Червоно-чорний" && mixName(["Синій","Білий"]) === "Синьо-білий" && mixParts("Темно-синьо-чорний").join() === "Темно-синій,Чорний"
+  && mixParts("Чорно-червоно-білий").length === 3 && isMix("Сіро-чорний") && mixParts("Чорний з білим").join() === "Чорний,Білий" && !isMix("Темно-синій") && !isMix("Смугастий"), "двоколірні");
 // поля телефону (сайт і адмінка): «+380» вже стоїть, людина дописує решту 9 цифр; вставлене «067…» чи «380…» теж приводиться
 const telFix = v => { let d = v.replace(/\D/g, ""); if("380".startsWith(d)) d = ""; d = d.replace(/^(380|80)/, "").replace(/^0+/, ""); while(d.length > 9 && /^(380|0)/.test(d)) d = d.replace(/^(380|0)/, ""); return "+380" + d.slice(0, 9); };
 console.assert(telFix("0671234567")==="+380671234567" && telFix("+380 67 123 45 67")==="+380671234567" && telFix("+38")==="+380" && telFix("67")==="+38067" && telFix("+3800671112233")==="+380671112233" && telFix("+380+380631112233")==="+380631112233" && telFix("+3806")==="+3806", "telFix");

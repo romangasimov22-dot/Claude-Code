@@ -9,11 +9,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://mkhuffncxnqvrytjapuv.supabase.co" crossorigin><!-- shortcut: адреса бази продубльована з config.js; при переїзді бази заміни й тут -->
-<link rel="preload" href="assets/vendor/supabase.js?v=20261223f" as="script">
+<link rel="preload" href="assets/vendor/supabase.js?v=20261223g" as="script">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/base.css?v=20261223f">
-<link rel="stylesheet" href="assets/t-street.css?v=20261223f">
-<script src="assets/theme.js?v=20261223f"></script>
+<link rel="stylesheet" href="assets/base.css?v=20261223g">
+<link rel="stylesheet" href="assets/t-street.css?v=20261223g">
+<script src="assets/theme.js?v=20261223g"></script>
 </head>
 <body class="t-street">
 
@@ -35,7 +35,7 @@
     <button class="icon-btn" id="themeBtn" aria-label="Темна тема" title="Темна / світла тема"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
     <button class="acc-pill" id="openAcc" title="Увійти або зареєструватись"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Увійти</span></button>
     <button class="icon-btn" id="openFavs" aria-label="Обране"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.6-4.5-9.4-9.2C1.2 7.6 3.6 4.5 7 4.5c2 0 3.7 1.1 5 2.9 1.3-1.8 3-2.9 5-2.9 3.4 0 5.8 3.1 4.4 6.8-1.8 4.7-9.4 9.2-9.4 9.2Z"/></svg><b id="favCount">0</b></button>
-    <button class="cart-btn" id="openCart" aria-label="Відкрити кошик">Кошик <b id="count">0</b></button>
+    <button class="cart-btn" id="openCart" aria-label="Відкрити кошик"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14l1 12.5H4z"/><path d="M8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5"/></svg><span>Кошик</span> <b id="count">0</b></button>
   </div>
 </header>
 
@@ -61,7 +61,7 @@
 <section id="catalog" class="wrap catalog">
   <aside class="side" id="side" aria-label="Фільтри">
     <div class="side-head"><b>Фільтри</b><button class="x" id="closeFilters" aria-label="Закрити фільтри">×</button></div>
-    <div class="fgroup"><h4>Добірки</h4><div id="fFlags"><label class="check"><input type="checkbox" data-flag="new">Новинки<em id="cntNew"></em></label><label class="check"><input type="checkbox" data-flag="sale">Зі знижкою<em id="cntSale"></em></label><label class="check"><input type="checkbox" data-flag="winter">Зимовий одяг<em id="cntWinter"></em></label><label class="check"><input type="checkbox" data-flag="pre">Під замовлення<em id="cntPre"></em></label></div></div>
+    <div class="fgroup"><h4>Добірки</h4><div id="fFlags"><label class="check"><input type="checkbox" data-flag="new"><span>Новинки</span><em id="cntNew"></em></label><label class="check"><input type="checkbox" data-flag="sale"><span>Зі знижкою</span><em id="cntSale"></em></label><label class="check"><input type="checkbox" data-flag="winter"><span>Зимовий одяг</span><em id="cntWinter"></em></label><label class="check"><input type="checkbox" data-flag="pre"><span>Під замовлення</span><em id="cntPre"></em></label></div></div>
     <div class="fgroup"><h4>Для кого</h4><div id="fGender"></div></div>
     <div class="fgroup"><h4>Тип одягу</h4><div id="fCats"></div></div>
     <div class="fgroup"><h4>Бренд</h4><div id="fBrands"></div></div>
@@ -183,7 +183,7 @@
   </div>
 </div>
 
-<script src="assets/icons.js?v=20261223f"></script>
+<script src="assets/icons.js?v=20261223g"></script>
 <!-- чат з менеджером (з'являється, коли підключена спільна база) -->
 <button class="chat-fab" id="chatFab" type="button" hidden aria-label="Чат з менеджером"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Чат</span><b id="chatDot" hidden></b></button>
 <section class="chat-box" id="chatBox" hidden aria-label="Чат з менеджером">
@@ -195,8 +195,8 @@
     <div><textarea id="chatMsg" rows="1" maxlength="2000" placeholder="Напиши повідомлення…" aria-label="Повідомлення"></textarea><button type="submit" aria-label="Надіслати">→</button></div>
   </form>
 </section>
-<script src="assets/products.js?v=20261223f"></script>
-<script src="assets/config.js?v=20261223f"></script>
-<script src="assets/boot.js?v=20261223f"></script>
+<script src="assets/products.js?v=20261223g"></script>
+<script src="assets/config.js?v=20261223g"></script>
+<script src="assets/boot.js?v=20261223g"></script>
 </body>
 </html>

@@ -961,3 +961,11 @@ html,body{overflow-x:clip;max-width:100%}
   .adm #rows .rowact > *{min-height:34px!important;padding:6px!important}
   .adm #rows .rn span{display:none}
 }
+/* двоколірні речі */
+.mix{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0;padding:12px;border:1px solid var(--ln,var(--line2));border-radius:14px}
+.mix b{flex-basis:100%;font-size:13px}
+.mix select{flex:1 1 120px;min-width:0;padding:10px 12px;border-radius:12px}
+.mix .abtn{display:inline-flex;align-items:center;gap:8px;border-radius:12px}
+.mix .abtn i{width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(255,255,255,.6);flex:none}
+.mix .abtn:disabled{opacity:.4}
+@media(max-width:700px){.mix select{flex-basis:44%}.mix .abtn{flex:1 1 100%;justify-content:center;min-height:44px}}

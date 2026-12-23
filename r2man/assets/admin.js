@@ -121,7 +121,7 @@ function clean(p){
     cond: COND.includes(p.cond) ? p.cond : "Нове",
   };
   if(SEASONS.includes(p.season)) out.season = p.season;
-  const colors = [...new Set((Array.isArray(p.colors) ? p.colors : [p.color]).map(c => str(c).slice(0, 30)).filter(Boolean))].slice(0, 12);
+  const colors = [...new Set((Array.isArray(p.colors) ? p.colors : [p.color]).map(c => str(c).slice(0, 45)).filter(Boolean))].slice(0, 12);
   out.color = colors[0] || ""; // перший колір — головний (OLX, опис, старі замовлення)
   if(colors.length > 1) out.colors = colors;
   // кілька постачальників: [{s: назва, sku: артикул}]; старий формат supplier/supSku переносимо сюди
@@ -331,7 +331,7 @@ const pickers = () => {
   $("#pickBrand").innerHTML = radios("brand", brands);
   $("#pickCat").innerHTML = radios("cat", cats, c => CAT_ICON[c] ? svg(CAT_ICON[c]) + esc(c) : esc(c));
   pickSubs();
-  $("#pickColor").innerHTML = radios("colors", Object.keys(COLORS), c => `<i style="background:${COLORS[c]}"></i>${esc(c)}`).replaceAll('type="radio"', 'type="checkbox"'); // кілька кольорів
+  $("#pickColor").innerHTML = radios("colors", [...Object.keys(COLORS), ...new Set(items.flatMap(pcolors).filter(isMix))], c => `<i style="background:${colorBg(c)}"></i>${esc(c)}`).replaceAll('type="radio"', 'type="checkbox"'); // кілька кольорів
 };
 function setRadio(name, value, otherName){
   const r = F.querySelector(`input[name="${name}"][value="${CSS.escape(value||"")}"]`);
@@ -372,7 +372,7 @@ function openForm(p){
   if(v.old){ F.elements.price.value = v.old; F.elements.disc.value = v.price; }
   for(const k of ["top","hidden","pre"]) F.elements[k].checked = !!v[k];
   F.querySelectorAll("[name=sizes]").forEach(c => c.checked = v.sizes.includes(c.value));
-  setRadio("brand", v.brand, "brandOther"); setRadio("cat", v.cat); pickSubs(v.sub); F.querySelectorAll("[name=colors]").forEach(c => c.checked = pcolors(v).includes(c.value)); F.elements.colorOther.value = pcolors(v).filter(c => !COLORS[c]).join(", ");
+  setRadio("brand", v.brand, "brandOther"); setRadio("cat", v.cat); pickSubs(v.sub); F.querySelectorAll("[name=colors]").forEach(c => c.checked = pcolors(v).includes(c.value)); F.elements.colorOther.value = pcolors(v).filter(c => !COLORS[c] && !isMix(c)).join(", ");
   F.elements.sizeOther.value = v.sizes.filter(s => !ALL_SIZES.includes(s)).join(", ");
   setRadio("icon", v.icon); setRadio("tone", v.tone); setRadio("cond", v.cond || "Нове"); setRadio("season", v.season || ""); setRadio("gender", v.gender || "Унісекс"); supRows(v.sups);
   fphotos = [...(v.imgs||[])]; renderPhotos(); formInfo();
@@ -389,6 +389,18 @@ function readForm(){
   if(+d.disc){ d.old = d.price; d.price = d.disc; } else d.old = "";
   return d;
 }
+// двоколірний: вибрали 2–3 кольори → з'являється позначена кнопка «Червоно-чорний»
+["mixA","mixB","mixC"].forEach(id => $("#" + id).innerHTML = `<option value="">${id === "mixC" ? "+ третій" : id === "mixA" ? "Перший" : "Другий"}</option>` + SOLID.map(c => `<option>${esc(c)}</option>`).join(""));
+const mixPick = () => [...new Set(["mixA","mixB","mixC"].map(id => $("#" + id).value).filter(Boolean))];
+const mixShow = () => { const m = mixPick(), ok = $("#mixA").value && $("#mixB").value && m.length > 1; $("#mixAdd").disabled = !ok;
+  $("#mixAdd").innerHTML = ok ? `<i style="background:${colorBg(mixName(m))}"></i>Додати «${esc(mixName(m))}»` : "Додати"; };
+$("#mixBox").addEventListener("change", mixShow); mixShow();
+$("#mixAdd").addEventListener("click", () => {
+  const name = mixName(mixPick()), has = () => [...F.querySelectorAll("[name=colors]")].find(c => c.value === name);
+  if(!has()) $("#pickColor").insertAdjacentHTML("beforeend", `<label class="opt"><input type="checkbox" name="colors" value="${esc(name)}"><span><i style="background:${colorBg(name)}"></i>${esc(name)}</span></label>`);
+  has().checked = true; has().dispatchEvent(new Event("change", {bubbles:true}));
+  ["mixA","mixB","mixC"].forEach(id => $("#" + id).value = ""); mixShow();
+});
 F.addEventListener("submit", e => {
   e.preventDefault();
   const d = readForm();
