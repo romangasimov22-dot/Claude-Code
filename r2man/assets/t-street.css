@@ -1245,3 +1245,123 @@ html::-webkit-scrollbar-button,.t-street ::-webkit-scrollbar-button{display:none
 /* вузькі телефони (до 374 px): у шапці кошик лише з іконкою й кількістю */
 @media(max-width:374px){.t-street #top .cart-btn span{display:none}.t-street .announce{font-size:9.5px;letter-spacing:.04em}}
 @media(max-width:374px){.t-street .pm-actions .btn{padding-inline:10px;letter-spacing:.02em;font-size:13px}.t-street .pm-actions .btn .arrow{display:none}}
+/* ===== кошик, оформлення, акаунт v2 ===== */
+.t-street .drawer{border-left:1px solid var(--hair);width:min(460px,100%)}
+.t-street .drawer-head{padding:16px 20px;border-color:var(--hair)}
+.t-street .drawer-head h3{display:flex;align-items:baseline;gap:10px}
+.t-street .drawer-head h3 small{font:500 13px var(--font-body);color:var(--muted);text-transform:none;letter-spacing:0}
+.t-street .drawer-head .x{width:42px;height:42px;border:1px solid var(--hair);border-radius:14px;background:var(--paper);transition:border-color .2s,background .2s}
+.t-street .drawer-head .x:hover{border-color:var(--accent);transform:none}
+.t-street .drawer-body{padding:18px 20px 24px}
+.t-street .drawer-foot{padding:16px 20px calc(18px + env(safe-area-inset-bottom));background:var(--paper);border-color:var(--hair)}
+.t-street .drawer-foot .total{align-items:baseline;margin:10px 0 14px;padding-top:12px;border-top:1px solid var(--hair);font-size:16px}
+.t-street .drawer-foot .total:first-child{border:0;padding:0;margin-top:0}
+.t-street .drawer-foot .total span:last-child{font:700 28px/1 var(--font-display)}
+.t-street .drawer .btn{border-radius:16px;min-height:54px;border-width:1px;box-shadow:none;text-transform:none;letter-spacing:0;font-size:16px;font-weight:700}
+.t-street .drawer .btn:hover{transform:none;box-shadow:none}
+.t-street .drawer .btn:not(.ghost){background:var(--accent);color:#0b0b0b;border-color:transparent}
+.t-street .drawer .btn:not(.ghost):hover{background:color-mix(in srgb,var(--accent) 84%,#fff)}
+.t-street .drawer .btn.ghost{border-color:color-mix(in srgb,var(--ink) 22%,transparent)}
+.t-street .drawer .btn.ghost:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--paper))}
+/* річ у кошику */
+.t-street .item{grid-template-columns:92px minmax(0,1fr) auto;gap:4px 14px;align-items:start;padding:12px;margin-bottom:10px;border:1px solid var(--hair);border-radius:20px;background:var(--paper)}
+.t-street .item .thumb{grid-row:1/3;width:92px;height:108px;border-radius:14px}
+.it-txt{display:grid;gap:3px;min-width:0;padding-top:2px}
+.it-txt small{font:700 10.5px var(--font-body);letter-spacing:.12em;text-transform:uppercase}
+.t-street .item .it-txt b{font-size:15px;line-height:1.3;font-weight:600}
+.it-txt em{font-style:normal;font-size:13px;color:var(--muted)}
+.t-street .del{width:38px;height:38px;margin:-4px -4px 0 0;padding:0;display:grid;place-items:center;border-radius:12px;color:var(--muted);text-decoration:none;transition:background .2s,color .2s}
+.t-street .del:hover{color:#e5484d;background:color-mix(in srgb,#e5484d 14%,transparent)}
+.it-row{grid-column:2/4;align-self:end;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.it-row strong{font:700 20px/1 var(--font-display);white-space:nowrap}
+.t-street .qty{margin:0;gap:0;border:1px solid var(--hair);border-radius:12px;background:var(--bg)}
+.t-street .qty button{width:36px;height:36px;border:0;background:none;border-radius:11px;font-size:17px}
+.t-street .qty button:hover{background:color-mix(in srgb,var(--accent) 28%,transparent)}
+.t-street .qty span{min-width:22px;text-align:center;font-weight:700;font-size:14px}
+.t-street .recs{border-top:0;padding-top:6px;margin-top:18px}
+.t-street .recs > b{font:700 15px var(--font-body);text-transform:none}
+.t-street .recs .mini .pic{border:1px solid var(--hair)!important}
+.t-street .empty{display:grid;justify-items:center;gap:8px;padding:72px 10px}
+.t-street .empty i{width:88px;height:88px;display:grid;place-items:center;border-radius:28px;background:color-mix(in srgb,var(--accent) 20%,transparent);margin-bottom:10px}
+.t-street .empty .ui-i{width:40px;height:40px;margin:0;color:var(--accent);stroke-width:1.5}
+.t-street .empty b{font-size:19px;color:var(--ink)}
+.t-street .empty p{margin:0;font-size:14px;max-width:260px}
+/* форми */
+.t-street .drawer form label{font-size:13px;font-weight:600}
+.t-street .drawer form :is(input:not([type=radio]),textarea){border:1px solid color-mix(in srgb,var(--ink) 18%,transparent)!important;border-radius:14px;min-height:50px;background:var(--bg);font-size:16px;font-weight:500;transition:border-color .2s,box-shadow .2s}
+.t-street .drawer form :is(input:not([type=radio]),textarea):focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent);outline:0}
+.t-street .co-items,.t-street .co-sec,.acc-card{border:1px solid var(--hair);border-radius:20px;padding:16px;background:var(--paper)}
+.t-street .co-sec legend{font-size:17px;margin-bottom:2px}
+.t-street .co-sec legend i{width:28px;height:28px;border-radius:10px;background:var(--accent);color:#0b0b0b;font-size:13px}
+.t-street .co-steps li.ok::before{background:color-mix(in srgb,var(--accent) 45%,transparent)}
+.t-street .co-it .pic{width:56px;height:56px;border-radius:14px}
+.t-street .co-it b{font-size:14px}
+.t-street .co .payopt:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--paper));box-shadow:none}
+.t-street .co .payopt:has(input:checked)::after{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 3px var(--paper)}
+.t-street .drawer .back{text-decoration:none;font-weight:600;padding:4px 0}
+/* вхід і акаунт */
+.acc-hi{display:flex;align-items:center;gap:14px;margin:4px 0 18px}
+.acc-hi i{width:56px;height:56px;flex:none;display:grid;place-items:center;border-radius:18px;background:var(--accent);color:#0b0b0b}
+.acc-hi .ui-i{width:26px;height:26px}
+.acc-hi b{display:block;font:700 26px/1.1 var(--font-display);text-transform:uppercase}
+.acc-hi small{color:var(--muted);font-size:14px}
+.t-street .acc-tabs{border:1px solid var(--hair);border-radius:16px}
+.t-street .acc-tabs button{border-radius:12px;font:600 15px var(--font-body);text-transform:none;letter-spacing:0;color:var(--muted)}
+.t-street .acc-tabs button.on{background:var(--accent);color:#0b0b0b}
+.t-street .acc-perks{border-top:1px solid var(--hair);gap:12px}
+.t-street .acc-perks li{display:flex;align-items:center;gap:12px}
+.t-street .acc-perks li::before{content:none}
+.t-street .acc-perks .ui-i{box-sizing:border-box;width:34px;height:34px;padding:8px;border-radius:11px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--ink)}
+.t-street .acc-head{padding:16px;border-radius:20px;border:1px solid var(--hair);background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 30%,var(--paper)),var(--paper) 70%)}
+.t-street .acc-head .ava{flex:none;border:0;border-radius:18px;width:58px;height:58px}
+.t-street .acc-head div{min-width:0;overflow-wrap:anywhere}
+.t-street .acc-stats{border:0;gap:8px;margin-bottom:18px}
+.t-street .acc-stats div{border:1px solid var(--hair)!important;border-radius:18px;background:var(--paper);padding:14px 12px;align-content:start;min-width:0}
+.t-street .acc-stats .ui-i{color:var(--accent);margin-bottom:6px}
+.t-street .acc-stats b{white-space:nowrap}
+.t-street .acc-stats span{text-transform:none;letter-spacing:0;font-size:12.5px}
+.t-street .acc-h{font:700 17px var(--font-body);text-transform:none;letter-spacing:0;margin:22px 0 10px}
+.t-street .acc-ord{grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;padding:12px;margin-bottom:8px;border:1px solid var(--hair);border-radius:18px;background:var(--paper)}
+.acc-ord .ord-pics{grid-row:1/3;display:flex}
+.acc-ord .ord-pics .pic{position:relative;width:50px;height:50px;border-radius:13px;overflow:hidden;display:grid;place-items:center;border:2px solid var(--paper)}
+.acc-ord .ord-pics .pic + .pic{margin-left:-20px}
+.acc-ord .ord-pics img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.acc-ord .ord-pics svg{width:70%}
+.acc-ord div{grid-row:1/3}
+.acc-ord .ost{justify-self:end}
+.acc-ord > b{grid-column:3;justify-self:end;font:700 17px/1 var(--font-display)}
+.t-street .acc-empty{display:flex;align-items:center;gap:12px;border:1px dashed color-mix(in srgb,var(--ink) 25%,transparent);border-radius:18px}
+.acc-empty .ui-i{color:var(--accent)}
+/* «Готово» */
+.t-street .done .ok{border:0;box-shadow:0 12px 34px -10px var(--accent);border-radius:26px;transform:none}
+.t-street .rcpt{border:1px solid var(--hair);box-shadow:none}
+.t-street .rc-top{border-bottom:0}
+.t-street .rc-info{border-top:1px solid var(--hair);background:color-mix(in srgb,var(--accent) 9%,var(--paper))}
+.t-street .rc-total{border-top:1px solid var(--hair)}
+.t-street .rc-it{border-bottom:1px solid var(--hair)}
+.t-street .rc-it .pic{border:0;position:relative}
+.t-street .rc-it .pic img{width:100%;height:100%}
+.t-street .rc-steps li::before{border:1px solid var(--hair);border-radius:9px}
+.t-street .rc-steps li.on::before{border-color:transparent}
+.t-street .rc-steps li::after{background:var(--hair);height:1px}
+/* чат — у тому ж стилі */
+.t-street .chat-box{border:1px solid var(--hair)}
+.t-street .chat-box > header{border-bottom:1px solid var(--hair)}
+.t-street .chat-form button[type=submit]{background:var(--accent);color:#0b0b0b}
+@media(max-width:800px){
+  .t-street .drawer{width:100%;border-left:0}
+  .t-street .qty button{width:40px;height:40px}
+  .t-street .del{width:42px;height:42px}
+  .t-street .drawer-head,.t-street .drawer-body,.t-street .drawer-foot{padding-inline:16px}
+}
+.t-street .co-it{grid-template-columns:56px minmax(0,1fr) auto;gap:12px}
+.t-street .co .payopt .pi{box-shadow:none!important}
+.t-street .co .payopt:has(input:checked) .pi{background:var(--accent)!important;color:#0b0b0b}
+.t-street .acc-ord .ost{border-radius:8px}
+.t-street .rc-steps{gap:10px}
+.t-street .rc-steps li{align-content:start}
+.t-street .rc-steps li::after{right:-10px}
+.t-street .msgr .mopt:has(input:checked){border-color:var(--accent);box-shadow:none;background:color-mix(in srgb,var(--accent) 12%,var(--paper))}
+.t-street #drawerFoot:has(#closeDone) .btn:not(:only-child){padding-inline:8px;font-size:14.5px}
+@media(max-width:374px){.t-street .item{grid-template-columns:76px minmax(0,1fr) auto}.t-street .item .thumb{width:76px;height:96px}.t-street .acc-stats b{font-size:17px}}
+@media(max-width:374px){#drawerFoot:has(#closeDone){grid-template-columns:1fr!important}}

@@ -373,21 +373,24 @@ function toast(msg, act){ const t=$("#toast"); t.textContent=msg;
 const sub = () => cart.reduce((s,i)=>s+i.price*i.qty,0);
 function bump(el, cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 
+let drawerView = ""; // новий крок (кошик → оформлення → готово, акаунт) завжди показуємо з початку
+const drawerTop = v => { if(v !== drawerView){ drawerView = v; $("#drawerBody").scrollTop = 0; } };
 function renderCart(){
+  if(step !== "account") drawerTop(step);
   const n = cart.reduce((s,i)=>s+i.qty,0);
   $("#count").textContent = n; $("#count2").textContent = n; $("#count2").hidden = !n;
   const body=$("#drawerBody"), foot=$("#drawerFoot");
   if(step==="done") return;
   if(step==="account") return renderAccount();
   if(step==="checkout"){ $("#drawerTitle").textContent="Оформлення"; return renderCheckout(); }
-  $("#drawerTitle").textContent="Кошик";
-  if(!cart.length){ body.innerHTML=`<div class="empty">${svg("bag","")}Кошик поки порожній</div>`; foot.innerHTML=""; return; }
+  $("#drawerTitle").innerHTML = `Кошик${n ? ` <small>${n} ${plural(n)}</small>` : ""}`;
+  if(!cart.length){ body.innerHTML=`<div class="empty"><i>${uiIcon("shopper")}</i><b>Кошик поки порожній</b><p>Додай річ із каталогу — вона з'явиться тут.</p></div>`; foot.innerHTML=`<button class="btn" id="closeDone" data-tocat>До каталогу <span class="arrow">→</span></button>`; return; }
   body.innerHTML = cart.map((i,k)=>`
     <div class="item">
       <a class="thumb pic ${i.tone}" href="#product-${i.id}">${art(i)}</a>
-      <div><small>${esc(i.brand)}</small><br><b>${esc(i.name)}</b><br><small>Розмір ${i.size}${i.colors ? ` · ${esc(i.color)}` : ""} · ${money(i.price)}</small>${full(i).pre ? `<br><small class="pre-note">Під замовлення · доставка до 14 днів</small>` : ""}
-        <div class="qty"><button data-dec="${k}" aria-label="Менше">−</button>${i.qty}<button data-inc="${k}" aria-label="Більше">+</button></div></div>
-      <button class="del" data-del="${k}">Видалити</button>
+      <div class="it-txt"><small>${esc(i.brand)}</small><b>${esc(i.name)}</b><em>Розмір ${i.size}${i.colors ? ` · ${esc(i.color)}` : ""}${i.qty > 1 ? ` · ${money(i.price)}/шт` : ""}</em>${full(i).pre ? `<em class="pre-note">Під замовлення · доставка до 14 днів</em>` : ""}</div>
+      <button class="del" data-del="${k}" aria-label="Видалити ${esc(i.name)}" title="Видалити">${uiIcon("trash")}</button>
+      <div class="it-row"><div class="qty"><button data-dec="${k}" aria-label="Менше">−</button><span>${i.qty}</span><button data-inc="${k}" aria-label="Більше">+</button></div><strong>${money(i.price * i.qty)}</strong></div>
     </div>`).join("") + recsHTML();
   foot.innerHTML = `
     <div class="sum"><span>Товари</span><span>${money(sub())}</span></div>
@@ -458,7 +461,7 @@ async function submitOrder(form){
   orders.push(order); localStorage.setItem("r2man_orders", JSON.stringify(orders));
   myBonus = Math.max(0, myBonus - (order.refUse || 0)); if(order.user) myCount++;
   cart=[]; save(); step="done"; localStorage.removeItem("r2man_ref"); // знижка — лише на перше замовлення
-  $("#drawerTitle").textContent="Готово";
+  $("#drawerTitle").textContent="Готово"; drawerTop("done");
   const c = order.customer, n = order.items.reduce((s, i) => s + i.qty, 0);
   $("#drawerBody").innerHTML = `<div class="done">
     <div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
@@ -540,10 +543,10 @@ function openAccount(tab){ if(tab) accTab = tab; closeProduct(); step = "account
 function renderAccount(){
   const u = me(), body = $("#drawerBody"), foot = $("#drawerFoot");
   if(u && bonusFor !== u.key) loadBonus().then(() => step === "account" && me()?.key === bonusFor && renderAccount()); // свіжі бонуси для цього акаунта
-  accBtn();
+  accBtn(); drawerTop("account" + (u ? u.key : accTab));
   if(!u){
     $("#drawerTitle").textContent = accTab==="login" ? "Вхід" : "Реєстрація";
-    body.innerHTML = `<div class="acc-tabs"><button class="${accTab==="login"?'on':''}" data-acc="login">Вхід</button><button class="${accTab==="reg"?'on':''}" data-acc="reg">Реєстрація</button></div>
+    body.innerHTML = `<div class="acc-hi"><i>${uiIcon("user")}</i><div><b>${accTab==="login" ? "З поверненням!" : "Створи акаунт"}</b><small>${accTab==="login" ? "Увійди, щоб бачити свої замовлення" : "Займе менше хвилини"}</small></div></div><div class="acc-tabs"><button class="${accTab==="login"?'on':''}" data-acc="login">Вхід</button><button class="${accTab==="reg"?'on':''}" data-acc="reg">Реєстрація</button></div>
       <form id="accForm" novalidate>
         ${accTab==="reg" ? `<label>Ім'я та прізвище<input name="name" required minlength="2" autocomplete="name" placeholder="Іван Петренко"></label>` : ""}
         <label>${accTab==="reg" ? "Логін" : "Логін або телефон"}<input name="login" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${accTab==="reg" ? "ivan_2007" : "ivan_2007 або +380…"}"></label>
@@ -552,7 +555,7 @@ function renderAccount(){
         ${accTab==="reg" ? `<ul class="pw-rules" id="pwRules">${PW_RULES.map(([t]) => `<li>${t}</li>`).join("")}</ul>` : ""}
         <p class="acc-err" id="accErr" role="alert"></p>
       </form>
-      <ul class="acc-perks"><li>Замовлення в один клік — адреса заповнюється сама</li><li>Історія і статуси замовлень</li><li>Обране завжди під рукою</li></ul>`;
+      <ul class="acc-perks"><li>${uiIcon("bolt")}Замовлення в один клік — адреса заповнюється сама</li><li>${uiIcon("box")}Історія і статуси замовлень</li><li>${uiIcon("heart")}Обране завжди під рукою</li></ul>`;
     foot.innerHTML = `<button class="btn" form="accForm" type="submit">${accTab==="login" ? "Увійти" : "Створити акаунт"} <span class="arrow">→</span></button>`;
     return;
   }
@@ -560,7 +563,7 @@ function renderAccount(){
   const mine = all.filter(o => o.user===u.key || (u.phone && normPhone(o.customer?.phone)===u.phone)).reverse();
   $("#drawerTitle").textContent = "Мій акаунт";
   body.innerHTML = `<div class="acc-head"><span class="ava">${esc(u.name.trim()[0]||"R").toUpperCase()}</span><div><b>${esc(u.name)}</b><small>${esc([u.login && "@"+u.login, u.phone].filter(Boolean).join(" · "))}</small></div></div>
-    <div class="acc-stats"><div><b>${mine.length}</b><span>замовлень</span></div><div><b>${money(mine.filter(o=>o.status!=="Скасовано").reduce((s,o)=>s+o.total,0))}</b><span>витрачено</span></div><div><b>${favs.size}</b><span>в обраному</span></div></div>
+    <div class="acc-stats"><div>${uiIcon("box")}<b>${mine.length}</b><span>замовлення</span></div><div>${uiIcon("wallet")}<b>${money(mine.filter(o=>o.status!=="Скасовано").reduce((s,o)=>s+o.total,0))}</b><span>витрачено</span></div><div>${uiIcon("heart")}<b>${favs.size}</b><span>в обраному</span></div></div>
     ${REF.off || REF.bonus ? `<div class="ref-box"><div class="ref-top"><span class="ref-ico">${GIFT}</span><div><b>Приведи друга</b><small>Одноразова акція · поділись своїм посиланням</small></div></div>
       <div class="ref-perks">${REF.off ? `<div><small>Другу</small><b>−${money(REF.off)}</b><em>на перше замовлення</em></div>` : ""}${REF.bonus ? `<div><small>Тобі</small><b>−${money(REF.bonus)}</b><em>на своє замовлення, коли друг замовить</em></div>` : ""}</div>
       ${myBonus && REF.bonus ? `<div class="ref-bal">${GIFT}<span>У тебе <b>−${money(myBonus * REF.bonus)}</b> на наступне замовлення — знижка сама з'явиться в кошику</span></div>` : ""}
@@ -568,9 +571,9 @@ function renderAccount(){
     ${REF.loyalN > 1 && REF.loyalOff ? (() => { const k = myCount % REF.loyalN, left = REF.loyalN - 1 - k; return `<div class="loyal-box"><div class="ly-top"><b>Кожне ${REF.loyalN}-те замовлення −${money(REF.loyalOff)}</b><small>${left ? `Ще ${left} ${left === 1 ? "замовлення" : left < 5 ? "замовлення" : "замовлень"} — і наступне буде зі знижкою` : "Твоє наступне замовлення — зі знижкою!"}</small></div>
       <div class="ly-dots">${Array.from({length: REF.loyalN}, (_, n) => `<i class="${n < k ? "on" : n === REF.loyalN - 1 ? "gift-dot" : ""}">${n === REF.loyalN - 1 ? GIFT : ""}</i>`).join("")}</div></div>`; })() : ""}
     <h4 class="acc-h">Мої замовлення</h4>
-    ${mine.length ? mine.map(o => `<div class="acc-ord"><div><b>№ ${esc(o.id)}</b><small>${new Date(o.date).toLocaleDateString("uk-UA")} · ${o.items.reduce((n,i)=>n+i.qty,0)} шт</small></div><em class="ost s${ORDER_ST_CLS[o.status||"Нове"]}">${esc(o.status||"Нове")}</em><b>${money(o.total)}</b></div>`).join("") : `<p class="acc-empty">Замовлень ще немає — саме час щось обрати.</p>`}
+    ${mine.length ? mine.map(o => `<div class="acc-ord"><span class="ord-pics">${o.items.slice(0, 2).map(i => `<span class="pic ${i.tone}">${art(full(i))}</span>`).join("")}</span><div><b>№ ${esc(o.id)}</b><small>${new Date(o.date).toLocaleDateString("uk-UA")} · ${o.items.reduce((n,i)=>n+i.qty,0)} шт</small></div><em class="ost s${ORDER_ST_CLS[o.status||"Нове"]}">${esc(o.status||"Нове")}</em><b>${money(o.total)}</b></div>`).join("") : `<p class="acc-empty">${uiIcon("box")}Замовлень ще немає — саме час щось обрати.</p>`}
     <h4 class="acc-h">Дані для доставки</h4>
-    <form id="profForm" novalidate>
+    <form id="profForm" class="acc-card" novalidate>
       <label>Ім'я та прізвище<input name="name" required minlength="2" value="${esc(u.name)}"></label>
       <label>Телефон<input name="phone" type="tel" value="${esc(u.phone||"")}" placeholder="+380XXXXXXXXX"></label>
       <div class="row"><label>Місто<input name="city" value="${esc(u.city||"")}" placeholder="Київ"></label><label>Відділення НП<input name="branch" value="${esc((u.branch||"").replace(/\D/g, ""))}" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="12" title="Лише цифри — номер відділення"></label></div>
@@ -661,7 +664,7 @@ document.addEventListener("click", e => {
   else if(t.id==="gNext") setSlide(slide+1);
   else if(t.id==="toTop") scrollTo({top:0, behavior:"smooth"});
   else if(t.id==="closeProduct" || t.id==="pm") closeProduct();
-  else if(["closeCart","overlay","closeDone","closeFilters","closeFilters2"].includes(t.id)) closeAll();
+  else if(["closeCart","overlay","closeDone","closeFilters","closeFilters2"].includes(t.id)){ closeAll(); if("tocat" in d) setTimeout(toCatalog, 120); }
   else if(/^resetFilters/.test(t.id)) resetFilters();
   else if(t.id==="reloadShop") location.reload();
   else if(t.id==="toCheckout"){ step="checkout"; renderCart(); }
