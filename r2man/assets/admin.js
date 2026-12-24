@@ -757,10 +757,12 @@ function renderClients(){
   renderRefs();
   const map = {};
   orders.forEach(o => { const c = o.customer||{}, k = phoneKey(c.phone) || c.name; if(!k) return;
-    const x = map[k] ||= {name:c.name, phone:c.phone, city:c.city, n:0, sum:0, last:o.date, srcs:new Set()};
-    x.n++; if(o.status!=="Скасовано") x.sum += o.total||0; x.srcs.add(src(o));
+    const x = map[k] ||= {name:c.name, phone:c.phone, city:c.city, n:0, sum:0, last:o.date, srcs:new Set(), users:new Set()};
+    x.n++; if(o.status!=="Скасовано") x.sum += o.total||0; x.srcs.add(src(o)); if(o.user) x.users.add(String(o.user).toLowerCase());
     if(o.date >= x.last){ x.last = o.date; x.name = c.name || x.name; x.city = c.city || x.city; } });
-  for(const a of accounts){ const d = a.data || {}, k = phoneKey(d.phone) || "@" + a.login;
+  for(const a of accounts){ const d = a.data || {}, own = map[phoneKey(d.phone)];
+    // самого номера мало: хтось міг вказати чужий телефон — потрібне ще те саме ім'я або замовлення з цього акаунта
+    const k = own && !own.login && (sameName(own.name, d.name) || own.users?.has(a.login.toLowerCase())) ? phoneKey(d.phone) : "@" + a.login;
     const x = map[k] ||= {name:d.name, phone:d.phone, city:d.city, n:0, sum:0, last:a.created_at, srcs:new Set()};
     x.login = a.login; x.blocked = a.blocked; x.name ||= d.name; x.city ||= d.city; }
   const q = $("#cq").value.trim().toLowerCase();

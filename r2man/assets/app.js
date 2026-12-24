@@ -455,7 +455,7 @@ async function submitOrder(form){
     try { await CLOUD.addOrder(order).catch(e => { if(e.code !== "23505") throw e; order.id = "R" + String(Math.random()).slice(2, 8); return CLOUD.addOrder(order); }); }
     catch { btn.disabled = false; toast("Не вдалося надіслати замовлення — перевір інтернет і спробуй ще раз"); return; }
   }
-  if(me()) updateMe({city: order.customer.city, branch: order.customer.branch, ...(me().phone ? {} : {phone: normPhone(order.customer.phone)})}); // наступного разу не вводити адресу знову
+  if(me()) updateMe({city: order.customer.city, branch: order.customer.branch, ...(me().phone || !sameName(me().name, order.customer.name) ? {} : {phone: normPhone(order.customer.phone)})}); // наступного разу не вводити адресу знову
   // копія в браузері — для «Моїх замовлень»; без бази це єдина копія (shortcut: тоді CRM їх не бачить)
   const orders = JSON.parse(localStorage.getItem("r2man_orders") || "[]");
   orders.push(order); localStorage.setItem("r2man_orders", JSON.stringify(orders));

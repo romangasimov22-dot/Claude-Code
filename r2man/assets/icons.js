@@ -121,3 +121,7 @@ console.assert(telFix("0671234567")==="+380671234567" && telFix("+380 67 123 45 
 document.addEventListener("focusin", e => { const i = e.target; if(i.matches?.("input[type=tel]") && !i.value) i.value = "+380"; });
 document.addEventListener("input", e => { const i = e.target; if(i.matches?.("input[type=tel]")) i.value = telFix(i.value); else if(i.name === "branch") i.value = i.value.replace(/\D/g, ""); }); // № відділення НП — лише цифри
 document.addEventListener("focusout", e => { const i = e.target; if(i.matches?.("input[type=tel]") && i.value === "+380") i.value = ""; }); // порожнє поле лишається порожнім
+
+// чи це та сама людина: усі слова коротшого імені є в довшому («Роман» = «Петренко Роман»)
+const sameName = (a, b) => { const w = v => String(v || "").toLowerCase().split(/\s+/).filter(Boolean), [s, l] = [w(a), w(b)].sort((x, y) => x.length - y.length); return s.length > 0 && s.every(v => l.includes(v)); };
+console.assert(sameName("Роман", "петренко Роман") && !sameName("Павло Павленко", "Роман Петренко") && !sameName("", "Роман"), "sameName");
