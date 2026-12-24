@@ -786,7 +786,7 @@ let olxId = null;
 const olxSizes = l => { const n = l.map(Number);
   if(l.length > 1 && n.every(Number.isInteger) && n.every((v,i) => !i || v === n[i-1] + 1)) return `${n[0]}-${n.at(-1)}`;
   return l.join(", "); };
-// опис для OLX: «Кросівки Salomon XT-6 Gore-Tex / Розміри / Матеріал / Колір / звертайтесь в особисті»
+// заголовок: «Кросівки Salomon XT-6 Gore-Tex»
 function olxHead(p){
   const sub = (p.sub || "").trim(), name = p.name.trim(), low = s => s.toLowerCase(), lc1 = s => s.charAt(0).toLowerCase() + s.slice(1);
   // назва вже починається з типу («Пуховик Nuptse» при підкатегорії «Пуховики») — тип беремо з назви
@@ -795,20 +795,27 @@ function olxHead(p){
   const brand = p.brand && !low(rest).includes(low(p.brand)) ? p.brand + " " : "";
   return `${type ? type + " " : ""}${brand}${rest}`.trim();
 }
-function olxDesc(p){
-  const lc1 = s => s.charAt(0).toLowerCase() + s.slice(1), sizes = (p.sizes || []).filter(Boolean);
+// один текст для OLX та Instagram: опис товару, розміри в наявності, колір, матеріал, ціна; різниться лише кінцівка
+function adText(p, end){
+  const lc1 = s => s.charAt(0).toLowerCase() + s.slice(1), sizes = (p.sizes || []).filter(s => s && s !== "ONE SIZE"), head = olxHead(p);
+  const desc = (p.desc || "").trim(), low = desc.toLowerCase(), mat = (p.material || "").trim();
   return [
-    olxHead(p),
-    sizes.length && `${sizes.length > 1 ? "Розміри" : "Розмір"}: ${olxSizes(sizes)}.`,
-    p.material && `Матеріал: ${lc1(p.material.trim())}`,
+    !low.split("\n")[0].includes(p.name.trim().toLowerCase()) && head, // назву додаємо, лише якщо опис з неї не починається
+    desc, "",
+    sizes.length && `${sizes.length > 1 ? "Розміри" : "Розмір"} в наявності: ${olxSizes(sizes)}`,
     p.color && `Колір: ${pcolors(p).map(c => lc1(c.trim())).join(", ")}`,
-    "За додатковими питаннями звертайтесь в особисті повідомлення.",
-  ].filter(Boolean).join("\n");
+    !!mat && !low.includes(mat.toLowerCase()) && `Матеріал: ${lc1(mat)}`,
+    `Ціна: ${money(p.price)}${p.old ? ` (було ${money(p.old)})` : ""}`,
+    p.pre && "Під замовлення, доставка до 14 днів",
+    "", end,
+  ].filter(x => typeof x === "string").join("\n").replace(/\n{3,}/g, "\n\n");
 }
-console.assert(olxDesc({sub:"Кросівки", brand:"Salomon", name:"XT-6 Gore-Tex", sizes:["37","38","39","40","41"], material:"текстиль", color:"Коричневий"})
-  === "Кросівки Salomon XT-6 Gore-Tex\nРозміри: 37-41.\nМатеріал: текстиль\nКолір: коричневий\nЗа додатковими питаннями звертайтесь в особисті повідомлення.", "olxDesc");
-console.assert(olxDesc({sub:"Худі", brand:"Nike", name:"Худі Club Fleece", sizes:["S","M","L"], color:"Чорний"}).startsWith("Худі Nike Club Fleece\nРозміри: S, M, L.\nКолір: чорний"), "olxDesc letters");
-console.assert(olxDesc({sub:"Пуховики", brand:"The North Face", name:"Пуховик Nuptse", sizes:["M"], material:"Нейлон"}).startsWith("Пуховик The North Face Nuptse\nРозмір: M.\nМатеріал: нейлон"), "olxDesc own type");
+const olxDesc = p => adText(p, "Для замовлення та з питаннями пишіть в особисті повідомлення.");
+const igCaption = p => adText(p, "Для замовлення звертайтесь в дірект. Більше асортименту можете переглянути на сайті r2man.store");
+console.assert(olxDesc({sub:"Кросівки", brand:"Salomon", name:"XT-6 Gore-Tex", sizes:["37","38","39"], material:"Текстиль", color:"Коричневий", price:900})
+  === "Кросівки Salomon XT-6 Gore-Tex\n\nРозміри в наявності: 37-39\nКолір: коричневий\nМатеріал: текстиль\nЦіна: 900\u00a0₴\n\nДля замовлення та з питаннями пишіть в особисті повідомлення.", "olxDesc");
+console.assert(igCaption({sub:"Шапки", brand:"Nike", name:"Шапка ACG", desc:"Шапка ACG. Тепла.\nМатеріал: Акрил.", sizes:["ONE SIZE"], material:"Акрил", color:"Чорний", price:699})
+  === "Шапка ACG. Тепла.\nМатеріал: Акрил.\n\nКолір: чорний\nЦіна: 699\u00a0₴\n\nДля замовлення звертайтесь в дірект. Більше асортименту можете переглянути на сайті r2man.store", "igCaption");
 console.assert(olxSizes(["38","40","41"]) === "38, 40, 41" && olxSizes(["42"]) === "42", "olxSizes");
 // опис товару з назви й категорій: кнопка «Згенерувати» у формі товару (без ШІ — шаблони й ключові слова з назви)
 const DESC_TECH = [ // [ключове слово в назві, речення, 1 = лише для взуття]
@@ -901,20 +908,6 @@ const IG = $("#igForm"), IG_MAX = 10; // карусель, зібрана в т�
 let igId = null, igSel = [], igFiles = [], igRun = 0;
 const igShare = () => matchMedia("(pointer:coarse)").matches && !!navigator.canShare?.({files:[new File([""], "a.jpg", {type:"image/jpeg"})]});
 const igUrl = id => new URL("./#product-" + id, location.href).href;
-function igCaption(p){
-  const sizes = (p.sizes || []).filter(s => s && s !== "ONE SIZE"), tag = s => "#" + s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-  return [
-    olxHead(p), "",
-    `💸 Ціна: ${money(p.price)}${p.old ? ` (було ${money(p.old)})` : ""}`,
-    sizes.length && `📏 ${sizes.length > 1 ? "Розміри" : "Розмір"}: ${olxSizes(sizes)}`,
-    p.color && `🎨 Колір: ${pcolors(p).map(c => c.toLowerCase()).join(", ")}`,
-    p.pre && "⏳ Під замовлення, доставка до 14 днів",
-    "🚚 Нова Пошта, оплата при отриманні", "",
-    "🛒 Замовити: r2man.store або напиши нам у Direct", `Артикул: ${sku(p.id)}`, "",
-    [...new Set(["#r2man", ...[p.sub, p.cat].filter(Boolean).map(tag), "#одяг", "#стиль", "#україна"])].join(" "),
-  ].filter(x => x !== undefined && x !== false && x !== null && x !== 0).join("\n");
-}
-console.assert(igCaption({id:7, brand:"Nike", sub:"Шапки", cat:"Головні убори", name:"Шапка ACG", price:699, sizes:["ONE SIZE"], color:"Чорний"}).startsWith("Шапка Nike ACG\n\n💸 Ціна: 699\u00a0₴\n🎨 Колір: чорний\n🚚"), "igCaption");
 const igPic = async u => { const r = await fetch(u); if(!r.ok) throw Error(r.status); const im = new Image(), o = URL.createObjectURL(await r.blob()); im.src = o; try { await im.decode(); } finally { URL.revokeObjectURL(o); } return im; };
 // фото цілком, а поля заповнює воно ж, розмите: річ не обрізається (ctx.filter не працює в старих Safari, тому розмиваємо через зменшення)
 function igDraw(g, im, W, H, box){
@@ -992,6 +985,8 @@ const igClip = async () => { try { await navigator.clipboard.writeText(igText())
 const igDown = () => igFiles.forEach(f => { const a = document.createElement("a"), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); });
 $("#igCopy").onclick = async () => { await igClip() ? toast("Підпис скопійовано") : prompt("Скопіюй:", igText()); };
 $("#igSave").onclick = () => igDown();
+// з розширенням форма OLX відкривається й заповнюється одразу, без нього — вікно OLX з готовим текстом
+$("#igOlx").onclick = () => { $("#igDlg").close(); openOlx(igId); if(document.documentElement.dataset.r2olx) $("#olxAuto").click(); };
 $("#igGo").onclick = async () => {
   const clip = igClip(), what = IG.mode.value === "story" ? "посилання" : "підпис"; // без await до share/open: інакше браузер уже не вважає це натисканням
   if(igShare()){
