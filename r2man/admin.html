@@ -8,10 +8,10 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/base.css?v=20261224a">
-<link rel="stylesheet" href="assets/t-street.css?v=20261224a">
-<link rel="stylesheet" href="assets/admin.css?v=20261224a">
-<script src="assets/theme.js?v=20261224a" data-admin></script>
+<link rel="stylesheet" href="assets/base.css?v=20261224b">
+<link rel="stylesheet" href="assets/t-street.css?v=20261224b">
+<link rel="stylesheet" href="assets/admin.css?v=20261224b">
+<script src="assets/theme.js?v=20261224b" data-admin></script>
 </head>
 <body class="t-street adm">
 
@@ -97,6 +97,8 @@
         <option value="nophoto">Без фото</option>
         <option value="olx">На OLX</option>
         <option value="noolx">Ще не на OLX</option>
+        <option value="ig">В Instagram</option>
+        <option value="noig">Ще не в Instagram</option>
       </select>
       <button type="button" class="abtn ghost" id="genAll" title="Згенерувати опис з назви для всіх товарів">✨ Описи для всіх</button>
     </div>
@@ -295,6 +297,23 @@
     </div>
   </form>
 </dialog>
+<!-- Instagram -->
+<dialog id="igDlg">
+  <form method="dialog" id="igForm">
+    <div class="dhead"><h2 id="igTitle">Instagram</h2><button type="button" class="x" data-close aria-label="Закрити">×</button></div>
+    <div class="dbody">
+      <div class="ig-tabs" role="radiogroup" aria-label="Формат"><label><input type="radio" name="mode" value="post" checked><span>Пост</span></label><label><input type="radio" name="mode" value="story"><span>Сторіз</span></label></div>
+      <div><p class="ig-h">Фото <small id="igCount"></small></p><div class="ig-pick" id="igPick"></div></div>
+      <label class="ig-price"><input type="checkbox" name="price" checked> Ціна на першому фото</label>
+      <div><p class="ig-h">Що піде в Instagram</p><div class="ig-prev" id="igPrev" aria-live="polite"></div></div>
+      <label class="fl" id="igCapBox">Підпис<textarea name="cap" rows="9" maxlength="2200"></textarea></label>
+      <p class="hint" id="igHint"></p>
+      <div class="io-btns"><button type="button" class="abtn ghost" id="igCopy">Копіювати підпис</button><button type="button" class="abtn ghost" id="igSave">Завантажити фото</button></div>
+    </div>
+    <div class="dfoot"><button type="button" class="abtn ghost danger" id="igOff">Зняти позначку</button><span></span><button type="submit" class="abtn ghost">Позначити: опубліковано</button><button type="button" class="abtn ig-go" id="igGo">Відкрити Instagram ↗</button></div>
+  </form>
+</dialog>
+
 <!-- OLX -->
 <dialog id="olxDlg">
   <form method="dialog" id="olxForm">
@@ -349,11 +368,11 @@
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/icons.js?v=20261224a"></script>
-<script src="assets/products.js?v=20261224a"></script>
-<script src="assets/config.js?v=20261224a"></script>
-<script src="assets/vendor/supabase.js?v=20261224a"></script>
-<script src="assets/cloud.js?v=20261224a"></script>
-<script src="assets/admin.js?v=20261224a"></script>
+<script src="assets/icons.js?v=20261224b"></script>
+<script src="assets/products.js?v=20261224b"></script>
+<script src="assets/config.js?v=20261224b"></script>
+<script src="assets/vendor/supabase.js?v=20261224b"></script>
+<script src="assets/cloud.js?v=20261224b"></script>
+<script src="assets/admin.js?v=20261224b"></script>
 </body>
 </html>

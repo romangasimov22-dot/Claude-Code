@@ -135,7 +135,7 @@ function clean(p){
   if(num(p.old) > out.price) out.old = num(p.old);
   if(num(p.prePrice) > 0 && num(p.prePrice) < out.price) out.prePrice = num(p.prePrice);
   if(num(p.added)) out.added = num(p.added); // дата додавання — від неї 3 дні позначки NEW
-  for(const k of ["top","hidden","pre"]) if(p[k]) out[k] = true;
+  for(const k of ["top","hidden","pre","ig"]) if(p[k]) out[k] = true;
   if(p.olx) out.olx = /^https:\/\/([\w-]+\.)*olx\.ua\//.test(p.olx) ? String(p.olx).slice(0, 500) : true; // посилання на оголошення або просто «на OLX»
   const imgs = (Array.isArray(p.imgs) ? p.imgs : p.img ? [p.img] : []).map(String)
     .filter(u => /^(data:image\/(png|jpe?g|webp|gif);base64,|https?:\/\/|img\/|\.?\/?[\w-]+\/)[^"'<>\s]*$/i.test(u));
@@ -244,7 +244,7 @@ function openInfo(p){ if(!p) return;
   const copy = v => `<button type="button" class="ic-copy" data-skucopy="${esc(v)}" title="Скопіювати">${esc(v)}</button>`;
   $("#infoBody").innerHTML = `
     <div class="ic-top"><span class="th pic ${p.tone}">${thumb(p)}</span><div><small>${esc(p.brand)} · ${esc(p.sub || p.cat)}</small><h3>${esc(p.name)}</h3>
-      <div class="ic-tags">${p.hidden ? "<i>Приховано</i>" : "<i class=on>На сайті</i>"}${p.olx ? "<i class=olx>OLX</i>" : ""}${p.top ? "<i>★ TOP</i>" : ""}${p.pre ? "<i>Під замовлення</i>" : ""}</div></div></div>
+      <div class="ic-tags">${p.hidden ? "<i>Приховано</i>" : "<i class=on>На сайті</i>"}${p.olx ? "<i class=olx>OLX</i>" : ""}${p.ig ? "<i>Instagram</i>" : ""}${p.top ? "<i>★ TOP</i>" : ""}${p.pre ? "<i>Під замовлення</i>" : ""}</div></div></div>
     <div class="ic-money"><div><span>Ціна</span><b>${money(p.price)}</b>${p.old ? `<small><s>${money(p.old)}</s></small>` : ""}</div>
       <div><span>Закупівля</span><b>${p.cost ? money(p.cost) : "—"}</b>${p.costCn ? `<small>Китай ${money(p.costCn)}</small>` : ""}</div>
       <div class="${m == null ? "" : m > 0 ? "pos" : "neg"}"><span>Маржа</span><b>${m == null ? "—" : money(m)}</b>${m == null ? "" : `<small>${Math.round(m / p.price * 100)}%</small>`}</div></div>
@@ -263,7 +263,7 @@ function filtered(){
     && (!cat || p.cat===cat)
     && (st==="all" || (st==="live" && !p.hidden) || (st==="hidden" && p.hidden) || (st==="top" && p.top) || (st==="pre" && p.pre) || (st==="sale" && p.old)
         || (st==="nocost" && !p.cost) || (st==="nophoto" && !p.imgs?.length)
-        || (st==="olx" && p.olx) || (st==="noolx" && !p.olx)));
+        || (st==="olx" && p.olx) || (st==="noolx" && !p.olx) || (st==="ig" && p.ig) || (st==="noig" && !p.ig)));
   const k = psort.key, val = (p, k) => k==="margin" ? margin(p) ?? -1e9 : p[k];
   return k ? list.sort((a,b) => (k==="name" ? a.name.localeCompare(b.name) : val(a,k)-val(b,k)) * psort.dir) : list;
 }
@@ -283,6 +283,7 @@ function renderRows(){
         <button class="tag ${p.hidden?'':'on'}" data-tog="${p.id}:hidden" title="Показати / приховати">${p.hidden?'Приховано':'На сайті'}</button>
         <button class="tag top ${p.top?'on':''}" data-tog="${p.id}:top" title="Підняти в топ">${p.top?'★ TOP':'☆ У топ'}</button>
         <button class="tag olx ${p.olx?'on':''}" data-olx="${p.id}" title="Оголошення OLX">OLX</button>
+        <button class="tag ig ${p.ig?'on':''}" data-ig="${p.id}" title="Пост або сторіз в Instagram">Instagram</button>
         ${p.pre?'<span class="tag pre" title="Доставка до 14 днів">Під замовл.</span>':''}${isFresh(p)?'<span class="tag">NEW</span>':''}</div></td>
       <td><div class="order"><button data-mv="${p.id}:first" title="На самий верх" ${i?'':'disabled'}>⤒</button><button data-mv="${p.id}:-1" title="Вище" ${i?'':'disabled'}>↑</button><button data-mv="${p.id}:1" title="Нижче" ${i<items.length-1?'':'disabled'}>↓</button></div></td>
       <td><div class="rowact"><button data-ed="${p.id}">Змінити</button><button data-dup="${p.id}">Копія</button><a href="./#product-${p.id}" target="_blank" title="Подивитись на сайті">↗</a><button class="danger" data-del="${p.id}" aria-label="Видалити">✕</button></div></td>
@@ -413,7 +414,7 @@ F.addEventListener("submit", e => {
   if(bad) return fail(F, $("#ferr"), bad[1], bad[2]);
   if(d.sizes.includes("ONE SIZE") && d.sizes.length > 1) d.sizes = ["ONE SIZE"];
   if(editing === null){ items.unshift(clean({...d, id:nextId(), added:Date.now()})); }
-  else { const i = items.findIndex(p => p.id===editing); items[i] = clean({...d, id:editing, added:items[i].added, olx:items[i].olx}); } // olx не в формі — без цього збереження знімало позначку
+  else { const i = items.findIndex(p => p.id===editing); items[i] = clean({...d, id:editing, added:items[i].added, olx:items[i].olx, ig:items[i].ig}); } // olx та ig не в формі — без цього збереження знімало позначку
   if(saveItems()){ $("#edit").close(); renderRows(); toast(editing === null ? "Товар додано" : "Зміни збережено"); }
 });
 // показує, що саме не заповнено: повідомлення, прокрутка до поля і червона рамка
@@ -686,7 +687,7 @@ document.addEventListener("click", e => {
     const tr = $(`#rows [data-ed="${CSS.escape(d.goprod)}"]`)?.closest("tr"); if(!tr) return toast("Товар не знайдено");
     tr.scrollIntoView({behavior:"smooth", block:"center"}); tr.classList.remove("flash"); void tr.offsetWidth; tr.classList.add("flash"); }
   else if(d.dup){ const p = items.find(x => x.id==d.dup), i = items.indexOf(p);
-    items.splice(i+1, 0, clean({...p, id:nextId(), name:p.name+" (копія)", hidden:true, top:false}));
+    items.splice(i+1, 0, clean({...p, id:nextId(), name:p.name+" (копія)", hidden:true, top:false, ig:false}));
     saveItems(); renderRows(); toast("Копію створено (прихована)"); }
   else if(d.del) remove([+d.del]);
   else if(d.bulk){
@@ -703,6 +704,8 @@ document.addEventListener("click", e => {
   else if(d.odel){ if(confirm("Видалити замовлення?")){ orders.splice(+d.odel,1); oSel = null; saveOrders(); renderOrders(); } }
   else if(t.id==="addNew") openForm(null);
   else if(d.olx) openOlx(+d.olx);
+  else if(d.ig) openIg(+d.ig);
+  else if(d.igph) pickIg(+d.igph);
   else if(d.onext) setStatus(+d.onext, ORDER_ST[ORDER_ST.indexOf(orders[+d.onext].status||"Нове") + 1]);
   else if(d.oclose !== undefined){ oSel = null; renderOrders(); }
   else if(d.skucopy){ navigator.clipboard?.writeText(d.skucopy).then(() => toast(`Артикул ${d.skucopy} скопійовано`), () => prompt("Скопіюй:", d.skucopy)); }
@@ -892,6 +895,112 @@ addEventListener("r2man-olx-ready", e => { const r = JSON.parse(e.detail); toast
 $("#olxOff").onclick = () => { update(olxId, p => delete p.olx, "Знято з OLX"); $("#olxDlg").close(); };
 $("#olxPhotos").onclick = () => { const p = items.find(x => x.id===olxId);
   p.imgs.forEach((u, i) => { const a = document.createElement("a"); a.href = u; a.download = `${sku(p.id)}-${i+1}.jpg`; a.target = "_blank"; a.click(); }); };
+
+// ---------- Instagram (без сервера: готуємо фото й підпис, людина публікує сама) ----------
+const IG = $("#igForm"), IG_MAX = 10; // карусель, зібрана в телефоні через «Поділитись»
+let igId = null, igSel = [], igFiles = [], igRun = 0;
+const igShare = () => matchMedia("(pointer:coarse)").matches && !!navigator.canShare?.({files:[new File([""], "a.jpg", {type:"image/jpeg"})]});
+const igUrl = id => new URL("./#product-" + id, location.href).href;
+function igCaption(p){
+  const sizes = (p.sizes || []).filter(s => s && s !== "ONE SIZE"), tag = s => "#" + s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  return [
+    olxHead(p), "",
+    `💸 Ціна: ${money(p.price)}${p.old ? ` (було ${money(p.old)})` : ""}`,
+    sizes.length && `📏 ${sizes.length > 1 ? "Розміри" : "Розмір"}: ${olxSizes(sizes)}`,
+    p.color && `🎨 Колір: ${pcolors(p).map(c => c.toLowerCase()).join(", ")}`,
+    p.pre && "⏳ Під замовлення, доставка до 14 днів",
+    "🚚 Нова Пошта, оплата при отриманні", "",
+    "🛒 Замовити: r2man.store або напиши нам у Direct", `Артикул: ${sku(p.id)}`, "",
+    [...new Set(["#r2man", ...[p.sub, p.cat].filter(Boolean).map(tag), "#одяг", "#стиль", "#україна"])].join(" "),
+  ].filter(x => x !== undefined && x !== false && x !== null && x !== 0).join("\n");
+}
+console.assert(igCaption({id:7, brand:"Nike", sub:"Шапки", cat:"Головні убори", name:"Шапка ACG", price:699, sizes:["ONE SIZE"], color:"Чорний"}).startsWith("Шапка Nike ACG\n\n💸 Ціна: 699\u00a0₴\n🎨 Колір: чорний\n🚚"), "igCaption");
+const igPic = async u => { const r = await fetch(u); if(!r.ok) throw Error(r.status); const im = new Image(), o = URL.createObjectURL(await r.blob()); im.src = o; try { await im.decode(); } finally { URL.revokeObjectURL(o); } return im; };
+// фото цілком, а поля заповнює воно ж, розмите: річ не обрізається (ctx.filter не працює в старих Safari, тому розмиваємо через зменшення)
+function igDraw(g, im, W, H, box){
+  const w = im.naturalWidth, h = im.naturalHeight, k = Math.max(W / w, H / h), t = document.createElement("canvas"); t.width = 18; t.height = Math.round(18 * H / W);
+  t.getContext("2d").drawImage(im, (w - W/k) / 2, (h - H/k) / 2, W/k, H/k, 0, 0, t.width, t.height);
+  g.imageSmoothingQuality = "high"; g.drawImage(t, 0, 0, W, H); g.fillStyle = box ? "rgba(13,12,16,.62)" : "rgba(13,12,16,.25)"; g.fillRect(0, 0, W, H);
+  const [x, y, bw, bh] = box || [0, 0, W, H], s = Math.min(bw / w, bh / h), dw = w * s, dh = h * s, dx = x + (bw - dw) / 2, dy = y + (bh - dh) / 2;
+  g.save(); if(box){ igRound(g, dx, dy, dw, dh, 44); g.clip(); } g.drawImage(im, dx, dy, dw, dh); g.restore();
+}
+function igRound(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+// текст у рядки за шириною, зайве — «…»
+function igLines(g, text, max, n){
+  const out = [""];
+  for(const w of text.split(/\s+/)){ const t = (out.at(-1) + " " + w).trim(); if(!out.at(-1) || g.measureText(t).width <= max) out[out.length - 1] = t; else out.push(w); }
+  const cut = out.length > n, l = out.slice(0, n);
+  return l.map((s, i) => { let more = cut && i === n - 1; while(s && g.measureText(s + (more ? "…" : "")).width > max){ s = s.slice(0, -1).trimEnd(); more = true; } return more ? s + "…" : s; });
+}
+async function igRender(p, story, urls, price){
+  const D = "Oswald, 'Arial Narrow', sans-serif", B = "Onest, Arial, sans-serif", W = 1080, H = story ? 1920 : 1350;
+  await Promise.all(["700 90px Oswald", "600 40px Onest"].map(f => document.fonts.load(f, "Ціна ₴").catch(() => {})));
+  return Promise.all(urls.map(async (u, i) => {
+    const im = await igPic(u), c = document.createElement("canvas"), g = c.getContext("2d"); c.width = W; c.height = H;
+    if(story){
+      // зверху й знизу по ~250px лишаємо вільними: їх закриває інтерфейс Instagram
+      igDraw(g, im, W, H, [90, 330, 900, 900]); g.textAlign = "center"; g.fillStyle = "#ff9ec4"; g.font = `700 54px ${D}`; g.fillText("R2MAN STORE", W/2, 290);
+      g.fillStyle = "#fff"; g.font = `700 68px ${D}`; const l = igLines(g, olxHead(p).toUpperCase(), 920, 2); l.forEach((s, k) => g.fillText(s, W/2, 1325 + k * 80));
+      let y = 1325 + l.length * 80; const sz = (p.sizes || []).filter(s => s && s !== "ONE SIZE");
+      if(sz.length){ g.font = `500 38px ${B}`; g.fillStyle = "rgba(255,255,255,.8)"; g.fillText(igLines(g, `${sz.length > 1 ? "Розміри" : "Розмір"}: ${olxSizes(sz)}`, 920, 1)[0], W/2, y - 12); y += 52; }
+      if(price){ g.font = `700 84px ${D}`; const w = g.measureText(money(p.price)).width + 90; g.fillStyle = "#ff9ec4"; igRound(g, (W - w) / 2, y - 34, w, 124, 40); g.fill(); g.fillStyle = "#0d0c10"; g.fillText(money(p.price), W/2, y + 58); }
+    } else {
+      igDraw(g, im, W, H);
+      if(price && !i){ g.font = `700 78px ${D}`; const w = g.measureText(money(p.price)).width + 80; g.fillStyle = "#ff9ec4"; igRound(g, 50, H - 176, w, 126, 38); g.fill(); g.fillStyle = "#0d0c10"; g.fillText(money(p.price), 90, H - 84); }
+    }
+    const b = await new Promise((ok, no) => c.toBlob(x => x ? ok(x) : no(Error("canvas")), "image/jpeg", .92));
+    return new File([b], `${sku(p.id)}-${story ? "story" : "post"}-${i + 1}.jpg`, {type:"image/jpeg"});
+  }));
+}
+// файли готуємо наперед: iPhone відкриває «Поділитись» лише одразу після натискання
+async function igBuild(){
+  const run = ++igRun, p = items.find(x => x.id === igId), story = IG.mode.value === "story", btns = ["#igGo", "#igSave"].map(s => $(s));
+  igFiles = []; btns.forEach(b => b.disabled = true);
+  $("#igPick").innerHTML = (p.imgs || []).map((u, i) => { const n = igSel.indexOf(i) + 1; return `<button type="button" data-igph="${i}" class="${n ? "on" : ""}" aria-pressed="${!!n}" aria-label="Фото ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy">${n ? `<i>${n}</i>` : ""}</button>`; }).join("");
+  $("#igCount").textContent = story ? "· обери одне" : `· ${igSel.length} з ${p.imgs?.length || 0}, у порядку натискання`;
+  $("#igCapBox").hidden = $("#igCopy").hidden = story;
+  $("#igHint").textContent = story ? `Після відкриття в Instagram додай наліпку «Посилання»: ${igShare() ? "посилання на товар уже буде скопійоване" : "посилання на товар скопіюється саме"}.`
+    : igShare() ? "Натисни кнопку, обери Instagram і встав підпис: він уже буде скопійований. Якщо Instagram бере лише одне фото, збережи їх у галерею й створи пост звідти."
+    : "Фото завантажаться, підпис скопіюється, відкриється Instagram. Натисни там «Створити», перетягни фото і встав підпис.";
+  $("#igGo").textContent = igShare() ? "Поділитись в Instagram" : "Відкрити Instagram ↗";
+  const box = $("#igPrev"); $$("#igPrev img").forEach(i => URL.revokeObjectURL(i.src));
+  if(!igSel.length){ box.innerHTML = `<p class="hint">${p.imgs?.length ? "Обери хоча б одне фото" : "У товару немає фото — додай їх у «Змінити»"}</p>`; return; }
+  box.innerHTML = `<p class="hint">Готую фото…</p>`;
+  try {
+    const files = await igRender(p, story, igSel.map(i => p.imgs[i]), IG.price.checked); if(run !== igRun) return;
+    igFiles = files; box.innerHTML = files.map(f => `<img src="${URL.createObjectURL(f)}" alt="">`).join(""); btns.forEach(b => b.disabled = false);
+  } catch(e){ if(run !== igRun) return; console.warn(e); box.innerHTML = `<p class="hint">Не вдалося підготувати фото. Перевір інтернет або прибери фото з іншого сайту.</p>`; }
+}
+function openIg(id){
+  const p = items.find(x => x.id === id); igId = id; IG.reset(); IG.cap.value = igCaption(p);
+  igSel = (p.imgs || []).slice(0, IG_MAX).map((_, i) => i); $("#igTitle").textContent = `Instagram · ${sku(id)}`; $("#igOff").hidden = !p.ig;
+  $("#igDlg").showModal(); igBuild();
+}
+function pickIg(i){
+  if(IG.mode.value === "story") igSel = [i];
+  else if(igSel.includes(i)) igSel = igSel.filter(x => x !== i);
+  else if(igSel.length >= IG_MAX) return toast(`Не більше ${IG_MAX} фото`);
+  else igSel.push(i);
+  igBuild();
+}
+IG.addEventListener("change", e => {
+  if(e.target.name === "mode") igSel = IG.mode.value === "story" ? igSel.slice(0, 1) : (items.find(x => x.id === igId).imgs || []).slice(0, IG_MAX).map((_, i) => i);
+  if(e.target.name !== "cap") igBuild();
+});
+const igText = () => IG.mode.value === "story" ? igUrl(igId) : IG.cap.value;
+const igClip = async () => { try { await navigator.clipboard.writeText(igText()); return true; } catch { return false; } };
+const igDown = () => igFiles.forEach(f => { const a = document.createElement("a"), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); });
+$("#igCopy").onclick = async () => { await igClip() ? toast("Підпис скопійовано") : prompt("Скопіюй:", igText()); };
+$("#igSave").onclick = () => igDown();
+$("#igGo").onclick = async () => {
+  const clip = igClip(), what = IG.mode.value === "story" ? "посилання" : "підпис"; // без await до share/open: інакше браузер уже не вважає це натисканням
+  if(igShare()){
+    try { await navigator.share({files: igFiles}); } catch(e){ if(e.name !== "AbortError") toast("Не вийшло поділитись — натисни «Завантажити фото»"); return; }
+  } else { igDown(); open("https://www.instagram.com/", "_blank", "noopener"); }
+  toast(await clip ? `Готово, ${what} скопійовано` : `Фото готові. Не вдалося скопіювати ${what}, скопіюй вручну`);
+};
+IG.addEventListener("submit", e => { e.preventDefault(); update(igId, p => p.ig = true, "Позначено: в Instagram"); $("#igDlg").close(); });
+$("#igOff").onclick = () => { update(igId, p => delete p.ig, "Позначку Instagram знято"); $("#igDlg").close(); };
 
 // ---------- ручне замовлення (OLX, Instagram, телефон) ----------
 const OF = $("#ordForm");

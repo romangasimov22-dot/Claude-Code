@@ -969,3 +969,30 @@ html,body{overflow-x:clip;max-width:100%}
 .mix .abtn i{width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(255,255,255,.6);flex:none}
 .mix .abtn:disabled{opacity:.4}
 @media(max-width:700px){.mix select{flex-basis:44%}.mix .abtn{flex:1 1 100%;justify-content:center;min-height:44px}}
+
+/* ===== Instagram ===== */
+#igForm{display:flex;flex-direction:column;max-height:calc(100dvh - 44px)}
+#igDlg .dbody{padding:20px 22px;gap:16px}
+#igDlg .dbody > div{min-width:0}
+#igDlg .io-btns{display:flex;flex-wrap:wrap;gap:8px}
+#igDlg [hidden]{display:none!important}
+.ig-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--ln);border-radius:14px}
+.ig-tabs input{position:absolute;opacity:0;pointer-events:none}
+.ig-tabs label{position:relative;cursor:pointer}
+.ig-tabs span{display:block;padding:11px;text-align:center;font-weight:700;border-radius:10px;color:var(--mut)}
+.ig-tabs input:checked + span{background:var(--accent);color:var(--on-accent)}
+.ig-tabs input:focus-visible + span{outline:3px solid var(--accent);outline-offset:2px}
+.ig-h{font-weight:700;font-size:14px;margin:0 0 8px}.ig-h small{font-weight:500;color:var(--mut)}
+.ig-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px}
+.ig-pick button{position:relative;aspect-ratio:1;padding:0;border:2px solid var(--ln);border-radius:12px;overflow:hidden;background:none;cursor:pointer;opacity:.55}
+.ig-pick button.on{opacity:1;border-color:var(--accent)}
+.ig-pick img{width:100%;height:100%;object-fit:cover;display:block}
+.ig-pick i{position:absolute;top:4px;right:4px;min-width:22px;height:22px;border-radius:99px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font:700 12px/1 var(--font-body)}
+.ig-price{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;cursor:pointer}
+.ig-price input{width:20px;height:20px;accent-color:var(--accent)}
+.ig-prev{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.ig-prev img{height:240px;width:auto;border-radius:12px;flex:none}
+.abtn.ig-go{justify-content:center;background:linear-gradient(100deg,#7b3fe4,#d6296f 55%,#c2500c);color:#fff;border-color:transparent}
+.abtn:disabled{opacity:.5;cursor:default}
+.adm #rows button.tag.ig.on{background:#f6d1ff!important;color:#5b1470!important;border-color:#c98be0!important}
+@media(max-width:700px){#igDlg .dfoot{display:grid;grid-template-columns:1fr;gap:8px}#igDlg .dfoot span{display:none}#igDlg .dfoot .abtn{width:100%;justify-content:center;margin:0}#igDlg .ig-go{order:-1}}
