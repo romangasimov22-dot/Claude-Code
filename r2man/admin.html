@@ -8,10 +8,10 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/base.css?v=20261224c">
-<link rel="stylesheet" href="assets/t-street.css?v=20261224c">
-<link rel="stylesheet" href="assets/admin.css?v=20261224c">
-<script src="assets/theme.js?v=20261224c" data-admin></script>
+<link rel="stylesheet" href="assets/base.css?v=20261227a">
+<link rel="stylesheet" href="assets/t-street.css?v=20261227a">
+<link rel="stylesheet" href="assets/admin.css?v=20261227a">
+<script src="assets/theme.js?v=20261227a" data-admin></script>
 </head>
 <body class="t-street adm">
 
@@ -126,7 +126,7 @@
     <div class="otabs" id="oTabs"></div>
     <div class="bar"><input id="oq" type="search" placeholder="Пошук: номер, ім'я, телефон, місто, ТТН…"><select id="oSrc" aria-label="Джерело"><option value="">Усі джерела</option></select>
       <select id="oPeriod" aria-label="Період"><option value="">За весь час</option><option value="1">Сьогодні</option><option value="7">7 днів</option><option value="30">30 днів</option></select>
-      <button class="abtn ghost" id="oExport">Експорт Excel</button><button class="abtn" id="newOrd">+ Замовлення</button></div>
+      <button class="abtn ghost" id="oExport">Експорт Excel</button><button class="abtn ghost" id="edBar" title="Забрати нові замовлення, статуси й ТТН з EasyDrop" hidden>EasyDrop ↻</button><button class="abtn" id="newOrd">+ Замовлення</button></div>
     <div class="owrap">
       <div class="table-wrap"><table class="atable otable"><thead><tr><th>№</th><th>Клієнт</th><th>Товари</th><th>Джерело</th><th>Статус</th><th>Сума</th><th>Дата</th></tr></thead><tbody id="orows"></tbody></table></div>
       <aside class="opanel" id="opanel"></aside>
@@ -181,6 +181,13 @@
       </div>
       <button class="abtn" type="submit">+ Додати постачальника</button>
       <ul class="sup-list" id="supList"></ul>
+    </form>
+    <form class="panel sform" id="edForm">
+      <h3>EasyDrop</h3>
+      <p class="hint">CRM сама забирає твої замовлення, статуси й ТТН з EasyDrop кожні 5 хвилин, поки вона відкрита. Якщо таке замовлення вже є (той самий телефон або ТТН), воно оновиться, а не задвоїться.</p>
+      <label class="fl">API-ключ<input name="key" type="password" autocomplete="off" maxlength="300"><small>Зберігається лише в цьому браузері. Нікому його не надсилай.</small></label>
+      <p class="hint" id="edSt" role="status"></p>
+      <div class="io-btns"><button class="abtn" type="submit">Підключити</button><button class="abtn ghost" type="button" id="edNow">Синхронізувати зараз</button><button class="abtn ghost danger" type="button" id="edOff">Відключити</button></div>
     </form>
     <form class="panel sform" id="pwform">
       <h3>Пароль адмінки</h3>
@@ -368,11 +375,12 @@
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/icons.js?v=20261224c"></script>
-<script src="assets/products.js?v=20261224c"></script>
-<script src="assets/config.js?v=20261224c"></script>
-<script src="assets/vendor/supabase.js?v=20261224c"></script>
-<script src="assets/cloud.js?v=20261224c"></script>
-<script src="assets/admin.js?v=20261224c"></script>
+<script src="assets/icons.js?v=20261227a"></script>
+<script src="assets/products.js?v=20261227a"></script>
+<script src="assets/config.js?v=20261227a"></script>
+<script src="assets/vendor/supabase.js?v=20261227a"></script>
+<script src="assets/cloud.js?v=20261227a"></script>
+<script src="assets/admin.js?v=20261227a"></script>
+<script src="assets/easydrop.js?v=20261227a"></script>
 </body>
 </html>

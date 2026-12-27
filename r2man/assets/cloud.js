@@ -56,7 +56,8 @@ const CLOUD = (() => {
     },
     async saveOrders(list){
       const ids = new Set(list.map(o => o.id));
-      const changed = list.filter(o => snapO.get(o.id) !== JSON.stringify(o)).map(o => ({id: o.id, data: o}));
+      const changed = list.filter(o => snapO.get(o.id) !== JSON.stringify(o)).map(o => ({id: o.id, data: o,
+        created_at: new Date(isNaN(new Date(o.date)) ? Date.now() : o.date).toISOString()})); // справжня дата: інакше імпорт пачки старих замовлень вмикає ліміт «30 за 10 хв» і блокує покупців
       const gone = [...snapO.keys()].filter(id => !ids.has(id));
       if(changed.length) ok(await sb.from("orders").upsert(changed));
       if(gone.length) ok(await sb.from("orders").delete().in("id", gone));

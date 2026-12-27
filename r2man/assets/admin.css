@@ -996,3 +996,4 @@ html,body{overflow-x:clip;max-width:100%}
 .abtn:disabled{opacity:.5;cursor:default}
 .adm #rows button.tag.ig.on{background:#f6d1ff!important;color:#5b1470!important;border-color:#c98be0!important}
 @media(max-width:700px){#igDlg .dfoot{display:grid;grid-template-columns:1fr;gap:8px}#igDlg .dfoot span{display:none}#igDlg .dfoot .abtn{width:100%;justify-content:center;margin:0}#igDlg .ig-go{order:-1}}
+@media(max-width:700px){#vOrders .bar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}#vOrders .bar #oq{grid-column:1/-1!important}#vOrders .bar > :is(select,.abtn){grid-column:auto!important;width:100%!important;min-width:0;justify-content:center}}
