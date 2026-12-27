@@ -168,24 +168,27 @@ const refusedIn = ([a,b]) => orders.filter(o => refused(o) && +new Date(o.date) 
 const sum = list => list.reduce((s,o) => s + (+o.total||0), 0);
 function delta(cur, prev, label){
   if(!prev) return cur ? `<em class="up">нове за ${label}</em>` : `<em>за ${label}</em>`;
-  const p = Math.round((cur - prev) / prev * 100);
+  const p = Math.round((cur - prev) / Math.abs(prev) * 100);
   return `<em class="${p >= 0 ? "up" : "dn"}">${p >= 0 ? "+" : "−"}${Math.abs(p)}% до попередніх ${label}</em>`;
 }
 function spark(values){
   const max = Math.max(1, ...values), w = 110, h = 38, n = Math.max(1, values.length - 1);
-  const pts = values.map((v,i) => `${(i/n*w).toFixed(1)},${(h - 3 - v/max*(h-6)).toFixed(1)}`).join(" ");
+  const pts = values.map((v,i) => `${(i/n*w).toFixed(1)},${(h - 3 - Math.max(0, v)/max*(h-6)).toFixed(1)}`).join(" ");
   return `<svg class="sp" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
 console.assert(range(7)[1] - range(7)[0] === 7*DAY && range(7,1)[1] === range(7)[0], "range()");
 const attention = () => [
   [orders.filter(o => (o.status||"Нове")==="Нове").length, "Підтвердити нові замовлення", "orders:Нове", "hot"],
   [orders.filter(o => o.status==="Підтверджено" && !o.ttn).length, "Вписати ТТН для підтверджених", "orders:Підтверджено", ""],
-  [items.filter(p => !p.hidden && !p.cost).length, "Вказати ціну закупівлі (для маржі)", "products:nocost", ""],
+  [items.filter(p => !p.hidden && !p.cost).length, "Вказати ціну закупівлі — без неї виручка не рахується", "products:nocost", ""],
   [cloudOn ? items.filter(p => p.imgs?.some(u => u.startsWith("data:"))).length : 0, "Товарів з фото поза сховищем — сайт вантажиться повільно. Перенести", "migrate", "hot"],
   [items.filter(p => p.hidden).length, "Прихованих товарів", "products:hidden", ""],
 ].filter(a => a[0]);
-// маржа замовлень: з EasyDrop — дохід звідти, інші — за поточною закупівлею товарів; товари без закупівлі не враховуються
-const profit = list => list.reduce((s,o) => s + (o.ed ? +o.ed.profit || 0 : 0) + (o.ed ? [] : o.items||[]).reduce((a,i) => { const p = items.find(p => p.id==i.id), c = i.pre && p?.costCn ? p.costCn : p?.cost; return a + (c ? (i.price - c) * (+i.qty||0) : 0); }, 0), 0);
+// виручка = заробіток: з EasyDrop — дохід звідти, інші — ціна мінус закупівля (поточна в товарі) і мінус знижки покупцю; відмова −150 ₴
+const costOf = i => { const p = items.find(p => p.id==i.id); return (i.pre && p?.costCn ? p.costCn : p?.cost) || 0; };
+const noCost = o => !o.ed && (o.items||[]).some(i => !costOf(i)); // є товар без закупівлі: заробіток невідомий, у виручку не йде
+const earned = o => o.ed ? +o.ed.profit || 0 : noCost(o) ? 0 : (o.items||[]).reduce((a,i) => a + (i.price - costOf(i)) * (+i.qty||0), 0) - ["refOff","refUseOff","loyalOff"].reduce((a,k) => a + (+o[k]||0), 0);
+const netIn = r => paidIn(r).reduce((s,o) => s + earned(o), 0) - refusedIn(r).length * REFUSE;
 function renderStats(){
   const fresh = orders.filter(o => !o.status || o.status === "Нове").length;
   $("#newOrders").textContent = fresh; $("#newOrders").hidden = !fresh; $("#prodCount").textContent = items.length;
@@ -195,17 +198,14 @@ function renderStats(){
   const one = ovDays === 1, label = one ? "днем" : `${ovDays} днів`, title = one ? "сьогодні" : `за ${ovDays} днів`;
   const cur = paidIn(range(ovDays)), prev = paidIn(range(ovDays, 1));
   const n = Math.max(7, ovDays), today = range(1)[0];
-  const daily = [...Array(n)].map((_,i) => paidIn([today - (n-1-i)*DAY, today - (n-2-i)*DAY]));
-  const net = back => profit(back ? prev : cur) - refusedIn(range(ovDays, back)).length * REFUSE, ref = refusedIn(range(ovDays)).length;
+  const days = [...Array(n)].map((_,i) => [today - (n-1-i)*DAY, today - (n-2-i)*DAY]), net = netIn(range(ovDays)), ref = refusedIn(range(ovDays)).length, blank = cur.filter(noCost).length;
   const avg = l => l.length ? sum(l) / l.length : 0;
   $("#stats").innerHTML = `
-    <div class="kpi dark"><small>Виручка ${title}</small><b>${money(sum(cur))}</b>${delta(sum(cur), sum(prev), label)}${spark(daily.map(sum))}</div>
-    <div class="kpi"><small>Замовлення ${title}</small><b>${cur.length}</b>${delta(cur.length, prev.length, label)}${spark(daily.map(l => l.length))}</div>
-    <div class="kpi"><small>Середній чек</small><b>${money(Math.round(avg(cur)))}</b>${delta(avg(cur), avg(prev), label)}</div>
-    <div class="kpi"><small>Маржа ${title}</small><b>${money(net(0))}</b>${ref ? `<em class="dn">відмов: ${ref} · −${money(ref * REFUSE)}</em>` : delta(net(0), net(1), label)}</div>`;
+    <div class="kpi dark"><small>Виручка ${title}</small><b>${money(net)}</b>${delta(net, netIn(range(ovDays, 1)), label)}${ref ? `<em>відмов: ${ref} · −${money(ref * REFUSE)}</em>` : ""}${blank ? `<em>без закупівлі: ${blank} замовл. — не пораховано</em>` : ""}${spark(days.map(netIn))}</div>
+    <div class="kpi"><small>Замовлення ${title}</small><b>${cur.length}</b>${delta(cur.length, prev.length, label)}${spark(days.map(r => paidIn(r).length))}</div>
+    <div class="kpi"><small>Середній чек</small><b>${money(Math.round(avg(cur)))}</b>${delta(avg(cur), avg(prev), label)}</div>`;
   if(!$("#vOverview").hidden) renderOverview();
 }
-const dayKey = d => { const x = new Date(d); return `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`; };
 function renderOverview(){
   const att = attention();
   $("#attention").innerHTML = att.length ? att.map(([n,t,go,cls]) => `<button class="att ${cls}" data-go="${go}"><b>${n}</b><span>${t}</span><i>→</i></button>`).join("") : `<p class="ok-msg">Усе зроблено</p>`;
@@ -220,10 +220,10 @@ function renderOverview(){
   const low = items.filter(p => !p.hidden && !p.cost).slice(0,5);
   $("#lowList").innerHTML = low.length ? low.map(p => `<button class="low-it" data-ed="${p.id}"><span class="th pic ${p.tone}">${thumb(p)}</span><span><b>${esc(p.name)}</b><small>${esc(p.brand)} · ${money(p.price)}</small></span><em>${money(p.price)}</em></button>`).join("") : `<p class="ok-msg">У всіх товарів є закупівля</p>`;
   const d14 = [...Array(14)].map((_,i) => { const d = new Date(); d.setDate(d.getDate()-13+i); return d; });
-  const sums = d14.map(d => orders.filter(o => !dead(o) && dayKey(o.date)===dayKey(d)).reduce((s,o) => s+(o.total||0), 0));
+  const sums = d14.map(d => { const a = new Date(d); a.setHours(0,0,0,0); return netIn([+a, +a + DAY]); });
   const max = Math.max(1, ...sums);
   $("#chartSum").textContent = money(sums.reduce((a,b)=>a+b,0));
-  $("#chart").innerHTML = d14.map((d,i) => `<div class="bar-c" title="${d.toLocaleDateString("uk-UA")}: ${money(sums[i])}"><i style="height:${Math.max(sums[i]?4:0, sums[i]/max*100)}%"></i><span>${d.getDate()}</span></div>`).join("");
+  $("#chart").innerHTML = d14.map((d,i) => `<div class="bar-c" title="${d.toLocaleDateString("uk-UA")}: ${money(sums[i])}"><i${sums[i] < 0 ? " class=neg" : ""} style="height:${Math.max(sums[i]?4:0, sums[i]/max*100)}%"></i><span>${d.getDate()}</span></div>`).join("");
   const sold = {};
   orders.filter(o => !dead(o)).forEach(o => (o.items||[]).forEach(i => { const k = `${i.brand} ${i.name}`; sold[k] = (sold[k]||0) + (+i.qty||0); }));
   const top = Object.entries(sold).sort((a,b) => b[1]-a[1]).slice(0,5);

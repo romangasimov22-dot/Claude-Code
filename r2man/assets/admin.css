@@ -590,7 +590,7 @@ dialog .dbody,dialog textarea{scrollbar-width:thin;scrollbar-color:color-mix(in 
 .seg button.on{background:var(--sf);color:var(--ink);box-shadow:0 1px 2px #0002}
 .seg[hidden]{display:none}
 /* KPI */
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
 .kpi{position:relative;overflow:hidden;background:var(--sf);border-radius:18px;padding:16px 18px;box-shadow:0 1px 0 var(--ln);min-height:118px}
 .kpi small{color:var(--mut);font-weight:600;font-size:13px}
 .kpi b{display:block;font:700 30px/1.1 var(--font-display);margin:6px 0 4px}
@@ -998,3 +998,5 @@ html,body{overflow-x:clip;max-width:100%}
 @media(max-width:700px){#igDlg .dfoot{display:grid;grid-template-columns:1fr;gap:8px}#igDlg .dfoot span{display:none}#igDlg .dfoot .abtn{width:100%;justify-content:center;margin:0}#igDlg .ig-go{order:-1}}
 @media(max-width:700px){#vOrders .bar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}#vOrders .bar #oq{grid-column:1/-1!important}#vOrders .bar > :is(select,.abtn){grid-column:auto!important;width:100%!important;min-width:0;justify-content:center}}
 .s-refuse{background:#ffd9d6;color:#a11c14}.op-total.danger,.op-total.danger b,.atable b.danger{color:#d92d20}[data-theme=dark] :is(.op-total.danger,.op-total.danger b,.atable b.danger){color:#ff8a80}
+.bar-c i.neg{background:#d92d20!important}
+@media(max-width:1100px){.kpi.dark{grid-column:1/-1}}
