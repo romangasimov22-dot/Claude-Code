@@ -24,9 +24,10 @@ const refCode = () => { const r = localStorage.getItem("r2man_ref"); return REF.
 const refOff = () => refCode() ? Math.min(REF.off, sub()) : 0;
 // «Приведи друга» одноразова: перше підтверджене замовлення друга дає REF.bonus на власне замовлення того, хто привів.
 // Кожне REF.loyalN-те замовлення акаунта — мінус REF.loyalOff. Ті самі правила, що й у referrals.sql
+const dead = o => o.status === "Скасовано" || o.status === "Відмова";
 const BONUS_ST = ["Підтверджено", "Відправлено", "Виконано"];
 const localOrders = () => JSON.parse(localStorage.getItem("r2man_orders") || "[]");
-const myOrders = (l, os) => os.filter(o => String(o.user).toLowerCase() === l && o.status !== "Скасовано");
+const myOrders = (l, os) => os.filter(o => String(o.user).toLowerCase() === l && !dead(o));
 const bonusLocal = (l, os = localOrders()) => Math.max(0, Math.min(1, os.filter(o => o.ref === l && BONUS_ST.includes(o.status)).length) - myOrders(l, os).reduce((s, o) => s + (+o.refUse || 0), 0));
 let myBonus = 0, myCount = 0, bonusFor = "";
 async function loadBonus(){
@@ -538,7 +539,7 @@ function findAcc(v){ const all = users(), l = v.trim().toLowerCase(), ph = normP
   return ph ? Object.keys(all).find(k => all[k].phone===ph) : undefined; }
 async function pwHash(phone, pw){ const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`r2man-user:${phone}:${pw}`)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,"0")).join(""); }
 let accTab = "login";
-const ORDER_ST_CLS = {"Нове":0,"Підтверджено":1,"Відправлено":2,"Виконано":3,"Скасовано":4};
+const ORDER_ST_CLS = {"Нове":0,"Підтверджено":1,"Відправлено":2,"Виконано":3,"Скасовано":4,"Відмова":4};
 function openAccount(tab){ if(tab) accTab = tab; closeProduct(); step = "account"; document.body.classList.add("open"); renderAccount(); }
 function renderAccount(){
   const u = me(), body = $("#drawerBody"), foot = $("#drawerFoot");
@@ -563,7 +564,7 @@ function renderAccount(){
   const mine = all.filter(o => o.user===u.key || (u.phone && normPhone(o.customer?.phone)===u.phone)).reverse();
   $("#drawerTitle").textContent = "Мій акаунт";
   body.innerHTML = `<div class="acc-head"><span class="ava">${esc(u.name.trim()[0]||"R").toUpperCase()}</span><div><b>${esc(u.name)}</b><small>${esc([u.login && "@"+u.login, u.phone].filter(Boolean).join(" · "))}</small></div></div>
-    <div class="acc-stats"><div>${uiIcon("box")}<b>${mine.length}</b><span>замовлення</span></div><div>${uiIcon("wallet")}<b>${money(mine.filter(o=>o.status!=="Скасовано").reduce((s,o)=>s+o.total,0))}</b><span>витрачено</span></div><div>${uiIcon("heart")}<b>${favs.size}</b><span>в обраному</span></div></div>
+    <div class="acc-stats"><div>${uiIcon("box")}<b>${mine.length}</b><span>замовлення</span></div><div>${uiIcon("wallet")}<b>${money(mine.filter(o => !dead(o)).reduce((s,o)=>s+o.total,0))}</b><span>витрачено</span></div><div>${uiIcon("heart")}<b>${favs.size}</b><span>в обраному</span></div></div>
     ${REF.off || REF.bonus ? `<div class="ref-box"><div class="ref-top"><span class="ref-ico">${GIFT}</span><div><b>Приведи друга</b><small>Одноразова акція · поділись своїм посиланням</small></div></div>
       <div class="ref-perks">${REF.off ? `<div><small>Другу</small><b>−${money(REF.off)}</b><em>на перше замовлення</em></div>` : ""}${REF.bonus ? `<div><small>Тобі</small><b>−${money(REF.bonus)}</b><em>на своє замовлення, коли друг замовить</em></div>` : ""}</div>
       ${myBonus && REF.bonus ? `<div class="ref-bal">${GIFT}<span>У тебе <b>−${money(myBonus * REF.bonus)}</b> на наступне замовлення — знижка сама з'явиться в кошику</span></div>` : ""}

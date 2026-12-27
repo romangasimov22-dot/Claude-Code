@@ -4,11 +4,11 @@
 create or replace function ref_bonus(l text) returns int language sql stable security definer set search_path = public as $$
   select greatest(0,
     least(1, (select count(*) from orders where lower(data->>'ref') = lower(l) and data->>'status' in ('Підтверджено', 'Відправлено', 'Виконано')))::int
-    - coalesce((select sum((data->>'refUse')::int) from orders where lower(data->>'user') = lower(l) and coalesce(data->>'status', 'Нове') <> 'Скасовано' and data->>'refUse' ~ '^[0-9]+$'), 0)::int)
+    - coalesce((select sum((data->>'refUse')::int) from orders where lower(data->>'user') = lower(l) and coalesce(data->>'status', 'Нове') not in ('Скасовано', 'Відмова') and data->>'refUse' ~ '^[0-9]+$'), 0)::int)
 $$;
 grant execute on function ref_bonus(text) to anon, authenticated;
 -- 2) Кожне N-те замовлення зі знижкою: скільки нескасованих замовлень уже зробив акаунт
 create or replace function order_count(l text) returns int language sql stable security definer set search_path = public as $$
-  select count(*)::int from orders where lower(data->>'user') = lower(l) and coalesce(data->>'status', 'Нове') <> 'Скасовано'
+  select count(*)::int from orders where lower(data->>'user') = lower(l) and coalesce(data->>'status', 'Нове') not in ('Скасовано', 'Відмова')
 $$;
 grant execute on function order_count(text) to anon, authenticated;

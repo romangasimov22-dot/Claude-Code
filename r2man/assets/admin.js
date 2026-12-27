@@ -5,7 +5,8 @@ const $$ = s => [...document.querySelectorAll(s)];
 const money = n => (+n||0).toLocaleString("uk-UA") + "\u00a0₴"; // нерозривний пробіл — «₴» не переноситься на новий рядок
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const SIZES = ALL_SIZES, TONES = ["pink","dark","light"];
-const ORDER_ST = ["Нове","Підтверджено","Відправлено","Виконано","Скасовано"];
+const ORDER_ST = ["Нове","Підтверджено","Відправлено","Виконано","Скасовано","Відмова"];
+const REFUSE = 150, refused = o => o.status === "Відмова", dead = o => o.status === "Скасовано" || refused(o); // відмова на пошті: продажу немає, а доставка коштує 150 ₴
 const COND = ["Нове","Вживане"], SEASONS = ["Демісезон","Зима","Літо","Всесезон"]; // як на OLX
 const GENDERS = ["Чоловіче","Жіноче","Унісекс"];
 // маржа: ціна продажу мінус закупівля (null — закупівлю не вказано)
@@ -162,7 +163,8 @@ console.assert(clean({price:"100", old:"50", sizes:["M","<b>"], imgs:['x" onerro
 let ovDays = 7, ovFilter = "";
 const DAY = 864e5;
 function range(days, back = 0){ const d = new Date(); d.setHours(0,0,0,0); const to = +d + DAY - back*days*DAY; return [to - days*DAY, to]; }
-const paidIn = ([a,b]) => orders.filter(o => o.status !== "Скасовано" && +new Date(o.date) >= a && +new Date(o.date) < b);
+const paidIn = ([a,b]) => orders.filter(o => !dead(o) && +new Date(o.date) >= a && +new Date(o.date) < b);
+const refusedIn = ([a,b]) => orders.filter(o => refused(o) && +new Date(o.date) >= a && +new Date(o.date) < b);
 const sum = list => list.reduce((s,o) => s + (+o.total||0), 0);
 function delta(cur, prev, label){
   if(!prev) return cur ? `<em class="up">нове за ${label}</em>` : `<em>за ${label}</em>`;
@@ -182,8 +184,8 @@ const attention = () => [
   [cloudOn ? items.filter(p => p.imgs?.some(u => u.startsWith("data:"))).length : 0, "Товарів з фото поза сховищем — сайт вантажиться повільно. Перенести", "migrate", "hot"],
   [items.filter(p => p.hidden).length, "Прихованих товарів", "products:hidden", ""],
 ].filter(a => a[0]);
-// маржа замовлень: рахуємо за поточною закупівлею товарів; товари без закупівлі не враховуються
-const profit = list => list.reduce((s,o) => s + (o.items||[]).reduce((a,i) => { const p = items.find(p => p.id==i.id), c = i.pre && p?.costCn ? p.costCn : p?.cost; return a + (c ? (i.price - c) * (+i.qty||0) : 0); }, 0), 0);
+// маржа замовлень: з EasyDrop — дохід звідти, інші — за поточною закупівлею товарів; товари без закупівлі не враховуються
+const profit = list => list.reduce((s,o) => s + (o.ed ? +o.ed.profit || 0 : 0) + (o.ed ? [] : o.items||[]).reduce((a,i) => { const p = items.find(p => p.id==i.id), c = i.pre && p?.costCn ? p.costCn : p?.cost; return a + (c ? (i.price - c) * (+i.qty||0) : 0); }, 0), 0);
 function renderStats(){
   const fresh = orders.filter(o => !o.status || o.status === "Нове").length;
   $("#newOrders").textContent = fresh; $("#newOrders").hidden = !fresh; $("#prodCount").textContent = items.length;
@@ -194,12 +196,13 @@ function renderStats(){
   const cur = paidIn(range(ovDays)), prev = paidIn(range(ovDays, 1));
   const n = Math.max(7, ovDays), today = range(1)[0];
   const daily = [...Array(n)].map((_,i) => paidIn([today - (n-1-i)*DAY, today - (n-2-i)*DAY]));
+  const net = back => profit(back ? prev : cur) - refusedIn(range(ovDays, back)).length * REFUSE, ref = refusedIn(range(ovDays)).length;
   const avg = l => l.length ? sum(l) / l.length : 0;
   $("#stats").innerHTML = `
     <div class="kpi dark"><small>Виручка ${title}</small><b>${money(sum(cur))}</b>${delta(sum(cur), sum(prev), label)}${spark(daily.map(sum))}</div>
     <div class="kpi"><small>Замовлення ${title}</small><b>${cur.length}</b>${delta(cur.length, prev.length, label)}${spark(daily.map(l => l.length))}</div>
     <div class="kpi"><small>Середній чек</small><b>${money(Math.round(avg(cur)))}</b>${delta(avg(cur), avg(prev), label)}</div>
-    <div class="kpi"><small>Маржа ${title}</small><b>${money(profit(cur))}</b>${delta(profit(cur), profit(prev), label)}</div>`;
+    <div class="kpi"><small>Маржа ${title}</small><b>${money(net(0))}</b>${ref ? `<em class="dn">відмов: ${ref} · −${money(ref * REFUSE)}</em>` : delta(net(0), net(1), label)}</div>`;
   if(!$("#vOverview").hidden) renderOverview();
 }
 const dayKey = d => { const x = new Date(d); return `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`; };
@@ -212,17 +215,17 @@ function renderOverview(){
   const list = orders.map((o,k) => ({o,k})).filter(({o}) => !ovFilter || (o.status||"Нове")===ovFilter).slice(-6).reverse();
   const pic = i => { const p = items.find(x => x.id==i.id); return `<span class="pic ${p?.tone||"light"}">${p ? thumb(p) : svg("tee")}</span>`; };
   $("#lastOrders").innerHTML = list.length ? `<table class="ovt"><thead><tr><th>Клієнт</th><th>Товари</th><th>Джерело</th><th>Статус</th><th>Сума</th><th>Коли</th></tr></thead><tbody>${list.map(({o,k}) =>
-    `<tr data-oopen="${k}"><td><div class="cl"><span class="ava">${esc((o.customer?.name||"?")[0])}</span><div><b>${esc(o.customer?.name)}</b><small>№ ${esc(o.id)} · ${esc(o.customer?.city||"")}</small></div></div></td><td><div class="pics">${(o.items||[]).slice(0,3).map(pic).join("")}</div></td><td>${srcPill(src(o))}</td><td>${stPill(o.status||"Нове")}</td><td class="num">${money(o.total)}</td><td class="mut">${ago(o.date)}</td></tr>`).join("")}</tbody></table>`
+    `<tr data-oopen="${k}"><td><div class="cl"><span class="ava">${esc((o.customer?.name||"?")[0])}</span><div><b>${esc(o.customer?.name)}</b><small>№ ${esc(o.id)} · ${esc(o.customer?.city||"")}</small></div></div></td><td><div class="pics">${(o.items||[]).slice(0,3).map(pic).join("")}</div></td><td>${srcPill(src(o))}</td><td>${stPill(o.status||"Нове")}</td><td class="num">${refused(o) ? `<span class="danger">−${money(REFUSE)}</span>` : money(o.total)}</td><td class="mut">${ago(o.date)}</td></tr>`).join("")}</tbody></table>`
     : `<p class="hint">Замовлень немає</p>`;
   const low = items.filter(p => !p.hidden && !p.cost).slice(0,5);
   $("#lowList").innerHTML = low.length ? low.map(p => `<button class="low-it" data-ed="${p.id}"><span class="th pic ${p.tone}">${thumb(p)}</span><span><b>${esc(p.name)}</b><small>${esc(p.brand)} · ${money(p.price)}</small></span><em>${money(p.price)}</em></button>`).join("") : `<p class="ok-msg">У всіх товарів є закупівля</p>`;
   const d14 = [...Array(14)].map((_,i) => { const d = new Date(); d.setDate(d.getDate()-13+i); return d; });
-  const sums = d14.map(d => orders.filter(o => o.status!=="Скасовано" && dayKey(o.date)===dayKey(d)).reduce((s,o) => s+(o.total||0), 0));
+  const sums = d14.map(d => orders.filter(o => !dead(o) && dayKey(o.date)===dayKey(d)).reduce((s,o) => s+(o.total||0), 0));
   const max = Math.max(1, ...sums);
   $("#chartSum").textContent = money(sums.reduce((a,b)=>a+b,0));
   $("#chart").innerHTML = d14.map((d,i) => `<div class="bar-c" title="${d.toLocaleDateString("uk-UA")}: ${money(sums[i])}"><i style="height:${Math.max(sums[i]?4:0, sums[i]/max*100)}%"></i><span>${d.getDate()}</span></div>`).join("");
   const sold = {};
-  orders.filter(o => o.status!=="Скасовано").forEach(o => (o.items||[]).forEach(i => { const k = `${i.brand} ${i.name}`; sold[k] = (sold[k]||0) + (+i.qty||0); }));
+  orders.filter(o => !dead(o)).forEach(o => (o.items||[]).forEach(i => { const k = `${i.brand} ${i.name}`; sold[k] = (sold[k]||0) + (+i.qty||0); }));
   const top = Object.entries(sold).sort((a,b) => b[1]-a[1]).slice(0,5);
   $("#topSold").innerHTML = top.length ? top.map(([n,q]) => `<li><span>${esc(n)}</span><b>${q} шт</b></li>`).join("") : `<p class="hint">Ще немає продажів</p>`;
 }
@@ -504,7 +507,7 @@ const orderText = o => { const c = o.customer||{}; return `Замовлення 
 // ---------- замовлення: таблиця + картка вибраного ----------
 let oSel = null; // індекс вибраного замовлення в orders
 const ago = d => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 1 ? "щойно" : m < 60 ? `${m} хв` : m < 1440 ? `${Math.round(m/60)} год` : m < 2880 ? "вчора" : `${Math.round(m/1440)} дн`; };
-const ST_CLS = ["new","conf","sent","done","cancel"];
+const ST_CLS = ["new","conf","sent","done","cancel","refuse"];
 const stPill = s => `<span class="spill s-${ST_CLS[ORDER_ST.indexOf(s)]}">${esc(s)}</span>`;
 const srcPill = s => `<span class="spill src-${{OLX:"olx",Instagram:"ig",TikTok:"tt","Сайт":"site"}[s] || "other"}">${esc(s)}</span>`;
 function filteredOrders(){
@@ -525,7 +528,7 @@ function renderOrders(){
       <td><b>${esc(o.id)}</b></td>
       <td><div class="who"><span class="ava">${esc((c.name||"?").trim()[0]||"?").toUpperCase()}</span><div><b>${esc(c.name)}</b><small>${esc(c.phone)}${c.city ? " · " + esc(c.city) : ""}</small></div></div></td>
       <td class="oitems" title="${esc(its.map(i => `${i.name} · ${i.size} × ${i.qty}`).join("\n"))}">${esc(its[0] ? `${its[0].name} · ${its[0].size}${its[0].color ? " · " + its[0].color : ""}` : "")}${its.length > 1 ? ` <em>+${its.length-1}</em>` : ""}</td>
-      <td>${srcPill(src(o))}</td><td>${stPill(o.status||"Нове")}</td><td><b>${money(o.total)}</b></td><td class="muted">${ago(o.date)}</td></tr>`; }).join("")
+      <td>${srcPill(src(o))}</td><td>${stPill(o.status||"Нове")}</td><td>${refused(o) ? `<b class="danger">−${money(REFUSE)}</b>` : `<b>${money(o.total)}</b>`}</td><td class="muted">${ago(o.date)}</td></tr>`; }).join("")
     : `<tr><td colspan="7" class="empty-row">Замовлень немає</td></tr>`;
   renderPanel();
   renderStats();
@@ -540,7 +543,7 @@ function renderPanel(){
   if(!o){ P.innerHTML = `<p class="empty-row">Вибери замовлення зліва</p>`; return; }
   const k = oSel, c = o.customer || {}, s = o.status || "Нове", i = ORDER_ST.indexOf(s);
   const mine = orders.filter(x => phoneKey(x.customer?.phone) && phoneKey(x.customer?.phone)===phoneKey(c.phone));
-  const spent = mine.filter(x => x.status!=="Скасовано").reduce((a,x) => a + (x.total||0), 0);
+  const spent = mine.filter(x => !dead(x)).reduce((a,x) => a + (x.total||0), 0);
   const next = i < 3 ? ORDER_ST[i+1] : null;
   const hist = o.history?.length ? o.history : [{t:`Створено · ${src(o)}`, d:o.date}];
   P.innerHTML = `<article class="ord printing-target">
@@ -549,14 +552,14 @@ function renderPanel(){
     <div class="op-box"><ul class="op-items">${(o.items||[]).map(it => `<li>${!it.id ? "" : items.some(p => p.id==it.id) ? `<button class="osku" data-goprod="${it.id}" title="Показати у «Товарах»">${sku(it.id)}</button>` : `<span class="osku gone" title="Товар видалено">${sku(it.id)}</span>`}<span class="oname">${esc(it.brand)} ${esc(it.name)}<small>розмір ${esc(it.size)}${it.color ? ` · ${esc(it.color)}` : ""} × ${it.qty}${it.pre ? " · під замовлення" : ""}</small>${priceOff(o, it) ? `<small class="pwarn">⚠ у каталозі ${money(priceOff(o, it))} — перевір ціну</small>` : ""}</span><b>${money(it.price*it.qty)}</b></li>`).join("")}</ul>
       ${o.ref ? `<p class="op-ref"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:4px"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>За запрошенням <b>@${esc(o.ref)}</b>${o.refOff ? ` · знижка −${money(o.refOff)}` : ""}${mine.some(x => x !== o && x.date < o.date) ? ` <span class="danger">· ⚠ цей телефон уже замовляв — знижка лише на перше замовлення</span>` : ""}</p>` : ""}
       ${o.refUse ? `<p class="op-ref">Знижка «Приведи друга» <b>−${money(o.refUseOff || refBonus())}</b> · @${esc(o.user || "")}${(() => { const x = refStats().find(r => r.login === String(o.user).toLowerCase()); return x && x.used > Math.min(1, x.earned) ? ` <span class="danger">· ⚠ акція одноразова або друг ще не має підтвердженого замовлення — перевір</span>` : ""; })()}</p>` : ""}
-      ${o.loyalOff ? `<p class="op-ref">Кожне ${setN("loyalN", 5)}-те замовлення <b>−${money(o.loyalOff)}</b>${(() => { const N = setN("loyalN", 5), u = String(o.user || "").toLowerCase(), n = orders.filter(x => x !== o && String(x.user || "").toLowerCase() === u && x.status !== "Скасовано" && x.date < o.date).length; return u && N > 0 && (n + 1) % N === 0 ? ` · це ${n + 1}-те замовлення @${esc(u)}` : ` <span class="danger">· ⚠ це ${n + 1}-те замовлення @${esc(u)} — перевір</span>`; })()}</p>` : ""}
-      <div class="op-total"><span>Разом</span><b>${money(o.total)}</b></div>${(o.items||[]).some(it => it.pre) ? `<p class="muted pre-dep">Передоплата 50% за товари під замовлення: <b>${money(Math.round((o.items||[]).filter(it => it.pre).reduce((a, it) => a + it.price*it.qty, 0) / 2))}</b></p>` : ""}${src(o) === "Сайт" && o.total !== (o.items||[]).reduce((a, it) => a + it.price*it.qty, 0) ? `<p class="pwarn">⚠ Сума не збігається з товарами — замовлення могли підробити</p>` : ""}</div>
+      ${o.loyalOff ? `<p class="op-ref">Кожне ${setN("loyalN", 5)}-те замовлення <b>−${money(o.loyalOff)}</b>${(() => { const N = setN("loyalN", 5), u = String(o.user || "").toLowerCase(), n = orders.filter(x => x !== o && String(x.user || "").toLowerCase() === u && !dead(x) && x.date < o.date).length; return u && N > 0 && (n + 1) % N === 0 ? ` · це ${n + 1}-те замовлення @${esc(u)}` : ` <span class="danger">· ⚠ це ${n + 1}-те замовлення @${esc(u)} — перевір</span>`; })()}</p>` : ""}
+      <div class="op-total"><span>Разом</span><b>${refused(o) ? `<s class="muted">${money(o.total)}</s>` : money(o.total)}</b></div>${refused(o) ? `<div class="op-total danger"><span>Відмова, доставка</span><b>−${money(REFUSE)}</b></div>` : ""}${(o.items||[]).some(it => it.pre) ? `<p class="muted pre-dep">Передоплата 50% за товари під замовлення: <b>${money(Math.round((o.items||[]).filter(it => it.pre).reduce((a, it) => a + it.price*it.qty, 0) / 2))}</b></p>` : ""}${src(o) === "Сайт" && o.total !== (o.items||[]).reduce((a, it) => a + it.price*it.qty, 0) ? `<p class="pwarn">⚠ Сума не збігається з товарами — замовлення могли підробити</p>` : ""}</div>
     <div class="op-box"><b class="op-h">Доставка<button class="abtn ghost sm" data-npcopy="${k}" title="Ім'я, телефон, місто й відділення — для накладної">Копіювати для НП</button></b><p class="muted">${esc(c.phone)} · ${esc(c.city||"—")}${c.branch ? `, НП ${esc(c.branch)}` : ""} · ${esc(c.pay||"")}${c.msgr ? ` · підтвердити в <b>${esc(c.msgr)}</b>` : ""}</p>${c.comment ? `<p class="muted">«${esc(c.comment)}»</p>` : ""}
       <form class="ttn" data-ttn="${k}"><input name="ttn" inputmode="numeric" placeholder="Номер ТТН" value="${esc(o.ttn||"")}"><button class="abtn sm" type="submit">Зберегти</button></form>
       ${o.ttn ? `<a class="track" href="https://novaposhta.ua/tracking/?cargo_number=${encodeURIComponent(o.ttn)}" target="_blank" rel="noopener">Відстежити посилку ↗</a>` : ""}</div>
     ${o.ed ? `<div class="op-box"><b class="op-h">EasyDrop № ${esc(o.ed.id)}</b><p class="muted">${esc([o.ed.name, o.ed.mark].filter(Boolean).join(" · "))}</p><p class="muted">Дроп-ціна <b>${money(o.ed.drop)}</b> · твій дохід <b>${money(o.ed.profit)}</b></p></div>` : ""}
     <div class="op-box"><b>Нотатка</b><textarea class="onote" data-onote="${k}" rows="2" placeholder="Домовились, передзвонити після 18:00…">${esc(o.note||"")}</textarea></div>
-    <div class="op-box"><b>Історія</b><ol class="tl">${hist.map(h => `<li><i></i>${esc(h.t)}<small>${new Date(h.d).toLocaleString("uk-UA",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small></li>`).join("")}${ORDER_ST.slice(i+1, 4).map(x => s==="Скасовано" ? "" : `<li class="todo"><i></i>${x}</li>`).join("")}</ol></div>
+    <div class="op-box"><b>Історія</b><ol class="tl">${hist.map(h => `<li><i></i>${esc(h.t)}<small>${new Date(h.d).toLocaleString("uk-UA",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small></li>`).join("")}${ORDER_ST.slice(i+1, 4).map(x => dead(o) ? "" : `<li class="todo"><i></i>${x}</li>`).join("")}</ol></div>
     <div class="op-act">${next ? `<button class="abtn" data-onext="${k}">${{"Підтверджено":"Підтвердити","Відправлено":"Відправлено","Виконано":"Виконано"}[next]} →</button>` : ""}
       <select data-ost="${k}" aria-label="Статус">${ORDER_ST.map(x => `<option ${x===s?'selected':''}>${x}</option>`).join("")}</select>
       <button class="abtn ghost sm" data-oprint="${k}">Друк</button><button class="abtn ghost sm" data-ocopy="${k}">Копія</button><button class="abtn ghost sm danger" data-odel="${k}">Видалити</button></div>
@@ -569,9 +572,9 @@ function setStatus(k, s){
 }
 // Excel відкриває CSV з крапкою з комою і BOM
 $("#oExport").onclick = () => {
-  const rows = [["№","Дата","Джерело","Статус","Клієнт","Телефон","Місто","НП","Оплата","Месенджер","Товари","Сума","ТТН","Нотатка"],
+  const rows = [["№","Дата","Джерело","Статус","Клієнт","Телефон","Місто","НП","Оплата","Месенджер","Товари","Сума","Збиток","ТТН","Нотатка"],
     ...filteredOrders().map(({o}) => { const c = o.customer||{}; return [o.id, new Date(o.date).toLocaleString("uk-UA"), src(o), o.status||"Нове", c.name, c.phone, c.city, c.branch, c.pay, c.msgr,
-      (o.items||[]).map(i => `${i.brand} ${i.name} ${i.size}${i.color ? " " + i.color : ""} ×${i.qty}`).join(", "), o.total, o.ttn||"", o.note||""]; })];
+      (o.items||[]).map(i => `${i.brand} ${i.name} ${i.size}${i.color ? " " + i.color : ""} ×${i.qty}`).join(", "), o.total, refused(o) ? -REFUSE : "", o.ttn||"", o.note||""]; })];
   download(`r2man-orders-${new Date().toISOString().slice(0,10)}.csv`, "\ufeff" + rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n"), "text/csv");
 };
 
@@ -762,7 +765,7 @@ function renderClients(){
   const map = {};
   orders.forEach(o => { const c = o.customer||{}, k = phoneKey(c.phone) || c.name; if(!k) return;
     const x = map[k] ||= {name:c.name, phone:c.phone, city:c.city, n:0, sum:0, last:o.date, srcs:new Set(), users:new Set()};
-    x.n++; if(o.status!=="Скасовано") x.sum += o.total||0; x.srcs.add(src(o)); if(o.user) x.users.add(String(o.user).toLowerCase());
+    x.n++; if(!dead(o)) x.sum += o.total||0; x.srcs.add(src(o)); if(o.user) x.users.add(String(o.user).toLowerCase());
     if(o.date >= x.last){ x.last = o.date; x.name = c.name || x.name; x.city = c.city || x.city; } });
   for(const a of accounts){ const d = a.data || {}, own = map[phoneKey(d.phone)];
     // самого номера мало: хтось міг вказати чужий телефон — потрібне ще те саме ім'я або замовлення з цього акаунта
@@ -1265,7 +1268,7 @@ function refStats(){
   const by = {}, get = l => by[l] ||= {login:l, n:0, earned:0, used:0};
   for(const o of orders){
     if(o.ref){ const x = get(o.ref); x.n++; if(REF_ST.includes(o.status)) x.earned++; }
-    if(+o.refUse && o.user && o.status !== "Скасовано") get(String(o.user).toLowerCase()).used += +o.refUse;
+    if(+o.refUse && o.user && !dead(o)) get(String(o.user).toLowerCase()).used += +o.refUse;
   }
   return Object.values(by).map(x => ({...x, left: Math.max(0, Math.min(1, x.earned) - x.used)})) // одноразова акція.sort((a,b) => b.left - a.left || b.n - a.n);
 }

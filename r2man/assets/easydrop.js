@@ -10,19 +10,21 @@ async function edGet(path){
   return r.json();
 }
 // коди Нової Пошти, зведені до статусів CRM
-const ED_NP = [["Виконано", [9, 10, 11, 106]], ["Скасовано", [102, 103]], ["Відправлено", [4, 5, 6, 7, 8, 12, 14, 41, 101, 104, 111, 112]]];
+const ED_NP = [["Виконано", [9, 10, 11, 106]], ["Відправлено", [4, 5, 6, 7, 8, 12, 14, 41, 101, 104, 111, 112]]];
 function edStatus(cat, st){
+  if(cat !== "new" && cat !== "declined" && (st?.codes.some(c => c === 102 || c === 103) || /відмов/i.test(st?.name))) return "Відмова"; // і коли посилку вже оформили як повернення
   if(cat === "returned" || cat === "declined") return "Скасовано";
   if(cat === "new") return "Нове";
-  return ED_NP.find(([, codes]) => codes.some(c => st?.codes.includes(c)))?.[0] || (/отримано/i.test(st?.name) ? "Виконано" : /відмов|відхил|видален/i.test(st?.name) ? "Скасовано" : "Підтверджено");
+  return ED_NP.find(([, codes]) => codes.some(c => st?.codes.includes(c)))?.[0] || (/отримано/i.test(st?.name) ? "Виконано" : /відхил|видален/i.test(st?.name) ? "Скасовано" : "Підтверджено");
 }
 console.assert(edStatus("accepted", {name:"Отримано", codes:[9,10]}) === "Виконано" && edStatus("accepted", {name:"У дорозі", codes:[4,5]}) === "Відправлено"
-  && edStatus("accepted") === "Підтверджено" && edStatus("new") === "Нове" && edStatus("returned", {name:"Отримано", codes:[9]}) === "Скасовано", "edStatus");
+  && edStatus("accepted") === "Підтверджено" && edStatus("new") === "Нове" && edStatus("returned", {name:"Отримано", codes:[9]}) === "Скасовано"
+  && edStatus("returned", {name:"Відмова", codes:[102]}) === "Відмова" && edStatus("accepted", {name:"Відмова", codes:[103]}) === "Відмова", "edStatus");
 // замовлення, яке вже є в CRM (з сайту, OLX…): та сама ТТН або той самий телефон, оформлене не раніше ніж за 14 днів до EasyDrop
 function edMatch(list, r){
   const ph = phoneKey(r.person_phone), t = new Date(r.date_created);
   return list.find(o => !o.ed && r.ttn && o.ttn === r.ttn)
-    || (ph.length === 9 ? list.filter(o => { const d = t - new Date(o.date); return !o.ed && o.status !== "Скасовано" && phoneKey(o.customer?.phone) === ph && d > -864e5 && d < 14 * 864e5; })
+    || (ph.length === 9 ? list.filter(o => { const d = t - new Date(o.date); return !o.ed && !dead(o) && phoneKey(o.customer?.phone) === ph && d > -864e5 && d < 14 * 864e5; })
       .sort((a, b) => Math.abs(t - new Date(a.date)) - Math.abs(t - new Date(b.date)))[0] : undefined);
 }
 // rows — позиції з GET /order/ (один товар одного розміру); names: "i<id>" / "s<id>" → {brand, name, sku} / розмір
