@@ -8,10 +8,10 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/base.css?v=20261229b">
-<link rel="stylesheet" href="assets/t-street.css?v=20261229b">
-<link rel="stylesheet" href="assets/admin.css?v=20261229b">
-<script src="assets/theme.js?v=20261229b" data-admin></script>
+<link rel="stylesheet" href="assets/base.css?v=20261229c">
+<link rel="stylesheet" href="assets/t-street.css?v=20261229c">
+<link rel="stylesheet" href="assets/admin.css?v=20261229c">
+<script src="assets/theme.js?v=20261229c" data-admin></script>
 </head>
 <body class="t-street adm">
 
@@ -193,7 +193,7 @@
       <h3>Товари з EasyDrop</h3>
       <p class="hint">У кабінеті EasyDrop зроби «Експорт товарів на Prom» (YML) і встав посилання або вибери скачаний файл. Нові товари додаються прихованими. За посиланням CRM щогодини, поки відкрита, оновлює розміри й закупівлю та ховає те, чого немає в наявності.</p>
       <label class="fl">Посилання на YML<input name="url" type="password" autocomplete="off" maxlength="1000"></label>
-      <label class="fl">Націнка, %<input name="mk" type="number" min="0" max="500" step="1" inputmode="numeric" placeholder="0"><small>Більше 0 — ціна з файлу стане закупівлею. 0 — ціна з файлу одразу для покупця.</small></label>
+      <label class="fl">Націнка, ₴<input name="uah" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="500"><small>Додається до ціни з файлу, а сама ціна з файлу стає закупівлею. 0 — ціна з файлу одразу для покупця.</small></label>
       <p class="hint" id="edFeedSt" role="status"></p>
       <div class="io-btns"><button class="abtn" type="submit">Отримати товари</button><label class="abtn ghost">Вибрати файл<input type="file" id="edFile" accept=".xml,.yml,.yaml,text/xml,application/xml" hidden></label><button class="abtn ghost danger" type="button" id="edFeedOff">Прибрати посилання</button></div>
     </form>
@@ -383,12 +383,12 @@
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="assets/icons.js?v=20261229b"></script>
-<script src="assets/products.js?v=20261229b"></script>
-<script src="assets/config.js?v=20261229b"></script>
-<script src="assets/vendor/supabase.js?v=20261229b"></script>
-<script src="assets/cloud.js?v=20261229b"></script>
-<script src="assets/admin.js?v=20261229b"></script>
-<script src="assets/easydrop.js?v=20261229b"></script>
+<script src="assets/icons.js?v=20261229c"></script>
+<script src="assets/products.js?v=20261229c"></script>
+<script src="assets/config.js?v=20261229c"></script>
+<script src="assets/vendor/supabase.js?v=20261229c"></script>
+<script src="assets/cloud.js?v=20261229c"></script>
+<script src="assets/admin.js?v=20261229c"></script>
+<script src="assets/easydrop.js?v=20261229c"></script>
 </body>
 </html>

@@ -636,10 +636,10 @@ function mydropParse(xml, markup = 0, known = new Set(), who = "MyDrop"){
   for(const g of groups.values()){
     if(known.has(g.sku)){ skipped++; continue; }
     const hay = `${g.cat} ${g.name}`.toLowerCase(), m = DROP_KEYS.find(([k]) => hay.includes(k));
-    const price = markup > 0 ? Math.round(g.price * (1 + markup / 100) / 10) * 10 : g.price;
+    const price = g.price && g.price + markup; // націнка в гривнях
     const gen = `${g.gender} ${hay}`.toLowerCase();
     list.push(clean({id: id++, name: g.name.replace(new RegExp(`\\s*${g.brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*`, "i"), " ").trim() || g.name, brand: g.brand,
-      price, old: g.old > g.price ? Math.round(g.old * price / g.price) : 0, cost: markup > 0 ? g.price : 0,
+      price, old: g.old > g.price ? g.old + markup : 0, cost: markup > 0 ? g.price : 0,
       cat: m?.[1] || "", sub: m?.[2] || "", icon: SUB_ICON[m?.[2]] || CAT_ICON[m?.[1]] || "tee",
       sizes: uniq((g.live?.length ? g.live : g.sizes).flatMap(s => s.split(/[,;]/)).map(s => s.trim()).filter(Boolean)), colors: uniq(g.colors.map(c => c[0].toUpperCase() + c.slice(1).toLowerCase())),
       imgs: uniq(g.imgs).slice(0, 12), desc: plain(g.desc), material: g.material,
@@ -651,7 +651,7 @@ function mydropParse(xml, markup = 0, known = new Set(), who = "MyDrop"){
 }
 $("#mydrop").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = ""; if(!f) return;
-  const m = prompt("Націнка, % (0 — ціна як у файлі MyDrop; інакше ціна з файлу стане собівартістю)", "0");
+  const m = prompt("Націнка, ₴ на кожен товар (0 — ціна як у файлі MyDrop; інакше ціна з файлу стане закупівлею)", "0");
   if(m === null) return;
   let r;
   try { r = mydropParse(await f.text(), Math.max(0, +m || 0), new Set(items.flatMap(p => (p.sups || []).filter(x => x.s === "MyDrop").map(x => x.sku)))); }

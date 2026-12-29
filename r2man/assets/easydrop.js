@@ -152,7 +152,7 @@ async function edItems(xml, manual){
       edFeedSay("Завантажую товари…"); const res = await fetch(u, {credentials: "omit"}); if(!res.ok) throw Error(`EasyDrop не віддав файл (помилка ${res.status})`);
       xml = await res.text();
     }
-    let r; try { r = mydropParse(xml, edFeed().mk || 0, new Set(), "EasyDrop"); } catch { throw Error("Це не YML-файл з товарами. Посилання має відкривати сам файл, а не сторінку кабінету"); }
+    let r; try { r = mydropParse(xml, edFeed().uah || 0, new Set(), "EasyDrop"); } catch { throw Error("Це не YML-файл з товарами. Посилання має відкривати сам файл, а не сторінку кабінету"); }
     if(!manual && busy()) return;
     const m = edMerge(items, r), add = manual && m.fresh.length && confirm(`У файлі ${r.total} товарів, з них нових: ${m.fresh.length}.\nДодати нові як приховані? Перевір категорію, ціну й фото, а тоді відкрий їх на сайті.`);
     if(add){ let id = nextId(); items.push(...m.fresh.map(p => ({...p, id: id++}))); }
@@ -164,11 +164,11 @@ async function edItems(xml, manual){
   finally { edFeedRun = false; }
 }
 function edFeedKeep(){
-  const f = $("#edFeed"), old = edFeed(), url = f.url.value.trim() || old.url || "", mk = Math.min(500, Math.max(0, +f.mk.value || 0));
+  const f = $("#edFeed"), old = edFeed(), url = f.url.value.trim() || old.url || "", uah = Math.min(100000, Math.max(0, Math.round(+f.uah.value || 0)));
   if(url && !edUrlOk(url)){ toast("Посилання має бути з https://easydrop.one"); return false; }
-  localStorage.setItem(ED_FEED, JSON.stringify({url, mk})); f.url.value = ""; edFeedUi(); return true;
+  localStorage.setItem(ED_FEED, JSON.stringify({url, uah})); f.url.value = ""; edFeedUi(); return true;
 }
-function edFeedUi(){ const f = $("#edFeed"), d = edFeed(); f.url.placeholder = d.url ? "Посилання збережено" : "https://easydrop.one/…"; f.mk.value = d.mk || ""; $("#edFeedOff").hidden = !d.url; if(!d.url) edFeedSay(""); }
+function edFeedUi(){ const f = $("#edFeed"), d = edFeed(); f.url.placeholder = d.url ? "Посилання збережено" : "https://easydrop.one/…"; f.uah.value = d.uah || ""; $("#edFeedOff").hidden = !d.url; if(!d.url) edFeedSay(""); }
 $("#edFeed").addEventListener("submit", e => { e.preventDefault(); if(edFeedKeep()) edItems("", true); });
 $("#edFile").addEventListener("change", async e => { const f = e.target.files[0]; e.target.value = ""; if(f && edFeedKeep()) edItems(await f.text(), true); });
 $("#edFeedOff").onclick = () => { if(!confirm("Прибрати посилання? Товари в CRM залишаться, але наявність більше не оновлюватиметься.")) return; [ED_FEED, ED_FEED_T].forEach(k => localStorage.removeItem(k)); edFeedUi(); };
