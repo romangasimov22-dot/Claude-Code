@@ -121,7 +121,7 @@ function matches(p){
 }
 const SORTS = {
   pop: (a,b) => !!b.top - !!a.top,
-  new: (a,b) => !!b.isNew - !!a.isNew,
+  new: (a,b) => (+b.added||0) - (+a.added||0),
   asc: (a,b) => a.price - b.price,
   desc:(a,b) => b.price - a.price,
   sale:(a,b) => sale(b) - sale(a),
@@ -231,7 +231,7 @@ $("#cntNew").textContent = PRODUCTS.filter(p => p.isNew).length;
 // банер (bento): найбільша знижка, плитка знижок, цифри магазину і дві новинки — все з каталогу
 {
   const bxCard = (p, cls) => `<a class="bx-p ${cls} ${p.tone}${photos(p).length ? " ph" : ""}" href="#product-${p.id}"><span class="bx-art">${art(p)}</span>
-    <span class="bx-cap"><small>${esc(p.brand)}</small><b>${esc(p.name)}</b><em>${money(p.price)}${p.old ? `<s>${money(p.old)}</s>` : ""}</em>${cls === "big" ? "<u>Дивитись →</u>" : ""}</span><i>${p.old ? `−${sale(p)}%` : "NEW"}</i></a>`;
+    <span class="bx-cap"><small>${esc(p.brand)}</small><b>${esc(p.name)}</b><em>${money(p.price)}${p.old ? `<s>${money(p.old)}</s>` : ""}</em>${cls === "big" ? "<u>Дивитись →</u>" : ""}</span>${p.old || p.isNew || p.top ? `<i>${p.old ? `−${sale(p)}%` : p.isNew ? "NEW" : "TOP"}</i>` : ""}</a>`.replace('loading="lazy"', 'fetchpriority="high"');
   const hot = [...PRODUCTS].sort((x, y) => sale(y) - sale(x))[0];
   const fresh = PRODUCTS.filter(p => p.isNew && p !== hot).slice(0, 2);
   const onSale = PRODUCTS.filter(p => p.old).length;
@@ -245,6 +245,9 @@ $("#cntNew").textContent = PRODUCTS.filter(p => p.isNew).length;
     + fresh.map(p => bxCard(p, "sm")).join(""));
 }
 $("#cntSale").textContent = PRODUCTS.filter(p => p.old).length;
+if(PRODUCTS.length && !PRODUCTS.some(p => p.old)) document.querySelectorAll('[data-quick="sale"]').forEach(b => b.classList.contains("bx-btn") ? (b.dataset.quick = "new", b.textContent = "Новинки") : b.hidden = true); // знижок немає — не ведемо в порожній каталог
+{ const n = {}; PRODUCTS.forEach(p => n[p.brand] = (n[p.brand]||0) + 1); const top = Object.keys(n).sort((a,b) => n[b] - n[a]).slice(0, 4);
+  if(top.length > 3) $(".bx-main p").textContent = `${top.join(", ")} та інші бренди в одному місці. Відправка в день замовлення.`; }
 $("#cntPre").textContent = PRODUCTS.filter(p => p.pre || mix(p)).length;
 { // банер «Зимовий одяг» — лише коли є товари з сезоном «Зима»
   const n = PRODUCTS.filter(p => p.season==="Зима").length;
@@ -363,7 +366,6 @@ const io = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting)
 document.querySelectorAll(".reveal").forEach(el => io.observe(el));
 
 // ---------- кошик ----------
-const fullName = p => p.name.toLowerCase().startsWith(p.brand.toLowerCase()) ? p.name : `${p.brand} ${p.name}`;
 console.assert(fullName({brand:"Nike", name:"Nike Air Max"}) === "Nike Air Max" && fullName({brand:"Nike", name:"Air Max"}) === "Nike Air Max", "fullName()");
 // «Текстиль,нубук,шкіра.» → «Текстиль, нубук, шкіра»
 const tidy = v => String(v).replace(/\s*,\s*/g, ", ").replace(/\.$/, "");
@@ -654,7 +656,7 @@ document.addEventListener("click", e => {
   else if(d.acc){ if(step!=="account") step="account"; accTab = d.acc; renderAccount(); }
   else if(t.id==="logoutBtn"){ localStorage.removeItem("r2man_user"); accTab = "login"; renderAccount(); toast("Ти вийшов з акаунта"); }
   else if(t.id==="themeBtn"){ const dark = document.documentElement.dataset.theme !== "dark"; document.documentElement.dataset.theme = dark ? "dark" : ""; localStorage.setItem("r2man_theme", dark ? "dark" : "light"); }
-  else if(d.quick){ resetFilters(); f.flags.add(d.quick); renderCatalog(); closeAll(); $("#catalog").scrollIntoView({behavior:"smooth"}); }
+  else if(d.quick){ resetFilters(); if(d.quick === "new"){ f.sort = $("#sort").value = $("#sort2").value = "new"; } else f.flags.add(d.quick); renderCatalog(); /* «Новинки» — сортування, а не фільтр: інакше через 3 дні без нових товарів розділ порожній */ closeAll(); $("#catalog").scrollIntoView({behavior:"smooth"}); }
   else if(d.cattile){ resetFilters(); f.cats.add(d.cattile); renderCatalog(); $("#catalog").scrollIntoView({behavior:"smooth"}); }
   else if(t.id==="sgAll"){ hideSuggest(); $("#catalog").scrollIntoView({behavior:"smooth"}); }
   else if(t.id==="tbCatalog") $("#catalog").scrollIntoView({behavior:"smooth"});
@@ -855,7 +857,8 @@ if(REF.off || REF.bonus){
 $("#sort2").innerHTML = $("#sort").innerHTML; $("#sort2").value = f.sort;
 $("#cfBtn").onclick = () => $("#openFilters").click();
 { let gridIn = false, barIn = true;
-  const upd = () => { const on = gridIn && !barIn; $("#catFloat").classList.toggle("show", on); $("#catFloat").setAttribute("aria-hidden", !on); $("#catFloat").querySelectorAll("button,select").forEach(x => x.tabIndex = on ? 0 : -1); };
-  new IntersectionObserver(([e]) => { gridIn = e.isIntersecting; upd(); }).observe($("#grid"));
-  new IntersectionObserver(([e]) => { barIn = e.isIntersecting; upd(); }).observe($("#openFilters")); }
+  const upd = () => { const on = gridIn && !barIn && !($("#moreBtn")?.getBoundingClientRect().top < innerHeight); /* не накривати «Показати ще» */ $("#catFloat").classList.toggle("show", on); $("#catFloat").setAttribute("aria-hidden", !on); $("#catFloat").querySelectorAll("button,select").forEach(x => x.tabIndex = on ? 0 : -1); };
+  new IntersectionObserver(([e]) => { gridIn = e.isIntersecting; upd(); }, {rootMargin: "-90% 0px 0px 0px"}).observe($("#grid"));
+  new IntersectionObserver(([e]) => { barIn = e.isIntersecting; upd(); }).observe($("#openFilters"));
+  addEventListener("scroll", upd, {passive:true}); }
 window.R2_READY = true; // дійшли до кінця без помилок — boot.js перевіряє

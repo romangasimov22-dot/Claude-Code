@@ -1365,3 +1365,29 @@ html::-webkit-scrollbar-button,.t-street ::-webkit-scrollbar-button{display:none
 .t-street #drawerFoot:has(#closeDone) .btn:not(:only-child){padding-inline:8px;font-size:14.5px}
 @media(max-width:374px){.t-street .item{grid-template-columns:76px minmax(0,1fr) auto}.t-street .item .thumb{width:76px;height:96px}.t-street .acc-stats b{font-size:17px}}
 @media(max-width:374px){#drawerFoot:has(#closeDone){grid-template-columns:1fr!important}}
+
+/* ===== 2026-12-29: щільніший ритм сторінки, цифри магазину в рядок, читабельні кнопки ===== */
+.bx-p.big.ph{background:#1b1b19}
+.t-street :is(.pm-box,.reviews,.catalog) .btn.ghost:hover{color:#0b0b0b}
+.catalog{padding-bottom:64px}.s-about{padding:56px 0 40px}.s-points{margin-top:28px}.faq{padding-bottom:56px}.s-foot{margin-top:0}
+.faq .sec-head a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:4px}
+.rev-row:has(>:only-child){grid-auto-columns:minmax(0,1fr)}
+.card-fav svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
+@media(min-width:801px){.pm-extra{display:contents}.pm-specs{grid-column:1;grid-row:2;align-self:start;margin:4px 16px 24px}
+  .pm-extra>:not(.pm-specs){grid-column:1/-1;margin-inline:16px}.pm-extra>:last-child{margin-bottom:24px}}
+@media(max-width:860px){
+  .bx:not(:has(.bx-sale))>.bx-st{grid-column:1/-1;grid-row:auto;flex-direction:row!important;flex-wrap:wrap;padding:16px 8px 12px!important}
+  .bx:not(:has(.bx-sale))>.bx-st small{flex:0 0 100%;padding:0 10px 10px}
+  .bx:not(:has(.bx-sale))>.bx-st div{flex:1 1 0;min-width:0;grid-template:"n" auto "t" auto/1fr!important;padding:4px 10px!important;border:0!important}
+  .bx:not(:has(.bx-sale))>.bx-st div+div{border-left:1px solid rgba(255,255,255,.14)!important}
+  .bx:not(:has(.bx-sale))>.bx-st i{display:none}
+  .bx-p.big.ph{min-height:340px}
+  .s-about{padding:36px 0 28px}.s-points{gap:10px;margin-top:20px}.s-points>div{display:flex;align-items:center;gap:16px;padding:14px 18px!important}
+  .s-points b{font-size:30px;min-width:34px}.s-points p{margin:0}
+  .catalog{padding-bottom:36px;min-height:0}.reviews{padding-top:24px}.faq{padding-top:36px;padding-bottom:44px}
+  .t-street .meta{flex-flow:row wrap;align-items:center;justify-content:space-between}
+  .pm-info{gap:14px}
+}
+[data-quick][hidden]{display:none!important}
+[data-theme=dark] .cdots i{box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+@media(max-width:800px){.pm-info .pm-sku{min-height:0;margin:0}.pm-info{padding-bottom:12px}}

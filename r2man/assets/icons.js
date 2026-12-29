@@ -89,6 +89,8 @@ function normCat(p){
 }
 console.assert(normCat({cat:"Худі"}).cat==="Худі та світшоти" && normCat({cat:"Штани",sub:"Джинси"}).sub==="Джинси" && normCat({cat:"Кросівки"}).sub==="Кросівки", "normCat");
 // позначка NEW — автоматично 3 дні від додавання товару
+const fullName = ({brand, name}) => { const b = brand || "", n = name || ""; return n.toLowerCase().includes(b.toLowerCase()) ? n : `${b} ${n}`; }; // «Adidas Samba», а не «Adidas Adidas Samba»; у старих замовленнях бренду може не бути
+console.assert(fullName({brand:"Nike", name:"Шапка Nike ACG"}) === "Шапка Nike ACG" && fullName({brand:"UGG", name:"Mini"}) === "UGG Mini" && fullName({name:"x"}) === "x", "fullName");
 const isFresh = p => Date.now() - (+p.added || 0) < 3 * 864e5;
 const COLORS = { // палітра для товарів: назва → колір кружечка (нових назв не прибирати — ними позначені товари)
   "Чорний":"#111","Графітовий":"#3a3b3d","Сірий":"#9a9a9a","Сірий меланж":"#b9b9b9","Срібний":"linear-gradient(135deg,#f2f2f2,#9c9c9c,#e6e6e6)","Білий":"#fff","Молочний":"#f6f1e7","Кремовий":"#f1e4c8","Натуральний":"#efe6d2",

@@ -1000,3 +1000,9 @@ html,body{overflow-x:clip;max-width:100%}
 .s-refuse{background:#ffd9d6;color:#a11c14}.op-total.danger,.op-total.danger b,.atable b.danger{color:#d92d20}[data-theme=dark] :is(.op-total.danger,.op-total.danger b,.atable b.danger){color:#ff8a80}
 .bar-c i.neg{background:#d92d20!important}
 @media(max-width:1100px){.kpi.dark{grid-column:1/-1}}
+/* 2026-12-29 */
+#vOrders .bar:has(#edBar[hidden]) #oExport{grid-column:1/-1!important}
+@media(max-width:700px){#vOrders .bar .abtn{min-height:46px}
+  #vProducts .bar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}#vProducts .bar>*{width:100%!important;max-width:none!important;min-width:0;margin:0}#vProducts .bar>:is(#aq,#genAll){grid-column:1/-1!important}#vProducts #genAll{justify-content:center}
+  #ordForm,#olxForm{height:100%;max-height:none}:is(#ordForm,#olxForm) .dbody{flex:1}}
+@media(min-width:901px){.adm #rows td:nth-child(2){min-width:250px}.adm #rows .tags{flex-wrap:wrap;width:190px}.adm #rows .prod>div{min-width:0}}
