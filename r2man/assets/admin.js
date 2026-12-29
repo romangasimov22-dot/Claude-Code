@@ -602,7 +602,7 @@ $("#import").addEventListener("change", async e => {
     saveItems(); renderRows(); renderOrders(); toast("Імпортовано");
   } catch { toast("Це не схоже на файл резервної копії R2MAN"); }
 });
-// ---------- імпорт з MyDrop: XML/YML-вивантаження (формат як для Prom/Rozetka) ----------
+// ---------- імпорт з MyDrop і EasyDrop: XML/YML-вивантаження (формат як для Prom/Rozetka) ----------
 // варіанти одного товару (group_id) зливаються в один: розміри, кольори й фото разом
 const DROP_KEYS = [...Object.entries(CAT_TREE).flatMap(([c, subs]) => subs.map(s => [/[\s-]/.test(s) ? s.toLowerCase() : s.toLowerCase().slice(0, 6), c, s])), // фраза з кількох слів — лише цілком
   ["кросів",  "Взуття", "Кросівки"], ["снікер", "Взуття", "Кросівки"], ["ugg", "Взуття", "Уггі"], ["кофт", "Худі та світшоти", "Кофти"],
@@ -611,7 +611,7 @@ const DROP_KEYS = [...Object.entries(CAT_TREE).flatMap(([c, subs]) => subs.map(s
   ["шкарпет", "Білизна та шкарпетки", "Шкарпетки"], ["носк", "Білизна та шкарпетки", "Шкарпетки"], ["термо", "Білизна та шкарпетки", "Термобілизна"],
   ["шапк", "Головні убори", "Шапки"], ["кепк", "Головні убори", "Кепки"], ["бейсбол", "Головні убори", "Кепки"]]
   .sort((a, b) => b[0].length - a[0].length); // довші збіги важливіші («зіп-худі» раніше за «худі»)
-function mydropParse(xml, markup = 0, known = new Set()){
+function mydropParse(xml, markup = 0, known = new Set(), who = "MyDrop"){
   const doc = new DOMParser().parseFromString(xml, "text/xml");
   if(doc.querySelector("parsererror") || !doc.querySelector("offer")) throw new Error("not a feed");
   const txt = (el, sel) => el.querySelector(sel)?.textContent.trim() || "";
@@ -625,14 +625,14 @@ function mydropParse(xml, markup = 0, known = new Set()){
       cat: cats[txt(o, "categoryId")] || "", desc: txt(o, "description"), sku: txt(o, "vendorCode") || key, sizes: [], colors: [], imgs: [], material: param(/склад|матеріал|состав|материал/i)[0] || "",
       gender: param(/стать|пол\b|гендер/i)[0] || "", avail: false};
     g.price = g.price && +txt(o, "price") ? Math.min(g.price, +txt(o, "price")) : g.price || +txt(o, "price") || 0;
-    g.avail ||= o.getAttribute("available") !== "false";
-    g.sizes.push(...param(/розмір|размер|size/i)); g.colors.push(...param(/колір|цвет|color/i));
+    const has = o.getAttribute("available") !== "false", sz = param(/розмір|размер|size/i); g.avail ||= has;
+    g.sizes.push(...sz); if(has) (g.live ||= []).push(...sz); // live — розміри, які зараз є g.colors.push(...param(/колір|цвет|color/i));
     g.imgs.push(...[...o.querySelectorAll("picture")].map(x => x.textContent.trim()));
     groups.set(key, g);
   }
   const uniq = a => [...new Set(a)];
   let id = nextId(), skipped = 0;
-  const list = [];
+  const list = [], info = new Map(); // info: id → {avail, sized} для оновлення товарів, які вже є
   for(const g of groups.values()){
     if(known.has(g.sku)){ skipped++; continue; }
     const hay = `${g.cat} ${g.name}`.toLowerCase(), m = DROP_KEYS.find(([k]) => hay.includes(k));
@@ -641,12 +641,13 @@ function mydropParse(xml, markup = 0, known = new Set()){
     list.push(clean({id: id++, name: g.name.replace(new RegExp(`\\s*${g.brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*`, "i"), " ").trim() || g.name, brand: g.brand,
       price, old: g.old > g.price ? Math.round(g.old * price / g.price) : 0, cost: markup > 0 ? g.price : 0,
       cat: m?.[1] || "", sub: m?.[2] || "", icon: SUB_ICON[m?.[2]] || CAT_ICON[m?.[1]] || "tee",
-      sizes: uniq(g.sizes.flatMap(s => s.split(/[,;]/)).map(s => s.trim()).filter(Boolean)), colors: uniq(g.colors.map(c => c[0].toUpperCase() + c.slice(1).toLowerCase())),
+      sizes: uniq((g.live?.length ? g.live : g.sizes).flatMap(s => s.split(/[,;]/)).map(s => s.trim()).filter(Boolean)), colors: uniq(g.colors.map(c => c[0].toUpperCase() + c.slice(1).toLowerCase())),
       imgs: uniq(g.imgs).slice(0, 12), desc: plain(g.desc), material: g.material,
       gender: /жін|жен|дівч/.test(gen) ? "Жіноче" : /чол|муж|хлоп/.test(gen) ? "Чоловіче" : "Унісекс", season: /зим|утепл|пухов/.test(hay) ? "Зима" : "",
-      sups: [{s: "MyDrop", sku: g.sku}], note: g.avail ? "" : "У MyDrop: немає в наявності", hidden: true, added: Date.now()}));
+      sups: [{s: who, sku: g.sku}], note: g.avail ? "" : `У ${who}: немає в наявності`, hidden: true, added: Date.now()}));
+    info.set(id - 1, {avail: g.avail, sized: !!g.live?.length});
   }
-  return {list, skipped, total: groups.size};
+  return {list, skipped, total: groups.size, info};
 }
 $("#mydrop").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = ""; if(!f) return;

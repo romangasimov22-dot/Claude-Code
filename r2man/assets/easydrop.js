@@ -110,6 +110,73 @@ $("#edForm").addEventListener("submit", e => {
 });
 $("#edNow").onclick = $("#edBar").onclick = () => edSync(true);
 $("#edOff").onclick = () => { if(!confirm("Відключити EasyDrop на цьому пристрої? Замовлення в CRM залишаться.")) return; [ED_KEY, ED_T].forEach(k => localStorage.removeItem(k)); edUi(); };
+// ---------- товари: YML-вивантаження з кабінету («Експорт товарів на Prom»), за посиланням або файлом ----------
+// посилання може містити таємний код, тому, як і ключ, лежить лише в цьому браузері
+const ED_FEED = "r2man_ed_feed", ED_FEED_T = "r2man_ed_feed_t", ED_FEED_EVERY = 60 * 60000, ED_OUT = "Сховано автоматично: немає в EasyDrop";
+const edFeed = () => { try { return JSON.parse(localStorage.getItem(ED_FEED)) || {}; } catch { return {}; } };
+const edUrlOk = u => { try { const x = new URL(u); return x.protocol === "https:" && (x.hostname === "easydrop.one" || x.hostname.endsWith(".easydrop.one")); } catch { return false; } };
+const edNorm = p => fullName(p).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+// товари, які вже є: за артикулом EasyDrop, інакше за точною назвою. Чого у файлі немає — не чіпаємо: файл міг прийти неповним
+function edMerge(list, r){
+  const by = new Map(), names = new Map(), fresh = [], n = {upd: 0, out: 0, back: 0};
+  for(const p of list){
+    const skus = (p.sups || []).filter(s => s.s === "EasyDrop" && s.sku); skus.forEach(s => by.set(s.sku, p));
+    if(!skus.length) names.set(edNorm(p), names.has(edNorm(p)) ? null : p); // дві однакові назви — не вгадуємо
+  }
+  for(const f of r.list){
+    const sku = f.sups?.find(s => s.s === "EasyDrop")?.sku || "", cur = by.get(sku) || names.get(edNorm(f)), i = r.info.get(f.id);
+    if(!cur){ fresh.push(f); continue; }
+    const before = JSON.stringify(cur);
+    if(!by.has(sku) && sku){ (cur.sups ||= []).push({s: "EasyDrop", sku}); by.set(sku, cur); }
+    if((cur.sups || []).every(s => s.s === "EasyDrop") && !cur.pre){ // є інший постачальник або це «під замовлення» — розміри й наявність лишаємо як є
+      if(f.cost) cur.cost = f.cost;
+      const auto = (cur.note || "").includes(ED_OUT);
+      if(!i.avail){ if(!cur.hidden){ cur.hidden = true; cur.note = [ED_OUT, cur.note].filter(Boolean).join("\n"); n.out++; } }
+      else {
+        if(i.sized && f.sizes.join() !== cur.sizes.join()) cur.sizes = [...f.sizes];
+        if(auto){ cur.note = cur.note.split("\n").filter(l => l !== ED_OUT).join("\n"); if(!cur.note) delete cur.note; if(cur.hidden){ delete cur.hidden; n.back++; } }
+      }
+    }
+    if(JSON.stringify(cur) !== before) n.upd++;
+  }
+  return {...n, fresh};
+}
+function edFeedSay(text, bad){ const el = $("#edFeedSt"); el.textContent = text; el.classList.toggle("danger", !!bad); }
+let edFeedRun = false;
+// manual — людина натиснула кнопку: лише тоді пропонуємо додати нові товари; сама CRM тільки оновлює ті, що є
+async function edItems(xml, manual){
+  if(edFeedRun) return; edFeedRun = true; localStorage.setItem(ED_FEED_T, Date.now());
+  try {
+    if(!xml){
+      const u = edFeed().url; if(!edUrlOk(u)) throw Error("Встав посилання на YML з easydrop.one або вибери файл");
+      edFeedSay("Завантажую товари…"); const res = await fetch(u, {credentials: "omit"}); if(!res.ok) throw Error(`EasyDrop не віддав файл (помилка ${res.status})`);
+      xml = await res.text();
+    }
+    let r; try { r = mydropParse(xml, edFeed().mk || 0, new Set(), "EasyDrop"); } catch { throw Error("Це не YML-файл з товарами. Посилання має відкривати сам файл, а не сторінку кабінету"); }
+    if(!manual && busy()) return;
+    const m = edMerge(items, r), add = manual && m.fresh.length && confirm(`У файлі ${r.total} товарів, з них нових: ${m.fresh.length}.\nДодати нові як приховані? Перевір категорію, ціну й фото, а тоді відкрий їх на сайті.`);
+    if(add){ let id = nextId(); items.push(...m.fresh.map(p => ({...p, id: id++}))); }
+    if(add || m.upd){ if(!saveItems()) throw Error("Немає місця в браузері"); if(add){ $("#aStatus").value = "hidden"; show("products"); } else if($("#vProducts").hidden) renderStats(); else renderRows(); }
+    const text = `оновлено ${m.upd}${m.out ? `, сховано ${m.out} (немає в наявності)` : ""}${m.back ? `, знову на сайті ${m.back}` : ""}${add ? `, додано ${m.fresh.length}` : m.fresh.length ? `, ще не додано ${m.fresh.length}` : ""}`;
+    edFeedSay(`${new Date().toLocaleTimeString("uk-UA", {hour: "2-digit", minute: "2-digit"})}: ${text}`);
+    if(manual || m.upd) toast(`Товари EasyDrop: ${text}`);
+  } catch(e){ console.warn(e); const t = e instanceof TypeError ? "Не вдалося відкрити посилання. Скачай файл у кабінеті й вибери його тут" : e.message; edFeedSay(t, true); if(manual) toast(t); }
+  finally { edFeedRun = false; }
+}
+function edFeedKeep(){
+  const f = $("#edFeed"), old = edFeed(), url = f.url.value.trim() || old.url || "", mk = Math.min(500, Math.max(0, +f.mk.value || 0));
+  if(url && !edUrlOk(url)){ toast("Посилання має бути з https://easydrop.one"); return false; }
+  localStorage.setItem(ED_FEED, JSON.stringify({url, mk})); f.url.value = ""; edFeedUi(); return true;
+}
+function edFeedUi(){ const f = $("#edFeed"), d = edFeed(); f.url.placeholder = d.url ? "Посилання збережено" : "https://easydrop.one/…"; f.mk.value = d.mk || ""; $("#edFeedOff").hidden = !d.url; if(!d.url) edFeedSay(""); }
+$("#edFeed").addEventListener("submit", e => { e.preventDefault(); if(edFeedKeep()) edItems("", true); });
+$("#edFile").addEventListener("change", async e => { const f = e.target.files[0]; e.target.value = ""; if(f && edFeedKeep()) edItems(await f.text(), true); });
+$("#edFeedOff").onclick = () => { if(!confirm("Прибрати посилання? Товари в CRM залишаться, але наявність більше не оновлюватиметься.")) return; [ED_FEED, ED_FEED_T].forEach(k => localStorage.removeItem(k)); edFeedUi(); };
+edFeedUi();
 // сама перевіряє кожні 5 хв, поки CRM відкрита; не заважає, якщо щось друкують чи відкрите вікно
-setInterval(() => { if(Date.now() - edLast < ED_EVERY || document.hidden || $("#lock") || (CLOUD && !cloudOn) || busy() || $("dialog[open]") || document.activeElement?.closest("#opanel")) return; edSync(); }, 3000);
+setInterval(() => {
+  if(document.hidden || $("#lock") || (CLOUD && !cloudOn) || busy() || $("dialog[open]") || document.activeElement?.closest("#opanel,.price-ed,#rows")) return;
+  if(Date.now() - edLast >= ED_EVERY && edKey()) edSync();
+  else if(edFeed().url && Date.now() - (+localStorage.getItem(ED_FEED_T) || 0) >= ED_FEED_EVERY) edItems();
+}, 3000);
 edUi(); if(edKey()) edSay("Підключено");
